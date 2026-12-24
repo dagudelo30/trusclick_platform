@@ -179,8 +179,8 @@ Todos son supuestos de arranque. La plataforma los reemplaza por las tasas reale
 |---|---|---|---|---|---|---|---|
 | Regla 3x | 30.000 | 90.000 | 3,00 | 14.943 | 21.165 | 27.387 | 4,25 |
 | Ejemplo del plan v4 | 45.000 | 119.900 | 2,66 | 22.845 | 30.283 | 37.720 | 3,96 |
-| Regla 7 de Andrés | 52.000 | 120.000 | 2,31 | 19.032 | 25.882 | 32.734 | 4,64 |
-| Regla 8 de Andrés | 116.000 | 200.000 | 1,72 | 26.988 | 35.062 | 43.138 | 5,70 |
+| Regla 7 de Andrés | 52.000 | 120.000 | 2,31 | 19.032 | 25.883 | 32.734 | 4,64 |
+| Regla 8 de Andrés | 116.000 | 200.000 | 1,72 | 26.988 | 35.063 | 43.138 | 5,70 |
 
 El producto con el multiplicador más bajo es el que más pauta resiste por pedido, y el que cumple la regla 3x es el que menos. Diez puntos de tasa de entrega mueven el CPA máximo entre 6.200 y 8.100 pesos por pedido: la entrega pesa tanto como el precio.
 

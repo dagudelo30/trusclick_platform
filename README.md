@@ -2,12 +2,18 @@
 
 Plataforma privada de inteligencia comercial para e-commerce y dropshipping contraentrega en Colombia, con Estados Unidos como radar de tendencias. Cada semana propone de tres a cinco productos para probar, con su evidencia, su rentabilidad esperada y su riesgo, y aprende de los resultados.
 
-**Estado:** Fase 1 en preparación. Hay plan, configuración, motor de la metodología con pruebas y esquema de la base. Todavía no hay aplicación web ni conectores. El detalle está en [`docs/00-estado-y-decisiones.md`](docs/00-estado-y-decisiones.md).
+**Estado:** Fase 1 en curso. Hay plan, configuración, motor de la metodología con pruebas, esquema de la base y la aplicación web con los doce módulos sobre datos sintéticos rotulados. Todavía no está publicada en internet ni tiene conectores de datos. El detalle está en [`docs/00-estado-y-decisiones.md`](docs/00-estado-y-decisiones.md).
 
 ## Qué hay
 
 ```text
-├─ apps/web/public/      logo, favicons e íconos del kit de marca, sin modificar
+├─ apps/web/             la aplicación: React, TypeScript, Tailwind, Vite
+│  ├─ public/            logo, favicons e íconos del kit de marca, sin modificar
+│  └─ src/
+│     ├─ modules/        una pantalla por módulo
+│     ├─ components/     piezas compartidas: tablas, puntajes, etiquetas de evidencia, gráficas
+│     ├─ lib/            la metodología en TypeScript, con sus pruebas
+│     └─ data/           datos sintéticos y la configuración generada desde config/
 ├─ config/
 │  ├─ strategies.yaml    las diez estrategias de selección, con sus umbrales
 │  ├─ parameters.yaml    pesos del POS y del DCS, supuestos de la calculadora, regla de pruebas
@@ -16,7 +22,7 @@ Plataforma privada de inteligencia comercial para e-commerce y dropshipping cont
 │  ├─ migrations/        esquema de Cloudflare D1, en SQL numerado
 │  └─ check_migrations.py
 ├─ pipelines/
-│  ├─ trusclick/         calculadora, decisión de pruebas, ventas estimadas, puntajes, estrategias
+│  ├─ trusclick/         calculadora, decisión de pruebas, ventas estimadas, puntajes, estrategias, exportador de config/
 │  └─ tests/             casos dorados: lo que dice la metodología, comprobado
 ├─ docs/                 plan maestro, metodología, fuentes, arquitectura, diseño, backlog, presupuesto
 ├─ .github/workflows/    integración continua
@@ -25,13 +31,31 @@ Plataforma privada de inteligencia comercial para e-commerce y dropshipping cont
 
 Lo que falta y en qué orden se construye está en [`docs/06-roadmap-y-backlog.md`](docs/06-roadmap-y-backlog.md). La estructura completa prevista está en [`docs/04-arquitectura-y-modelo-de-datos.md`](docs/04-arquitectura-y-modelo-de-datos.md), sección 9.
 
+## Abrir la aplicación en su computador
+
+Hace falta [Node.js](https://nodejs.org) 22 o superior. Con el repositorio descargado:
+
+```bash
+cd apps/web
+npm ci            # una vez: instala lo necesario
+npm run dev       # deja la aplicación en http://localhost:5173
+```
+
+Todo lo que se ve son datos sintéticos, y así lo dice la etiqueta naranja del encabezado. Nada se guarda ni sale del computador.
+
 ## Probar que todo funciona
 
 ```bash
 pip install -e "pipelines[dev]"
-pytest pipelines                  # 24 casos de la metodología
+pytest pipelines                              # 25 casos de la metodología
 ruff check pipelines
-python db/check_migrations.py     # 16 tablas en una base vacía
+python -m trusclick.exportar_config --check   # la web usa la misma configuración que config/
+python db/check_migrations.py                 # 16 tablas en una base vacía
+
+cd apps/web
+npm run typecheck
+npm test                                      # 17 casos: la metodología en pantalla da lo mismo que en Python
+npm run build
 ```
 
 ## Documentación
@@ -47,6 +71,7 @@ python db/check_migrations.py     # 16 tablas en una base vacía
 | [`docs/06-roadmap-y-backlog.md`](docs/06-roadmap-y-backlog.md) | Fases, tareas, responsables y criterios de aceptación |
 | [`docs/07-presupuesto-y-escalamiento.md`](docs/07-presupuesto-y-escalamiento.md) | Costos y cuándo tendría sentido pagar por algo |
 | [`docs/08-referencias.md`](docs/08-referencias.md) | Fuentes consultadas |
+| [`docs/09-cuentas-y-secretos.md`](docs/09-cuentas-y-secretos.md) | Qué cuentas hacen falta y con qué nombre se guarda cada secreto |
 | [`docs/plan-maestro/index.html`](docs/plan-maestro/index.html) | El plan en una sola página, con diagramas y wireframes |
 
 ## Este repositorio es público

@@ -1,5 +1,6 @@
 """Casos dorados de la metodología. Si alguno falla, la plataforma dejó de calcular lo
 que dice docs/02-metodologia-de-seleccion.md."""
+import math
 from pathlib import Path
 
 import pytest
@@ -25,11 +26,12 @@ def test_cpa_maximo_reproduce_el_ejemplo_de_la_metodologia():
 @pytest.mark.parametrize("costo, precio, esperado", [
     (30_000, 90_000, (14_943, 21_165, 27_387)),    # regla 3x
     (45_000, 119_900, (22_845, 30_283, 37_720)),   # ejemplo del plan v4
-    (52_000, 120_000, (19_032, 25_882, 32_734)),   # regla 7
-    (116_000, 200_000, (26_988, 35_062, 43_138)),  # regla 8
+    (52_000, 120_000, (19_032, 25_883, 32_734)),   # regla 7; el valor exacto es 25.882,5
+    (116_000, 200_000, (26_988, 35_063, 43_138)),  # regla 8; el valor exacto es 35.062,5
 ])
 def test_tabla_del_multiplicador(costo, precio, esperado):
-    obtenido = tuple(round(calc.cpa_maximo(precio, costo, calc.Supuestos(d=d))) for d in (0.65, 0.75, 0.85))
+    # redondeo convencional (medio hacia arriba), igual que en pantalla; round() de Python redondea al par
+    obtenido = tuple(math.floor(calc.cpa_maximo(precio, costo, calc.Supuestos(d=d)) + 0.5) for d in (0.65, 0.75, 0.85))
     assert obtenido == esperado
 
 
@@ -178,3 +180,12 @@ def test_un_concepto_puede_calificar_en_varias_estrategias():
                 "proveedores_dropi": 1, "precio_sugerido": 131_000, "costo": 55_000, "categoria": "hogar"}
     califican = {r.estrategia for r in estrategias.evaluar_todas(ESTRATEGIAS, concepto) if r.estado == estrategias.CALIFICA}
     assert califican == {6, 7, 10}
+
+
+# ---------- Configuración de la web ----------
+
+def test_la_configuracion_de_la_web_esta_al_dia():
+    from trusclick import exportar_config
+
+    assert exportar_config.DESTINO.read_text(encoding="utf-8") == exportar_config.generar(), \
+        "corre: python -m trusclick.exportar_config"

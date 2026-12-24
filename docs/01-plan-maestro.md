@@ -36,7 +36,7 @@ Dos aclaraciones de los socios cambian supuestos de la versión 0.1: las diez re
 
 ### Qué falta para desplegar
 
-- **Conectar GitHub a Claude** y crear el repositorio público. Hoy la sesión no tiene ninguna cuenta de GitHub enlazada, y sin eso no puedo escribir en ningún repositorio, público o privado.
+- **El repositorio público ya existe.** Claude no se conecta a GitHub: lee el repositorio, entrega paquetes de cambios numerados y Diego los sube. El detalle está en `CLAUDE.md`.
 - **Una cuenta de Cloudflare**, idealmente a nombre de la cuenta de la empresa, igual que GitHub y Hugging Face.
 - **El token de Dropi.** Se genera en Mis integraciones al registrar una tienda; el intento de Diego no terminó. Ver la tarea F0-3.
 - **Una aplicación de Mercado Libre**, con sus credenciales en los secretos del repositorio.

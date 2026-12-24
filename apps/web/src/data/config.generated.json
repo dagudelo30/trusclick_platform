@@ -1,0 +1,434 @@
+{
+  "aviso": "Archivo generado desde config/*.yaml. No editar: correr python -m trusclick.exportar_config",
+  "parametros": {
+    "version_metodologia": "0.2",
+    "pos": {
+      "pesos": {
+        "traccion": 15,
+        "impulso_y_temporada": 10,
+        "saturacion": 15,
+        "persistencia_publicitaria": 10,
+        "problema_y_recompra": 13,
+        "radar_internacional": 12,
+        "rentabilidad": 17,
+        "oferta_y_logistica": 8
+      },
+      "penalizaciones": {
+        "registro_sanitario_sin_verificar": 0.15,
+        "politica_publicitaria": 0.1,
+        "fragil_liquido_o_bateria": 0.1
+      },
+      "tope_penalizacion": 0.3,
+      "grupo_minimo": 30
+    },
+    "dcs": {
+      "pesos": {
+        "cobertura": 30,
+        "historia": 20,
+        "frescura": 15,
+        "corroboracion": 20,
+        "calidad": 15
+      },
+      "solida": 70,
+      "minima": 40,
+      "plazos_dias": {
+        "dropi": 2,
+        "captura_manual": 7,
+        "google_trends": 14
+      }
+    },
+    "seleccion": {
+      "tamano_top": 4,
+      "cupos_exploracion": 1,
+      "max_por_categoria": 2,
+      "max_con_marca_regulatoria": 1,
+      "min_estrategias_distintas": 2,
+      "simulaciones_robustez": 1000,
+      "permanencia_robusta": 0.7
+    },
+    "calculadora": {
+      "k": 0.85,
+      "d": 0.75,
+      "flete_ida": 15000,
+      "flete_retorno": 15000,
+      "comision": 0.02,
+      "merma": 0,
+      "impuestos": 0,
+      "holgura_objetivo": 1.5,
+      "cpa_esperado_por_defecto": 20000
+    },
+    "prueba": {
+      "umbral_matar": 0.1,
+      "umbral_escalar": 0.8,
+      "previa_gamma": [
+        1,
+        1
+      ]
+    },
+    "ventas_estimadas": {
+      "factor_iqr": 3.0,
+      "min_bajas_para_filtrar": 8
+    }
+  },
+  "estrategias": [
+    {
+      "id": 1,
+      "nombre": "Validado y acelerando",
+      "orden_por": "ventas_7d",
+      "condiciones": [
+        {
+          "indicador": "ventas_7d",
+          "op": ">=",
+          "valor": 100
+        },
+        {
+          "indicador": "stock",
+          "op": ">=",
+          "valor": 400
+        },
+        {
+          "indicador": "costo",
+          "op": ">=",
+          "valor": 20000
+        },
+        {
+          "indicador": "categoria",
+          "op": "no_en",
+          "valor": [
+            "moda"
+          ]
+        },
+        {
+          "indicador": "proporcion_7d_30d",
+          "op": ">=",
+          "valor": 0.3
+        },
+        {
+          "indicador": "dias_con_venta_30d",
+          "op": ">=",
+          "valor": 15
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "nombre": "Copiar lo que escala en CO",
+      "orden_por": "copias_anunciante",
+      "condiciones": [
+        {
+          "indicador": "anuncio_co_dias_activo",
+          "op": "<=",
+          "valor": 5
+        },
+        {
+          "indicador": "copias_anunciante",
+          "op": ">=",
+          "valor": 7
+        },
+        {
+          "indicador": "categoria",
+          "op": "no_en",
+          "valor": [
+            "moda"
+          ]
+        },
+        {
+          "indicador": "en_dropi",
+          "op": "==",
+          "valor": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "nombre": "Ganador afuera",
+      "orden_por": "persistencia_creativa_afuera",
+      "si_ninguno_pasa": "decirlo",
+      "condiciones": [
+        {
+          "indicador": "anuncio_afuera_dias_activo",
+          "op": ">=",
+          "valor": 30
+        },
+        {
+          "indicador": "en_dropi",
+          "op": "==",
+          "valor": true
+        },
+        {
+          "indicador": "stock",
+          "op": ">",
+          "valor": 0
+        },
+        {
+          "indicador": "proveedores_dropi",
+          "op": "<=",
+          "valor": 3
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "nombre": "Temporada",
+      "orden_por": "ventas_7d",
+      "condiciones": [
+        {
+          "indicador": "dias_para_temporada",
+          "op": "entre",
+          "valor": [
+            0,
+            60
+          ]
+        },
+        {
+          "indicador": "ventas_7d",
+          "op": ">=",
+          "valor": 50
+        },
+        {
+          "indicador": "stock",
+          "op": ">=",
+          "valor": 300
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "nombre": "Consumible de recompra",
+      "orden_por": "dias_con_venta_30d",
+      "marca_riesgo": "politica_publicitaria",
+      "condiciones": [
+        {
+          "indicador": "categoria",
+          "op": "en",
+          "valor": [
+            "belleza",
+            "bienestar",
+            "cuidado_personal"
+          ]
+        },
+        {
+          "indicador": "ventas_7d",
+          "op": ">=",
+          "valor": 50
+        },
+        {
+          "indicador": "stock",
+          "op": ">=",
+          "valor": 200
+        },
+        {
+          "indicador": "dias_con_venta_30d",
+          "op": ">=",
+          "valor": 25
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "nombre": "Tendencia recién nacida",
+      "orden_por": "ventas_7d",
+      "condiciones": [
+        {
+          "indicador": "edad_dias",
+          "op": "<=",
+          "valor": 21
+        },
+        {
+          "indicador": "stock",
+          "op": ">=",
+          "valor": 300
+        },
+        {
+          "indicador": "ventas_7d",
+          "op": ">=",
+          "valor": 40
+        },
+        {
+          "indicador": "dias_con_venta_7d",
+          "op": ">=",
+          "valor": 4
+        },
+        {
+          "indicador": "anunciantes_co",
+          "op": "<",
+          "valor": 5
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "nombre": "Nicho de margen alto",
+      "orden_por": "utilidad_por_pedido",
+      "condiciones": [
+        {
+          "indicador": "precio_sugerido",
+          "op": ">=",
+          "valor": 120000
+        },
+        {
+          "indicador": "ventas_7d",
+          "op": "entre",
+          "valor": [
+            30,
+            70
+          ]
+        },
+        {
+          "indicador": "stock",
+          "op": ">=",
+          "valor": 150
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "nombre": "$100.000 por venta",
+      "orden_por": "utilidad_por_pedido",
+      "alternativa": "packs X2 o X3 de ganadores baratos",
+      "condiciones": [
+        {
+          "indicador": "precio_sugerido",
+          "op": ">=",
+          "valor": 200000
+        },
+        {
+          "indicador": "ventas_7d",
+          "op": ">=",
+          "valor": 30
+        },
+        {
+          "indicador": "stock",
+          "op": ">=",
+          "valor": 150
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "nombre": "Filtro del mentor (SBB)",
+      "orden_por": "ventas_7d",
+      "marca_riesgo": "politica_publicitaria",
+      "condiciones": [
+        {
+          "indicador": "categoria",
+          "op": "en",
+          "valor": [
+            "salud",
+            "belleza",
+            "bienestar"
+          ]
+        },
+        {
+          "indicador": "ventas_7d",
+          "op": "entre",
+          "valor": [
+            100,
+            500
+          ]
+        },
+        {
+          "indicador": "ventas_30d",
+          "op": "entre",
+          "valor": [
+            1000,
+            3000
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "nombre": "Recién lanzado con tracción",
+      "orden_por": "ventas_7d",
+      "confirmar_visible_en_dropi": true,
+      "columnas": [
+        "producto",
+        "codigo",
+        "creado",
+        "ventas_7d",
+        "stock",
+        "dias_de_stock",
+        "costo",
+        "precio",
+        "utilidad",
+        "proveedores",
+        "anuncios"
+      ],
+      "condiciones": [
+        {
+          "indicador": "edad_dias",
+          "op": "<=",
+          "valor": 7
+        },
+        {
+          "indicador": "pais",
+          "op": "==",
+          "valor": "CO"
+        },
+        {
+          "indicador": "ventas_7d",
+          "op": "entre",
+          "valor": [
+            20,
+            100
+          ]
+        },
+        {
+          "indicador": "proveedores_dropi",
+          "op": "<=",
+          "valor": 2
+        }
+      ]
+    }
+  ],
+  "categorias": {
+    "grupos": {
+      "moda": [
+        "ropa",
+        "calzado",
+        "accesorios de moda"
+      ],
+      "belleza": [
+        "belleza",
+        "maquillaje",
+        "cuidado de la piel",
+        "cuidado del cabello"
+      ],
+      "bienestar": [
+        "bienestar",
+        "masaje y relajación",
+        "fitness"
+      ],
+      "cuidado_personal": [
+        "cuidado personal",
+        "higiene"
+      ],
+      "salud": [
+        "salud",
+        "ortopedia",
+        "suplementos"
+      ]
+    },
+    "exclusiones": {
+      "estrategia_1": [
+        "moda"
+      ],
+      "estrategia_2": [
+        "moda"
+      ]
+    },
+    "verificacion_sanitaria": [
+      "salud",
+      "belleza",
+      "bienestar",
+      "cuidado_personal",
+      "alimentos"
+    ],
+    "riesgo_fisico": [
+      "vidrio",
+      "líquidos",
+      "baterías de litio"
+    ]
+  }
+}

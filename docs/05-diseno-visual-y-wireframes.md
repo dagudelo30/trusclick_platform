@@ -41,3 +41,24 @@ Los doce módulos existen como pantallas navegables desde la Fase 1, con datos s
 Dos pantallas marcan el patrón de todas las demás. Las cifras son ejemplos sintéticos.
 
 *Wireframe 1, Master Dashboard: barra lateral con los doce módulos; encabezado con filtros y la etiqueta «Datos sintéticos»; cuatro tarjetas de indicadores; tabla «Top de la semana» con estrategia, POS, DCS, CPA máximo y decisión. Wireframe 2, ficha de producto: POS con su banda, DCS, aporte de cada bloque al puntaje, lista de evidencias con su etiqueta, serie de stock y presupuesto de prueba con los umbrales de matar o escalar.*
+
+### 6.4 Cómo quedó construido
+
+La aplicación de `apps/web` sigue lo anterior con estos ajustes. Donde difieran, vale esta sección: describe lo que hay en `apps/web/src/index.css`.
+
+| Uso | Color | Por qué cambió |
+|---|---|---|
+| Barra lateral | `#040A1F` | Es el tono del borde del logo, medido en el archivo: el logo se funde con la barra sin tocarlo. |
+| Acción principal y serie 1 | `#1565B0` | El azul de 6.1 no alcanzaba contraste suficiente como texto sobre blanco. |
+| Acento y serie 2 | `#D9730D` | Naranja más oscuro, para que se vea como línea sobre blanco. Es el fondo de la etiqueta «Datos sintéticos», que lleva texto oscuro: el blanco sobre naranja no se lee bien. |
+| Serie 3 | `#6346F1` | Sin cambio. |
+| Oportunidad, atención, riesgo | `#157A4B`, `#9A6200`, `#C0344C` | Se usan como texto sobre un fondo suave del mismo tono, siempre con un signo (✓, !, ✕) y una palabra. |
+| Texto secundario | `#55627D` | Nuevo. |
+
+Las tres series de las gráficas (azul, naranja, violeta, en ese orden fijo) se comprobaron con un validador de paletas: se distinguen entre sí también con las formas más comunes de daltonismo. El cian y el amarillo del logo no se usan como series: sobre blanco no se leen.
+
+- **Tipografía.** Sora e IBM Plex Sans. Los archivos de las fuentes viajan con la aplicación: no se pide nada a Google Fonts ni a ningún tercero. IBM Plex Mono no se usa todavía.
+- **La pieza propia.** El POS se muestra como una barra con dos marcas verticales: entre ellas está la banda de incertidumbre, que se ensancha cuando el DCS baja. El DCS se muestra como barras de señal con su lectura en palabras (sólida, parcial, insuficiente).
+- **Gráficas.** SVG propio, dibujado al ancho real de la pantalla y con ejes en números redondos: al pasar el cursor aparece la cifra de cada serie, y debajo de cada gráfica se pueden abrir los datos en tabla.
+- **Pendiente.** Tablas como listas en celular y tema oscuro.
+

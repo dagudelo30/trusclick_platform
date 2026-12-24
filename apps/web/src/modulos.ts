@@ -1,0 +1,26 @@
+// Los doce módulos de la plataforma. La barra lateral, las rutas y los encabezados salen de aquí.
+export interface Modulo {
+  ruta: string;
+  nombre: string;
+  pregunta: string; // lo que el módulo responde
+  datosReales: string; // fase en que deja de usar datos sintéticos
+}
+
+export const MODULOS: Modulo[] = [
+  { ruta: "/", nombre: "Master Dashboard", pregunta: "¿Cómo va el negocio esta semana?", datosReales: "Fases 2 y 3" },
+  { ruta: "/product-intelligence", nombre: "Product Intelligence", pregunta: "¿Qué vale la pena probar?", datosReales: "Fase 2" },
+  { ruta: "/trend-radar", nombre: "Trend Radar", pregunta: "¿Qué sube aquí y afuera?", datosReales: "Fases 2 y 3" },
+  { ruta: "/problem-intelligence", nombre: "Problem Intelligence", pregunta: "¿De qué se queja la gente y qué lo resuelve?", datosReales: "Fase 3" },
+  { ruta: "/competitor-intelligence", nombre: "Competitor Intelligence", pregunta: "¿Quién lo vende y cómo lo pauta?", datosReales: "Fases 2 y 3" },
+  { ruta: "/profit-calculator", nombre: "Profit Calculator", pregunta: "¿Cuánto puedo pagar por pedido?", datosReales: "Ya funciona con tus cifras" },
+  { ruta: "/marketing-intelligence", nombre: "Marketing Intelligence", pregunta: "¿Con qué ángulo y qué creativo?", datosReales: "Fase 3" },
+  { ruta: "/product-testing", nombre: "Product Testing", pregunta: "¿Mato, sigo o escalo?", datosReales: "Fase 3" },
+  { ruta: "/sales-intelligence", nombre: "Sales Intelligence", pregunta: "¿Qué se vende y cuánto deja?", datosReales: "Fases 3 y 4" },
+  { ruta: "/logistics-intelligence", nombre: "Logistics Intelligence", pregunta: "¿Dónde se pierden los pedidos?", datosReales: "Fase 4" },
+  { ruta: "/data-center", nombre: "Data Center", pregunta: "¿Puedo confiar en los datos de hoy?", datosReales: "Fases 1 y 2" },
+  { ruta: "/settings", nombre: "Settings", pregunta: "¿Con qué reglas se calcula todo?", datosReales: "Reglas reales; edición en Fase 2" },
+];
+
+export function moduloDe(ruta: string): Modulo {
+  return [...MODULOS].reverse().find((m) => (m.ruta === "/" ? ruta === "/" : ruta.startsWith(m.ruta))) ?? MODULOS[0];
+}

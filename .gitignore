@@ -5,8 +5,9 @@
 *.pem
 *.key
 
-# Datos: viven en el lago y en D1, no aquí
-data/
+# Datos: viven en el lago y en D1, no aquí. Solo la carpeta de la raíz:
+# apps/web/src/data/ es código (datos sintéticos y configuración generada) y sí se versiona.
+/data/
 *.parquet
 *.duckdb
 *.db

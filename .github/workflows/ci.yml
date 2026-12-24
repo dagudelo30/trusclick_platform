@@ -23,6 +23,30 @@ jobs:
         run: ruff check pipelines
       - name: Casos dorados
         run: pytest pipelines
+      - name: La configuración de la web sale de config/
+        run: python -m trusclick.exportar_config --check
+
+  web:
+    name: Aplicación web
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Instalar
+        run: npm ci
+      - name: Tipos
+        run: npm run typecheck
+      - name: Metodología en pantalla, mismos casos dorados
+        run: npm test
+      - name: Compilar
+        run: npm run build
 
   base-de-datos:
     name: Migraciones (SQLite)

@@ -17,7 +17,7 @@ Esfuerzo: S es hasta un día, M dos o tres días, L cuatro o cinco. Incluye la r
 | ID | Tarea | Depende de | Responsable | Esfuerzo |
 |---|---|---|---|---|
 | F0-1 | Aprobar el plan y las decisiones D1 a D10 | — | Los dos socios | Hecho, salvo D10 |
-| F0-2 | Conectar GitHub a Claude, crear el repositorio público y abrir las cuentas de Cloudflare y Hugging Face, idealmente a nombre de la empresa | F0-1 | Diego | S |
+| F0-2 | Crear el repositorio público (hecho) y abrir las cuentas de Cloudflare y Hugging Face, idealmente a nombre de la empresa. Claude no se conecta a GitHub | F0-1 | Diego | S |
 | F0-3 | Generar el token de Dropi: en Mis integraciones, agregar una tienda de tipo propio o API y guardar. Si ese tipo no aparece o falla, pedir a soporte de Dropi un token para integración privada. Luego probar qué campos entrega y desde qué IP responde | — | Diego | M |
 | F0-4 | Crear la aplicación de Mercado Libre, guardar sus credenciales en los secretos y probar en MCO tendencias, más vendidos y catálogo | F0-2 | Diego | S |
 | F0-5 | Solicitar la API alfa de Google Trends y verificar identidad en Meta para la Ad Library API | — | Diego | S |

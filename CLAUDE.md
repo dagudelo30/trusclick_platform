@@ -34,6 +34,12 @@ pip install -e "pipelines[dev]"     # una vez
 pytest pipelines                    # casos dorados de la metodología
 ruff check pipelines                # estilo
 python db/check_migrations.py       # aplica todas las migraciones en una base vacía
+python -m trusclick.exportar_config # después de tocar config/: regenera la configuración de la web
+
+cd apps/web
+npm ci                              # una vez
+npm run dev                         # la aplicación en http://localhost:5173
+npm run typecheck && npm test && npm run build
 ```
 
 ## Reglas
@@ -46,6 +52,10 @@ python db/check_migrations.py       # aplica todas las migraciones en una base v
 - **Un dato faltante no es un cero.** Si falta, se propaga como faltante y baja el Data Confidence Score.
 - **Los números de negocio viven en `config/`**, no en el código. Cambiar un umbral o un peso es cambiar un YAML, con el motivo en el mensaje del cambio.
 - **Si cambias una fórmula, cambia su caso dorado y su documento en el mismo cambio.** `pipelines/tests/test_metodologia.py` y `docs/02` deben decir lo mismo que el código.
+- **La metodología existe dos veces y deben dar lo mismo:** `pipelines/trusclick/` para los procesos y `apps/web/src/lib/metodologia.ts` para la pantalla. Una fórmula se cambia en las dos, con los mismos valores esperados en `test_metodologia.py` y en `metodologia.test.ts`. El redondeo es el convencional: el medio peso sube.
+- **`apps/web/src/data/config.generated.json` no se edita.** Sale de `config/*.yaml` con `python -m trusclick.exportar_config`; la integración continua falla si está desactualizado.
+- **Los secretos se llaman como dice `docs/09-cuentas-y-secretos.md`.** No inventes otro nombre ni pidas el valor: basta con que Diego confirme que lo guardó.
+- **Todo dato sintético sale de `apps/web/src/data/sinteticos.ts`** y la interfaz lo rotula mientras `ES_SINTETICO` sea verdadero. Cuando un módulo reciba datos reales, su parte sintética se retira; no se mezclan en una misma tabla.
 - Las migraciones aplicadas no se editan. Cada cambio de esquema es un archivo nuevo en `db/migrations/`.
 
 ## Convenciones
@@ -53,7 +63,8 @@ python db/check_migrations.py       # aplica todas las migraciones en una base v
 - Idioma: español en documentos, interfaz, nombres de dominio (`cpa_maximo`, `ventas_estimadas`) y mensajes de cambio. Los nombres de los módulos de la plataforma van en inglés, como los definieron los socios (Product Intelligence, Trend Radar…).
 - Moneda: pesos colombianos sin decimales, con punto de miles en pantalla.
 - Semanas: se identifican por la fecha de su lunes.
-- Python 3.11 o superior en `pipelines/`. La aplicación web irá en `apps/web` (React, TypeScript, Tailwind, Vite) y la API en `apps/api` (Worker de Cloudflare con Hono).
+- Python 3.11 o superior en `pipelines/`. La aplicación web está en `apps/web` (React, TypeScript, Tailwind, Vite; Node 22) y la API irá en `apps/api` (Worker de Cloudflare con Hono).
+- En `apps/web`: una pantalla por archivo en `src/modules/`, piezas compartidas en `src/components/`, colores y tipografías como tokens en `src/index.css`. Los estados llevan signo y palabra, nunca solo color. Las etiquetas van en minúscula corriente, sin mayúsculas sostenidas.
 
 ## Con quién se trabaja
 
