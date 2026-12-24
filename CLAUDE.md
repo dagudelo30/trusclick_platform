@@ -16,6 +16,17 @@ Este repositorio es **Trusclick Master Control Platform**: una plataforma privad
 
 Actualiza `docs/00-estado-y-decisiones.md`: estado, bloqueos, próximos pasos y una línea en la bitácora. Si tomaste o recibiste una decisión, agrégala a la tabla con su fecha.
 
+## Cómo llegan los cambios al repositorio
+
+Las sesiones de Claude no escriben en GitHub; los socios lo decidieron así. El flujo es este:
+
+1. **Al empezar**, descarga el repositorio público y trabaja sobre esa copia. Si la sesión anterior entregó un paquete, comprueba primero que lo que está en GitHub coincide con lo entregado.
+2. **Al terminar**, entrega a Diego un paquete numerado, `trusclick_platform-cambios-NN.zip`, con solo los archivos nuevos o cambiados, cada uno en su ruta. El número sigue al último de la bitácora de `docs/00-estado-y-decisiones.md`.
+3. **Diego lo sube** desde la página del repositorio, con «Add file → Upload files», arrastrando el contenido del paquete descomprimido. Subir no borra nada: si hay que eliminar o mover un archivo, díselo aparte, con la ruta exacta.
+4. Anota el paquete en la bitácora, con una línea que diga qué trae.
+
+No le pidas a Diego que conecte GitHub a Claude ni que entregue tokens de GitHub.
+
 ## Comandos
 
 ```bash

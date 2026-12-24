@@ -118,7 +118,7 @@ Un solo repositorio público con todo: aplicación, API, base de datos, procesos
 **Lo que nunca entra al repositorio:** secretos, correos de acceso, datos capturados, selecciones semanales y resultados de pruebas. Viven en los secretos de GitHub, en Cloudflare, en el lago y en D1.
 
 ```text
-trusclick-platform/
+trusclick_platform/
 ├─ apps/
 │  ├─ web/                  React + TypeScript + Tailwind (Vite)
 │  │  ├─ public/            logo y favicons del kit, sin modificar
