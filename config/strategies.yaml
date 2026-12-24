@@ -1,0 +1,108 @@
+# Las diez estrategias de Andrés, como filtros con parámetros.
+#
+# Son reglas empíricas: los umbrales entran como hipótesis de partida y se recalibran
+# con los resultados de las pruebas. Cada cambio debe quedar en el historial de este
+# archivo, con el motivo en el mensaje del cambio.
+#
+# «ventas» significa aquí ventas ESTIMADAS por caída de stock en Dropi, no ventas reales.
+# Operadores: >=  <=  >  <  ==  entre [mínimo, máximo]  en [lista]  no_en [lista]
+# Los nombres de categoría son los grupos definidos en categories.yaml.
+
+estrategias:
+  - id: 1
+    nombre: Validado y acelerando
+    orden_por: ventas_7d
+    condiciones:
+      - {indicador: ventas_7d, op: ">=", valor: 100}
+      - {indicador: stock, op: ">=", valor: 400}
+      - {indicador: costo, op: ">=", valor: 20000}
+      - {indicador: categoria, op: no_en, valor: [moda]}
+      # A ritmo constante, 7 días son el 23 % de 30. Andrés pide entre 30 y 35 %.
+      - {indicador: proporcion_7d_30d, op: ">=", valor: 0.30}
+      - {indicador: dias_con_venta_30d, op: ">=", valor: 15}
+
+  - id: 2
+    nombre: Copiar lo que escala en CO
+    orden_por: copias_anunciante
+    condiciones:
+      - {indicador: anuncio_co_dias_activo, op: "<=", valor: 5}
+      - {indicador: copias_anunciante, op: ">=", valor: 7}
+      - {indicador: categoria, op: no_en, valor: [moda]}
+      - {indicador: en_dropi, op: "==", valor: true}
+
+  - id: 3
+    nombre: Ganador afuera
+    orden_por: persistencia_creativa_afuera
+    si_ninguno_pasa: decirlo
+    condiciones:
+      - {indicador: anuncio_afuera_dias_activo, op: ">=", valor: 30}
+      - {indicador: en_dropi, op: "==", valor: true}
+      - {indicador: stock, op: ">", valor: 0}
+      # «Pocos vendedores» no tiene número en la regla original; 3 es una propuesta.
+      - {indicador: proveedores_dropi, op: "<=", valor: 3}
+
+  - id: 4
+    nombre: Temporada
+    orden_por: ventas_7d
+    condiciones:
+      # 0 = temporada activa. La entrada ideal es 30 a 45 días antes del pico.
+      - {indicador: dias_para_temporada, op: entre, valor: [0, 60]}
+      - {indicador: ventas_7d, op: ">=", valor: 50}
+      - {indicador: stock, op: ">=", valor: 300}
+
+  - id: 5
+    nombre: Consumible de recompra
+    orden_por: dias_con_venta_30d
+    marca_riesgo: politica_publicitaria
+    condiciones:
+      - {indicador: categoria, op: en, valor: [belleza, bienestar, cuidado_personal]}
+      - {indicador: ventas_7d, op: ">=", valor: 50}
+      - {indicador: stock, op: ">=", valor: 200}
+      - {indicador: dias_con_venta_30d, op: ">=", valor: 25}
+
+  - id: 6
+    nombre: Tendencia recién nacida
+    orden_por: ventas_7d
+    condiciones:
+      - {indicador: edad_dias, op: "<=", valor: 21}
+      - {indicador: stock, op: ">=", valor: 300}
+      - {indicador: ventas_7d, op: ">=", valor: 40}
+      - {indicador: dias_con_venta_7d, op: ">=", valor: 4}
+      - {indicador: anunciantes_co, op: "<", valor: 5}
+
+  - id: 7
+    nombre: Nicho de margen alto
+    orden_por: utilidad_por_pedido
+    condiciones:
+      - {indicador: precio_sugerido, op: ">=", valor: 120000}
+      - {indicador: ventas_7d, op: entre, valor: [30, 70]}
+      - {indicador: stock, op: ">=", valor: 150}
+
+  - id: 8
+    nombre: $100.000 por venta
+    orden_por: utilidad_por_pedido
+    alternativa: packs X2 o X3 de ganadores baratos
+    condiciones:
+      - {indicador: precio_sugerido, op: ">=", valor: 200000}
+      - {indicador: ventas_7d, op: ">=", valor: 30}
+      - {indicador: stock, op: ">=", valor: 150}
+
+  - id: 9
+    nombre: Filtro del mentor (SBB)
+    orden_por: ventas_7d
+    marca_riesgo: politica_publicitaria
+    condiciones:
+      - {indicador: categoria, op: en, valor: [salud, belleza, bienestar]}
+      - {indicador: ventas_7d, op: entre, valor: [100, 500]}
+      - {indicador: ventas_30d, op: entre, valor: [1000, 3000]}
+
+  - id: 10
+    nombre: Recién lanzado con tracción
+    orden_por: ventas_7d
+    confirmar_visible_en_dropi: true
+    columnas: [producto, codigo, creado, ventas_7d, stock, dias_de_stock, costo, precio, utilidad, proveedores, anuncios]
+    condiciones:
+      - {indicador: edad_dias, op: "<=", valor: 7}
+      - {indicador: pais, op: "==", valor: CO}
+      - {indicador: ventas_7d, op: entre, valor: [20, 100]}
+      - {indicador: proveedores_dropi, op: "<=", valor: 2}

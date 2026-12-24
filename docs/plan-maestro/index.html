@@ -1,0 +1,2552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan maestro Trusclick</title>
+<meta name="claude:search" content="Plan maestro de Trusclick Master Control Platform, una plataforma privada de inteligencia comercial para e-commerce y dropshipping en Colombia. Es un documento de planificación para leer y aprobar: decisiones pendientes, fuentes de datos verificadas, metodología de selección de productos con Product Opportunity Score y Data Confidence Score, arquitectura en Cloudflare y GitHub, diseño visual, roadmap por fases, presupuesto y riesgos. Página larga con índice lateral, tablas, un diagrama de arquitectura y dos wireframes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: documento de trabajo sobrio. Cabecera en el azul noche del logo, lectura sobre fondo claro,
+   azul de marca para estructura y naranja solo para lo que pide una decisión. Índice fijo a la izquierda. */
+:root {
+  --bg: #F4F6FB; --surface: #FFFFFF; --ink: #0E1A33; --muted: #55627D; --line: #DCE3F0;
+  --brand: #1565B0; --brand-soft: #E6F0FB; --accent: #A8500A; --accent-soft: #FFF3E3;
+  --ok: #157A4B; --warn: #9A6200; --risk: #C0344C;
+  --night: #03081D; --deep: #0B2A63;
+  --display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #070F24; --surface: #0D1A38; --ink: #E7EDF9; --muted: #9FB0CF; --line: #22335C;
+    --brand: #5CB8F5; --brand-soft: #10264D; --accent: #FFAA4D; --accent-soft: #33240F;
+    --ok: #4CC38A; --warn: #F0B441; --risk: #FF7A90;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #070F24; --surface: #0D1A38; --ink: #E7EDF9; --muted: #9FB0CF; --line: #22335C;
+  --brand: #5CB8F5; --brand-soft: #10264D; --accent: #FFAA4D; --accent-soft: #33240F;
+  --ok: #4CC38A; --warn: #F0B441; --risk: #FF7A90;
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--body); -webkit-text-size-adjust: 100%; }
+a { color: var(--brand); text-underline-offset: 2px; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 3px; }
+code { font: 500 0.88em var(--mono); background: var(--brand-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+
+/* Cabecera */
+.mast { background: var(--night); color: #E7EDF9; }
+.mast-in { max-width: 1280px; margin: 0 auto; padding: 20px 24px 22px; display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+.mast img { width: 168px; height: auto; display: block; flex: none; }
+.mast-text { flex: 1 1 320px; min-width: 0; }
+.mast .eyebrow { font: 500 12.5px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: #8FB6E8; margin: 0 0 6px; }
+.mast h1 { font: 600 clamp(24px, 3.4vw, 34px)/1.15 var(--display); margin: 0 0 8px; text-wrap: balance; letter-spacing: -0.01em; }
+.mast p { margin: 0; color: #C9D6F0; max-width: 68ch; }
+.mast .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.mast .chips span { font: 500 12.5px/1 var(--body); padding: 6px 10px; border-radius: 999px; border: 1px solid #2A3E6E; color: #C9D6F0; }
+.mast .chips .pending { border-color: #F28A1A; color: #FFC27A; }
+
+/* Estructura */
+.layout { max-width: 1280px; margin: 0 auto; padding: 0 24px 80px; display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 40px; align-items: start; }
+.toc { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; padding: 28px 0 24px; font-size: 14px; }
+.toc b { display: block; font: 600 12px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.toc a { display: block; padding: 6px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; border-left: 2px solid transparent; }
+.toc a:hover { background: var(--brand-soft); border-left-color: var(--brand); }
+.toc-mobile { display: none; }
+main { min-width: 0; padding-top: 12px; }
+
+/* Texto */
+main h2 { font: 600 clamp(22px, 2.6vw, 27px)/1.2 var(--display); letter-spacing: -0.01em; margin: 56px 0 14px; padding-top: 22px; border-top: 3px solid var(--deep); text-wrap: balance; }
+main h2:first-child { margin-top: 20px; }
+main h3 { font: 600 18.5px/1.3 var(--display); margin: 34px 0 10px; text-wrap: balance; }
+main p, main ul, main ol { max-width: 74ch; }
+main p { margin: 0 0 14px; }
+main ul, main ol { padding-left: 22px; margin: 0 0 16px; display: grid; gap: 7px; }
+main li > p { margin: 0; }
+main strong { font-weight: 600; }
+:root[data-theme="dark"] main h2 { border-top-color: var(--brand); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) main h2 { border-top-color: var(--brand); } }
+
+/* Tablas */
+.table-wrap { overflow-x: auto; margin: 6px 0 22px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+thead th { font: 600 12.5px/1.3 var(--body); letter-spacing: 0.03em; text-transform: uppercase; color: var(--muted); background: var(--brand-soft); white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 500; }
+.table-wrap.wide table { min-width: 860px; }
+.table-wrap.decisions td:first-child, .table-wrap.ids td:first-child { font-family: var(--mono); font-size: 13px; color: var(--accent); white-space: nowrap; }
+.table-wrap.decisions td:nth-child(3) { background: var(--accent-soft); }
+
+/* Fórmulas y código */
+.formula { font: 500 15.5px/1.6 var(--mono); background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 8px; padding: 12px 16px; margin: 10px 0 14px; overflow-x: auto; white-space: nowrap; }
+pre { background: var(--night); color: #D7E2F7; border-radius: 10px; padding: 16px 18px; overflow-x: auto; font: 400 13px/1.55 var(--mono); margin: 8px 0 20px; }
+pre code { background: none; padding: 0; font: inherit; color: inherit; }
+
+/* Flujo semanal */
+.flow { list-style: none; padding: 0; margin: 10px 0 24px; max-width: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; counter-reset: paso; }
+.flow li { counter-increment: paso; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--brand); border-radius: 8px; padding: 10px 12px 12px; display: grid; gap: 4px; align-content: start; }
+.flow li::before { content: counter(paso); font: 500 12px/1 var(--mono); color: var(--muted); }
+.flow li b { font: 600 15px/1.25 var(--display); }
+.flow li span { font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.flow li.loop { border-top-color: #F28A1A; }
+
+/* Diagrama */
+figure { margin: 14px 0 26px; }
+figcaption { font-size: 13.5px; color: var(--muted); margin-top: 8px; max-width: 74ch; }
+.diagram { color: var(--ink); }
+.diagram svg { display: block; width: 100%; min-width: 760px; height: auto; font-family: var(--body); }
+.diagram { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 12px 10px; }
+.diagram figcaption { padding: 0 4px 4px; }
+
+/* Paleta */
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin: 12px 0 22px; }
+.sw { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 3px; }
+.sw i { display: block; height: 46px; border-radius: 6px; margin-bottom: 6px; }
+.sw b { font: 600 14px/1.2 var(--display); }
+.sw code { background: none; padding: 0; color: var(--muted); }
+.sw span { font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+
+/* Wireframes: muestran la plataforma, así que usan sus colores propios en ambos temas */
+.wf-scroll, .gantt-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+.wf { min-width: 860px; display: grid; grid-template-columns: 196px 1fr; background: #F4F6FB; color: #0E1A33; font: 400 12.5px/1.4 var(--body); }
+.wf.wf-detail { grid-template-columns: 1fr; }
+.wf-side { background: #060E22; color: #B9C7E6; padding: 14px 10px; }
+.wf-brand { padding: 0 4px 8px; }
+.wf-brand img { display: block; width: 132px; height: auto; }
+.wf-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-width: none; }
+.wf-side li { padding: 6px 8px; border-radius: 6px; }
+.wf-side li.on { background: #12306D; color: #FFFFFF; box-shadow: inset 3px 0 0 #09A9F6; }
+.wf-main { min-width: 0; }
+.wf-top { background: #0B2A63; color: #FFFFFF; padding: 11px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.wf-top b { font: 600 14.5px/1.2 var(--display); margin-right: auto; }
+.wf-chip { border: 1px solid #3A5A9C; border-radius: 999px; padding: 3px 9px; font-size: 11.5px; color: #D7E4FB; }
+.wf-synth { background: #F28A1A; color: #1B1204; border-radius: 999px; padding: 3px 9px; font-size: 11.5px; font-weight: 600; }
+.wf-body { padding: 14px 16px 16px; display: grid; gap: 12px; }
+.wf-cols { grid-template-columns: 1fr 1fr; align-items: start; }
+.wf-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.wf-kpi, .wf-card { background: #FFFFFF; border: 1px solid #DCE3F0; border-radius: 9px; padding: 10px 12px; }
+.wf-kpi small, .wf-scores small { display: block; color: #55627D; font-size: 11.5px; }
+.wf-kpi b { display: block; font: 600 22px/1.2 var(--display); font-variant-numeric: tabular-nums; }
+.wf-kpi em, .wf-scores em { font-style: normal; font-size: 11.5px; color: #55627D; }
+.wf-kpi em.ok { color: #157A4B; } .wf-kpi em.warn { color: #9A6200; }
+.wf-card h5 { font: 600 12.5px/1.2 var(--display); margin: 2px 0 8px; }
+.wf-card h5:not(:first-child) { margin-top: 14px; }
+.wf-table { font-size: 12.5px; }
+.wf-table th { background: none; color: #55627D; font-size: 11px; padding: 6px 8px; border-bottom: 1px solid #DCE3F0; }
+.wf-table td { padding: 7px 8px; border-bottom: 1px solid #EDF1F8; color: #0E1A33; }
+.wf-table td:nth-child(n+3) { white-space: nowrap; }
+.wf-bar { display: inline-block; width: 64px; height: 7px; border-radius: 4px; background: #E3EAF6; vertical-align: middle; margin-right: 6px; overflow: hidden; }
+.wf-bar i { display: block; height: 100%; background: #1D7DCB; border-radius: 4px; }
+.wf-pill { border-radius: 999px; padding: 2px 8px; font-size: 11.5px; font-weight: 500; }
+.wf-pill.solid { background: #E2F4EA; color: #157A4B; } .wf-pill.part { background: #FFF1D6; color: #8A5800; }
+.wf-scores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wf-scores div { border: 1px solid #DCE3F0; border-radius: 8px; padding: 8px 10px; }
+.wf-scores b { display: block; font: 700 30px/1.1 var(--display); color: #0B2A63; }
+.wf-contrib { display: grid; grid-template-columns: 150px 1fr 62px; gap: 8px; align-items: center; padding: 3px 0; }
+.wf-contrib .wf-bar { width: 100%; margin: 0; }
+.wf-contrib b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.wf-note { margin: 12px 0 0; padding: 8px 10px; background: #EEF4FC; border-radius: 6px; font-size: 12px; max-width: none; }
+.wf-evi { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; max-width: none; }
+.wf-evi li { display: grid; grid-template-columns: 1fr auto 128px; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid #EDF1F8; }
+.wf-evi b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.wf-evi i { font-style: normal; font-size: 11px; border-radius: 4px; padding: 2px 6px; text-align: center; }
+.e-med { background: #0B2A63; color: #FFFFFF; } .e-est { border: 1px solid #1D7DCB; color: #1565B0; }
+.e-man { border: 1px dashed #7A869F; color: #3F4B66; } .e-inf { background: #ECE8FE; color: #4A32C8; }
+.wf-spark { display: block; width: 100%; height: 60px; }
+
+/* Calendario */
+.gantt { min-width: 940px; display: grid; grid-template-columns: 248px repeat(14, minmax(44px, 1fr)); gap: 6px 2px; padding: 14px; background: var(--surface); font-size: 12.5px; align-items: center; }
+.g-head { grid-row: 1; text-align: center; font: 500 11.5px/1 var(--mono); color: var(--muted); padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.g-label { grid-column: 1; font-weight: 500; padding-right: 10px; }
+.g-bar { border-radius: 6px; padding: 6px 8px; color: #FFFFFF; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b0 { background: #55627D; } .b1 { background: #0B2A63; } .b2 { background: #1565B0; } .b3 { background: #4A32C8; } .b4 { background: #7A869F; }
+.bc { background: repeating-linear-gradient(135deg, #A8500A 0 10px, #BF6412 10px 20px); }
+.g-mile { font-size: 11.5px; line-height: 1.25; color: var(--ink); text-align: center; }
+.g-mile::before { content: ""; display: block; width: 9px; height: 9px; background: #F28A1A; transform: rotate(45deg); margin: 2px auto 6px; }
+
+@media (max-width: 640px) { .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1040px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 16px 64px; }
+  .toc { display: none; }
+  .toc-mobile { display: block; margin: 16px 0 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 10px 14px; font-size: 14.5px; }
+  .toc-mobile summary { font-weight: 600; cursor: pointer; }
+  .toc-mobile ol { margin: 10px 0 4px; padding-left: 20px; display: grid; gap: 6px; }
+  .mast-in { padding: 16px; gap: 14px; }
+  .mast img { width: 120px; }
+}
+@media print { .toc, .toc-mobile { display: none; } .layout { display: block; } }
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="mast-in">
+    <img src="logo.webp" width="384" height="256" alt="Logo de Trusclick">
+    <div class="mast-text">
+      <p class="eyebrow">Plan maestro · Fase 0</p>
+      <h1>Trusclick Master Control Platform</h1>
+      <p>Consolidación de los documentos existentes, estado verificado de las fuentes, metodología de selección de productos, arquitectura, diseño, roadmap y presupuesto.</p>
+      <div class="chips"><span class="pending">Decisiones de los socios incorporadas</span><span>Versión 0.2</span><span>24 de diciembre de 2026</span><span>Colombia, con radar en Estados Unidos</span></div>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <nav class="toc" aria-label="Contenido">
+    <b>Contenido</b>
+    <ol>
+      <li><a href="#resumen">0. Resumen y decisiones</a></li>
+      <li><a href="#consolidacion">1. Consolidación de los documentos</a></li>
+      <li><a href="#fuentes">2. Fuentes de datos: estado verificado</a></li>
+      <li><a href="#metodologia">3. Metodología de selección de productos</a></li>
+      <li><a href="#arquitectura">4. Arquitectura tecnológica y modelo de datos</a></li>
+      <li><a href="#seguridad">5. Autenticación y seguridad</a></li>
+      <li><a href="#diseno">6. Diseño visual y wireframes</a></li>
+      <li><a href="#roadmap">7. Roadmap y backlog por fases</a></li>
+      <li><a href="#presupuesto">8. Presupuesto y estrategia de escalamiento</a></li>
+      <li><a href="#repositorio">9. Estructura del repositorio</a></li>
+      <li><a href="#riesgos">10. Riesgos</a></li>
+      <li><a href="#siguiente">11. Qué pasa después de la aprobación</a></li>
+      <li><a href="#referencias">Fuentes consultadas</a></li>
+    </ol>
+  </nav>
+  <main>
+    <details class="toc-mobile">
+      <summary>Contenido</summary>
+      <ol>
+      <li><a href="#resumen">0. Resumen y decisiones</a></li>
+      <li><a href="#consolidacion">1. Consolidación de los documentos</a></li>
+      <li><a href="#fuentes">2. Fuentes de datos: estado verificado</a></li>
+      <li><a href="#metodologia">3. Metodología de selección de productos</a></li>
+      <li><a href="#arquitectura">4. Arquitectura tecnológica y modelo de datos</a></li>
+      <li><a href="#seguridad">5. Autenticación y seguridad</a></li>
+      <li><a href="#diseno">6. Diseño visual y wireframes</a></li>
+      <li><a href="#roadmap">7. Roadmap y backlog por fases</a></li>
+      <li><a href="#presupuesto">8. Presupuesto y estrategia de escalamiento</a></li>
+      <li><a href="#repositorio">9. Estructura del repositorio</a></li>
+      <li><a href="#riesgos">10. Riesgos</a></li>
+      <li><a href="#siguiente">11. Qué pasa después de la aprobación</a></li>
+      <li><a href="#referencias">Fuentes consultadas</a></li>
+      </ol>
+    </details>
+<h2 id="resumen">0. Resumen y decisiones</h2>
+<p>Este documento consolida los ocho adjuntos en un solo plan, corrige lo que dejó de ser cierto en las fuentes y define cómo se construye la plataforma. Es la entrega de la Fase 0. Esta versión 0.2 incorpora las decisiones de los socios; con ellas arranca la implementación.</p>
+<p><strong>Lo que concluyo después de leer todo y verificar las fuentes:</strong></p>
+<ol>
+<li><strong>Los documentos ya traen casi todo el diseño.</strong> La unidad de análisis por concepto, las capas Bronze, Silver y Gold, el CPA máximo, la regla de matar o escalar y el esquema de tablas están bien pensados. El trabajo es unificarlos; encontré 19 puntos donde se contradicen y propongo una resolución para cada uno (sección 1.2).</li>
+<li><strong>El hallazgo que más cambia el plan:</strong> las diez reglas de Andrés son empíricas y usan métricas que solo entregan herramientas de pago (ventas de 7 y 30 días, copias de anuncios, puntaje de ganador). Con fuentes gratuitas esas ventas se <em>estiman</em> con la caída de stock en Dropi, y eso exige historia propia: 7 días para las reglas de 7 días y 30 para las de 30. Por eso la captura diaria se enciende en la primera semana de la Fase 1, antes de terminar cualquier pantalla.</li>
+<li><strong>Dos fuentes que el plan v4 daba por gratuitas y automáticas ya no lo son.</strong> La búsqueda de Mercado Libre por API responde 403 y la API de Meta Ad Library solo devuelve anuncios comerciales entregados en la Unión Europea. El documento de metodología ya lo advertía; lo confirmé en documentación oficial y en reportes de desarrolladores (sección 2).</li>
+<li><strong>La selección semanal queda en cinco pasos reproducibles:</strong> compuertas de pasa o no pasa, las diez estrategias de Andrés como generadores de candidatos, un Product Opportunity Score de 0 a 100, un Data Confidence Score de 0 a 100 y un Top 3 a 5 con un cupo de exploración al azar (sección 3).</li>
+<li><strong>La infraestructura cuesta USD 0</strong> con tres ajustes al stack que pidieron: un solo Worker con archivos estáticos en lugar de Pages más Workers, D1 solo para la capa Gold, y Hugging Face como lago histórico mientras no autoricen registrar un medio de pago en Cloudflare (sección 4).</li>
+<li><strong>Calendario:</strong> dos semanas para la plataforma navegable con datos sintéticos y la captura encendida; cuatro más para el MVP de Product Intelligence con datos reales; el primer Top calculado con las reglas de 30 días sale en la semana 6. Las pruebas comerciales no esperan a la plataforma (sección 7).</li>
+</ol>
+<h3>Decisiones</h3>
+<p>Los socios respondieron después de leer la versión 0.1. Lo que no comentaron sigue la recomendación y se puede cambiar.</p>
+<div class="table-wrap wide decisions"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Decisión</th>
+<th>Estado</th>
+<th>Qué quedó</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>Nombre y logo</td>
+<td>Resuelta</td>
+<td><strong>Trusclick.</strong> El logo del kit va en la plataforma, sin modificar.</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>Repositorio</td>
+<td>Resuelta</td>
+<td><strong>Público</strong>, para trabajar en conjunto. Nada de secretos, correos, datos ni selecciones semanales en el repositorio (sección 9).</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>Alojamiento</td>
+<td>Sigue la recomendación</td>
+<td>Un Worker con archivos estáticos.</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>Lago histórico</td>
+<td>Sigue la recomendación</td>
+<td>Hugging Face privado; R2 solo si autorizan registrar un medio de pago.</td>
+</tr>
+<tr>
+<td>D5</td>
+<td>Autenticación</td>
+<td>Resuelta</td>
+<td>Cloudflare Access con <strong>tres cuentas</strong>: Diego, Andrés y la de la empresa. Los correos se configuran en Cloudflare, no en el repositorio.</td>
+</tr>
+<tr>
+<td>D6</td>
+<td>Categorías</td>
+<td>Resuelta</td>
+<td><strong>Todas.</strong> No se cierra el nicho. Cambia la forma de capturar (sección 2).</td>
+</tr>
+<tr>
+<td>D7</td>
+<td>Salud, belleza y bienestar</td>
+<td>Sigue la recomendación</td>
+<td>Permitidas con compuerta regulatoria y marca de riesgo.</td>
+</tr>
+<tr>
+<td>D8</td>
+<td>Anuncios de Colombia y México</td>
+<td>Sigue la recomendación</td>
+<td>Captura manual asistida dentro de la plataforma.</td>
+</tr>
+<tr>
+<td>D9</td>
+<td>Calculadora</td>
+<td>Resuelta</td>
+<td>Se empieza con la fórmula de la sección 3.10 y se mejora por pasos.</td>
+</tr>
+<tr>
+<td>D10</td>
+<td>Presupuesto semanal de pauta para pruebas</td>
+<td>Pendiente</td>
+<td>Lo fijan ustedes antes de la primera prueba.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Dos aclaraciones de los socios cambian supuestos de la versión 0.1: las diez reglas de Andrés son empíricas y no tienen una herramienta ni un cálculo detrás, y su calculadora no tiene nada particular que haya que conservar.</p>
+<h3>Qué falta para desplegar</h3>
+<ul>
+<li><strong>Conectar GitHub a Claude</strong> y crear el repositorio público. Hoy la sesión no tiene ninguna cuenta de GitHub enlazada, y sin eso no puedo escribir en ningún repositorio, público o privado.</li>
+<li><strong>Una cuenta de Cloudflare</strong>, idealmente a nombre de la cuenta de la empresa, igual que GitHub y Hugging Face.</li>
+<li><strong>El token de Dropi.</strong> Se genera en Mis integraciones al registrar una tienda; el intento de Diego no terminó. Ver la tarea F0-3.</li>
+<li><strong>Una aplicación de Mercado Libre</strong>, con sus credenciales en los secretos del repositorio.</li>
+</ul>
+<p>Los secretos van siempre en GitHub Secrets. Nunca en el chat ni en el código.</p>
+<h2 id="consolidacion">1. Consolidación de los documentos</h2>
+<h3>1.1 Qué se conserva de cada uno</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Documento</th>
+<th>Lo que pasa al plan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reglas iniciales de Andrés</td>
+<td>Las diez estrategias, con sus umbrales como parámetros editables (sección 3.4). El formato de tabla de la regla 10 se adopta como ficha de salida para todas.</td>
+</tr>
+<tr>
+<td>Flujo de trabajo</td>
+<td>El mapa de módulos, la jerarquía problema → necesidad → producto y la calculadora con todos los costos. Tienda web, chatbot de WhatsApp y figura legal quedan fuera de la plataforma (sección 1.3).</td>
+</tr>
+<tr>
+<td>Plan de trabajo (datos y SIG)</td>
+<td>La regla de oro contra la trampa de la ingeniería, la arquitectura híbrida y el escudo geoespacial para contraentrega.</td>
+</tr>
+<tr>
+<td>Plan maestro v4</td>
+<td>El esquema SQL de cuatro tablas, el catálogo de fuentes, el diccionario de 18 variables, las siete variables derivadas y las reglas de gobierno de datos.</td>
+</tr>
+<tr>
+<td>Mapeo de fuentes v1 y v2</td>
+<td>El principio de los cuatro ejes que deben coincidir. La v2 contiene a la v1 y le agrega las 18 variables extendidas; se usa la v2.</td>
+</tr>
+<tr>
+<td>Metodología de productos ganadores</td>
+<td>La verificación de fuentes, el concepto como unidad de análisis, el CPA máximo por pedido recibido, la prueba de tres por puntaje y una al azar, la regla bayesiana de matar o escalar y las tablas <code>conceptos</code> y <code>pruebas</code>.</td>
+</tr>
+<tr>
+<td>Kit de identidad visual</td>
+<td>El logo sin modificar, los favicons, el manifiesto PWA y el color de fondo <code>#060e22</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>1.2 Inconsistencias y cómo se resuelven</h3>
+<div class="table-wrap wide"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Tema</th>
+<th>Qué dicen los documentos</th>
+<th>Resolución</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Marca</td>
+<td>«TrustClick» en el encargo y la metodología; «Trusclick» en el logo, el kit y el proyecto.</td>
+<td>Resuelto: Trusclick.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Mercado Libre</td>
+<td>Plan v4 y mapeos: API pública, gratis y diaria, con precio, <code>sold_quantity</code> y preguntas. Metodología: búsqueda y detalle de terceros responden 403.</td>
+<td>Confirmado. Se usan tendencias, más vendidos y catálogo con token; <code>sold_quantity</code> sale del modelo.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Meta Ad Library</td>
+<td>Plan v4: API y Playwright, gratis y diario, para Colombia y Estados Unidos. Metodología: la API solo cubre la Unión Europea.</td>
+<td>Confirmado. API para España; Colombia, México y Estados Unidos por captura manual.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Días de anuncio activo</td>
+<td>Más de 10 (plan de trabajo), 14 o más (v4), 14 a 21 (mapeos), 30 o más (regla 3), 3 a 5 días con 7 copias (regla 2).</td>
+<td>No es un umbral único. Queda como parámetro de cada estrategia, con 14 por defecto.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Proveedores por producto</td>
+<td>Plan v4 exige 2 o más, como respaldo. La regla 10 exige máximo 2, como señal de novedad.</td>
+<td>Son dos medidas. Continuidad: días de stock y tasa de quiebre. Novedad: número de proveedores, con umbral por estrategia.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Salud, belleza y bienestar</td>
+<td>Plan v4 las aplaza por INVIMA y políticas de Meta. Las reglas 5 y 9 las buscan.</td>
+<td>Decisión D7: permitidas con compuerta y marca de riesgo.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Regla 3x</td>
+<td>Los planes piden precio de 2,5 a 3 veces el costo. Las reglas 7 y 8 implican 2,31 y 1,72 veces.</td>
+<td>El multiplicador no decide. Decide el CPA máximo (tabla de la sección 3.10).</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Regla 8, «$100.000 por venta»</td>
+<td>Con precio de 200.000 y costo de 116.000 el margen bruto es 84.000, antes de flete, devoluciones y pauta.</td>
+<td>La regla es empírica. Se conserva el umbral de precio y la utilidad real la calcula la fórmula de la sección 3.10.</td>
+</tr>
+<tr>
+<td>9</td>
+<td>CPA de equilibrio</td>
+<td>El plan v4 lo expresa por pedido entregado; la metodología, por pedido recibido. Con el mismo ejemplo dan 37.500 y 30.000.</td>
+<td>Se adopta por pedido recibido, que es lo que reporta el administrador de anuncios, y se agrega la tasa de despacho.</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Métricas de las reglas</td>
+<td>Ventas de 7 y 30 días, días con venta, copias, «puntaje de ganador» y «precio de calculadora» son métricas de herramientas de pago; las reglas mismas son empíricas. La estrategia es Free First.</td>
+<td>Se estiman con stock de Dropi y anuncios capturados. El puntaje de ganador se reemplaza por un índice de persistencia propio.</td>
+</tr>
+<tr>
+<td>11</td>
+<td>«Filtros base» de la regla 10</td>
+<td>El archivo no los define.</td>
+<td>Quedan definidos como las compuertas G1 a G5 más las exclusiones de la regla 1.</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Tablas</td>
+<td>Tres (plan de trabajo), cuatro (v4), dos más (metodología), con nombres distintos para lo mismo.</td>
+<td>Esquema unificado de la sección 4.4, con los nombres del plan v4.</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Tamaño del Top</td>
+<td>Top 3 en los planes, 3 a 5 en el encargo, 4 pruebas en la metodología.</td>
+<td>Parámetro de 3 a 5. Por defecto 4: tres por puntaje y una de exploración.</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Modelos</td>
+<td>Plan v4: XGBoost con 300 a 500 pedidos. Metodología: regresión logística bayesiana con 30 a 50 pruebas.</td>
+<td>No se contradicen: uno predice devolución por pedido y el otro éxito por producto. Ambos van en la ruta de la sección 3.13.</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Google Trends</td>
+<td>Plan v4: <code>pytrends</code> diario. Metodología: CSV desde la web y API alfa por solicitud.</td>
+<td>Confirmado que la API oficial sigue en alfa. CSV semanal con término ancla y solicitud de acceso.</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Amazon Estados Unidos</td>
+<td>Plan v4: SP-API «freemium» diaria. Metodología: sin API gratuita.</td>
+<td>Confirmado. Listas públicas anotadas a mano; Keepa queda como fuente de pago.</td>
+</tr>
+<tr>
+<td>17</td>
+<td>TikTok Creative Center</td>
+<td>Plan v4: percentiles de CTR, CVR y retención por interceptación. Metodología: manual.</td>
+<td>Sin API pública y sin Top Products. Captura manual de Top Ads.</td>
+</tr>
+<tr>
+<td>18</td>
+<td>Plazo</td>
+<td>MVP en dos semanas (regla de oro) frente a una plataforma de doce módulos.</td>
+<td>Las dos semanas entregan el cascarón navegable y la captura. El primer Top no depende de terminar los doce módulos.</td>
+</tr>
+<tr>
+<td>19</td>
+<td>Scraping</td>
+<td>Plan v4 y mapeos: scraping autenticado con rotación de sesión. El encargo pide acceso autorizado.</td>
+<td>Fuera del plan. Solo API con token propio, descargas oficiales, captura manual o proveedores de pago.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>1.3 Lo que queda fuera de la plataforma</h3>
+<p>El flujo de trabajo incluye tres piezas que no están entre los doce módulos: la tienda web con pasarela de pagos, el chatbot de WhatsApp y la revisión legal (persona natural, empresa en Colombia o LLC en Estados Unidos). Son parte del ecosistema, no de esta plataforma. El plan deja preparados los puntos de conexión: la plataforma recibirá pedidos y eventos de entrega por webhook o importación, y la calculadora tiene un parámetro de impuestos que hoy vale cero y se define cuando resuelvan la figura legal.</p>
+<h2 id="fuentes">2. Fuentes de datos: estado verificado</h2>
+<p>Revisé cada fuente el 23 de diciembre de 2026 en su documentación oficial y, donde no la hay, en reportes de desarrolladores. No probé ninguna API con credenciales, así que la primera tarea de la Fase 0 es confirmar con sus propios tokens lo que aquí aparece como «probar».</p>
+<div class="table-wrap wide"><table>
+<thead>
+<tr>
+<th>Fuente</th>
+<th>Estado hoy</th>
+<th>Qué aporta</th>
+<th>Modo</th>
+<th>Verificado en</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Dropi</strong>, API de integraciones</td>
+<td>Token por integración desde la cuenta, enviado en la cabecera <code>dropi-integration-key</code>. Lista productos, da el detalle con variantes y cotiza envíos. No hay portal público de desarrolladores; hay límite de consultas y reportes de bloqueo por IP.</td>
+<td>Catálogo, costo, precio sugerido, stock por variante, proveedor, fecha de creación, flete y cobertura.</td>
+<td>Automático, diario. Probar campos y origen de IP.</td>
+<td><a href="https://www.lumy.casa/blog/api-de-dropi">Guía de terceros</a>, <a href="https://github.com/cristianjairjob/V1-TecnoTop">integración publicada</a>, <a href="https://4dimntion.com/notas/por-que-dropi-te-bloquea-por-ip">nota sobre IP</a></td>
+</tr>
+<tr>
+<td><strong>Mercado Libre</strong>, tendencias</td>
+<td><code>/trends/MCO</code> devuelve las 50 búsquedas en tendencia de la semana, también por categoría. Exige token.</td>
+<td>Demanda orgánica en Colombia y nombre local del concepto.</td>
+<td>Automático, semanal.</td>
+<td><a href="https://developers.mercadolibre.com.ar/es_ar/api-docs-es/tendencias">Documentación</a></td>
+</tr>
+<tr>
+<td><strong>Mercado Libre</strong>, más vendidos</td>
+<td><code>/highlights</code> está documentado (20 productos por categoría), pero una prueba de agosto de 2026 con token válido recibió 403.</td>
+<td>Ranking por categoría.</td>
+<td>Probar con su token.</td>
+<td><a href="https://developers.mercadolibre.com.ar/es_ar/api-docs-es/mas-vendidos-en-mercado-libre">Documentación</a>, <a href="https://github.com/florenciafrancos-cloud/competenciameli">prueba de un desarrollador</a></td>
+</tr>
+<tr>
+<td><strong>Mercado Libre</strong>, catálogo</td>
+<td><code>/products</code> y sus ofertas respondieron 200 en Argentina en la misma prueba; otro proyecto reporta 403 en la búsqueda de catálogo.</td>
+<td>Vendedores que compiten y precios por producto.</td>
+<td>Probar en MCO.</td>
+<td><a href="https://github.com/florenciafrancos-cloud/competenciameli">Misma prueba</a></td>
+</tr>
+<tr>
+<td><strong>Mercado Libre</strong>, búsqueda e ítems de terceros</td>
+<td>La documentación solo conserva la búsqueda por vendedor; la búsqueda por palabra clave responde 403 con o sin token.</td>
+<td>Nada.</td>
+<td>No disponible.</td>
+<td><a href="https://developers.mercadolibre.com.ar/es_ar/api-docs-es/items-y-busquedas">Documentación</a>, <a href="https://github.com/mtfrat/baratoya/pull/3">reporte</a></td>
+</tr>
+<tr>
+<td><strong>Google Trends</strong></td>
+<td>La API oficial sigue en alfa y solo la usan evaluadores aprobados. La web exporta CSV.</td>
+<td>Interés relativo por país y región, estacionalidad de cinco años, consultas en ascenso.</td>
+<td>Manual semanal con término ancla. Solicitar el acceso alfa.</td>
+<td><a href="https://developers.google.com/search/apis/trends">Google</a></td>
+</tr>
+<tr>
+<td><strong>Meta Ad Library</strong></td>
+<td>La API devuelve anuncios políticos de cualquier país y anuncios de cualquier tipo entregados en la Unión Europea. Los comerciales de Colombia, México y Estados Unidos solo se ven en la web. No publica gasto ni impresiones de anuncios comerciales.</td>
+<td>Anunciantes, fecha de inicio, copias, texto y plataformas.</td>
+<td>API para España. Captura manual para el resto.</td>
+<td><a href="https://transparency.meta.com/en-us/researchtools/ad-library-tools">Meta</a></td>
+</tr>
+<tr>
+<td><strong>TikTok Creative Center</strong></td>
+<td>Top Ads sigue disponible, con Colombia entre los países; no tiene API pública. Top Products ya no existe: su dirección redirige al inicio desde el 15 de diciembre de 2026.</td>
+<td>Creativos con percentil de CTR y nivel de presupuesto.</td>
+<td>Manual semanal.</td>
+<td><a href="https://hookradar.net/blog/tiktok-creative-center">Reseña independiente</a></td>
+</tr>
+<tr>
+<td><strong>Amazon Estados Unidos</strong></td>
+<td>La API de productos anterior fue retirada. La Creators API exige cuenta de afiliado con 10 ventas calificadas en 30 días. La SP-API es para vendedores y sus desarrolladores; Amazon canceló en mayo de 2026 las tarifas que había anunciado.</td>
+<td>Movers &amp; Shakers, New Releases y Best Sellers.</td>
+<td>Manual: 30 conceptos por semana.</td>
+<td><a href="https://affiliate-program.amazon.com/creatorsapi/docs/en-us/introduction">Creators API</a>, <a href="https://developer.amazonservices.com/excluded-api">aviso de SP-API</a></td>
+</tr>
+<tr>
+<td><strong>YouTube Data API</strong></td>
+<td>10.000 unidades diarias y, aparte, 100 búsquedas diarias.</td>
+<td>Vistas y comentarios de reseñas y demostraciones.</td>
+<td>Automático, semanal (Fase 3).</td>
+<td><a href="https://developers.google.com/youtube/v3/determine_quota_cost">Google</a></td>
+</tr>
+<tr>
+<td><strong>Reddit</strong></td>
+<td>El acceso exige aprobación previa, el nivel gratuito excluye el uso comercial y, según reportes, no recibe solicitudes nuevas desde el 31 de octubre de 2026.</td>
+<td>Quejas y lenguaje del comprador.</td>
+<td>No disponible para este uso.</td>
+<td><a href="https://octolens.com/blog/reddit-api-pricing">Resumen de terceros</a></td>
+</tr>
+<tr>
+<td><strong>eBay Browse API</strong></td>
+<td>5.000 llamadas diarias por defecto.</td>
+<td>Oferta activa y precios en Estados Unidos.</td>
+<td>Automático (Fase 4).</td>
+<td><a href="https://developer.ebay.com/develop/get-started/api-call-limits">eBay</a></td>
+</tr>
+<tr>
+<td><strong>Amazon Reviews 2023</strong> e <strong>importaciones DANE</strong></td>
+<td>No las volví a verificar; mantengo lo que dice la metodología, incluida la duda sobre la licencia del conjunto de reseñas.</td>
+<td>Historia para entrenar y categorías que entran al país.</td>
+<td>Descarga (Fase 4).</td>
+<td>Documento de metodología</td>
+</tr>
+<tr>
+<td><strong>Datos propios</strong></td>
+<td>Pedidos, guías y cartera de su cuenta de Dropi; gasto y pedidos de su cuenta publicitaria.</td>
+<td>La única fuente de ventas, entregas y utilidad reales.</td>
+<td>Importación desde la primera prueba.</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Qué significa para el diseño</h3>
+<ul>
+<li><strong>Automático desde la primera semana:</strong> Dropi y tendencias de Mercado Libre. Son las dos series cuya historia no se recupera después.</li>
+<li><strong>Captura manual asistida:</strong> anuncios de Meta en Colombia y México, listas de Amazon, Google Trends y Top Ads de TikTok. La plataforma tendrá formularios para registrar unos 30 conceptos por semana, con fecha y vencimiento del dato.</li>
+<li><strong>Un atajo gratuito que no estaba en los documentos:</strong> como España está en la Unión Europea, la API oficial de Meta sí entrega sus anuncios comerciales. Sirve para automatizar la parte española de la estrategia 3, «Ganador afuera».</li>
+<li><strong>Referencia para calibrar:</strong> Dropkiller ofrece una extensión gratuita de Chrome que muestra ventas de 7 días sobre el catálogo de Dropi. Sirve para comparar a mano una muestra contra nuestra estimación por stock antes de pagar por nada.</li>
+</ul>
+<h3>Cobertura de todas las categorías</h3>
+<p>Los socios decidieron no limitar la plataforma a unas pocas categorías. Para caber en el límite de consultas de Dropi, la captura se organiza en tres niveles:</p>
+<ul>
+<li><strong>Barrido completo.</strong> Todo el catálogo público de Colombia, por páginas, con el stock incluido en el listado. Diario si el presupuesto de llamadas alcanza; si no, rotando categorías hasta cubrirlo entero al menos una vez por semana.</li>
+<li><strong>Seguimiento diario.</strong> Los productos con movimiento: creados en los últimos 21 días, con bajas de stock en el último barrido o en la lista de seguimiento. Son los que alimentan las reglas de 7 y 30 días.</li>
+<li><strong>Detalle bajo demanda.</strong> Variantes, imágenes y cotización de flete solo para los candidatos que pasan las compuertas.</li>
+</ul>
+<p>El tamaño real del catálogo y el número de productos por página se miden en la primera corrida; con eso se fija la frecuencia del barrido. La serie diaria completa se guarda en el lago y a D1 llega solo la de los conceptos en seguimiento.</p>
+<h3>Contrato de un conector</h3>
+<p>Cada fuente, gratuita o de pago, se implementa como un módulo independiente con la misma interfaz. Así Keepa, Dropkiller o Minea se agregan después sin tocar el resto.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Elemento</th>
+<th>Contenido</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fetch(fecha)</code></td>
+<td>Descarga y guarda la respuesta cruda en Bronze, con fecha UTC, hash y versión del conector.</td>
+</tr>
+<tr>
+<td><code>normalize()</code></td>
+<td>Convierte Bronze en tablas Silver con tipos, moneda y granularidad por variante.</td>
+</tr>
+<tr>
+<td>Esquema</td>
+<td>Contrato de columnas validado en cada corrida; si la fuente cambia, la corrida falla con aviso en lugar de cargar datos corruptos.</td>
+</tr>
+<tr>
+<td>Tipo de evidencia</td>
+<td>Medido, estimado, manual o inferido. Se hereda hasta la pantalla.</td>
+</tr>
+<tr>
+<td>Modo de acceso</td>
+<td>API oficial, token propio, descarga, manual o proveedor de pago. No se admite otro.</td>
+</tr>
+<tr>
+<td>Límites</td>
+<td>Tasa máxima, reintentos con espera y presupuesto diario de llamadas.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="metodologia">3. Metodología de selección de productos</h2>
+<h3>3.1 Principios</h3>
+<ul>
+<li><strong>La unidad es el concepto, no el código.</strong> «Corrector de postura ajustable» agrupa las publicaciones de Dropi, el producto de catálogo de Mercado Libre, los ASIN de Amazon y los anuncios que hablan de lo mismo.</li>
+<li><strong>Primero se descarta, después se puntúa.</strong> Un producto que no se puede despachar o que pierde plata no compite, por alto que sea su puntaje.</li>
+<li><strong>Dos números, no uno.</strong> El Product Opportunity Score dice qué tan buena parece la oportunidad. El Data Confidence Score dice cuánto se le puede creer. Un puntaje alto con confianza baja no se recomienda.</li>
+<li><strong>Ventas reales y estimadas nunca se mezclan.</strong> La palabra «ventas» sin apellido se reserva para pedidos propios. Todo lo demás se rotula como estimado, manual o inferido.</li>
+<li><strong>Todo es parámetro.</strong> Umbrales, pesos y exclusiones viven en Settings, con versión y fecha. Cada ranking semanal guarda la versión con que se calculó, para poder reproducirlo.</li>
+</ul>
+<h3>3.2 El flujo semanal</h3>
+<ol class="flow" aria-label="Flujo semanal de selección">
+  <li><b>Universo</b><span>Catálogo de Dropi, todas las categorías, más conceptos del radar</span></li>
+  <li><b>Compuertas</b><span>Seis filtros de pasa o no pasa</span></li>
+  <li><b>10 estrategias</b><span>Cada regla de Andrés nomina candidatos</span></li>
+  <li><b>Indicadores</b><span>Percentil dentro de categoría, país y semana</span></li>
+  <li><b>POS y DCS</b><span>Oportunidad y confianza, 0 a 100</span></li>
+  <li><b>Selección</b><span>Top 3 a 5: por puntaje más un cupo al azar</span></li>
+  <li><b>Prueba</b><span>Pauta pequeña con regla de matar o escalar</span></li>
+  <li class="loop"><b>Aprendizaje</b><span>Los resultados propios recalibran pesos y umbrales</span></li>
+</ol>
+
+<h3>3.3 Compuertas</h3>
+<p>Un concepto que falla cualquiera queda fuera del ranking de la semana, con el motivo visible.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Compuerta</th>
+<th>Regla inicial</th>
+<th>Fuente</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G1 Disponibilidad</td>
+<td>Está en el catálogo público de Dropi Colombia, sigue visible el día de la entrega y tiene stock para la prueba.</td>
+<td>Dropi</td>
+</tr>
+<tr>
+<td>G2 Logística</td>
+<td>Peso volumétrico menor a 2 kg; sin vidrio, líquidos ni baterías de litio en la primera etapa.</td>
+<td>Ficha del producto y revisión manual</td>
+</tr>
+<tr>
+<td>G3 Regulatoria</td>
+<td>No exige un registro sanitario que el proveedor no tenga. Salud, belleza y alimentos se verifican en INVIMA antes de escalar.</td>
+<td>Reglas por categoría y verificación manual</td>
+</tr>
+<tr>
+<td>G4 Propiedad intelectual</td>
+<td>No copia una marca ni un diseño protegido.</td>
+<td>Revisión manual</td>
+</tr>
+<tr>
+<td>G5 Economía</td>
+<td>El CPA máximo supera el CPA esperado de la categoría.</td>
+<td>Calculadora (sección 3.10)</td>
+</tr>
+<tr>
+<td>G6 Evidencia</td>
+<td>El Data Confidence Score es de 40 o más.</td>
+<td>Sección 3.7</td>
+</tr>
+</tbody>
+</table></div>
+<p>Las exclusiones de categoría, como «sin moda» en la regla 1 y «no de ropa» en la regla 2, son una lista configurable que aplica antes de G1.</p>
+<h3>3.4 Las diez estrategias de Andrés</h3>
+<p>Cada estrategia es un filtro con parámetros que nomina candidatos. Un concepto puede calificar en varias y conserva todas las etiquetas. Los umbrales son los del archivo de Andrés. Son reglas empíricas: entran como hipótesis de partida y cada una se recalibra con los resultados de las pruebas. «Ventas» significa aquí ventas estimadas por caída de stock.</p>
+<div class="table-wrap wide"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Estrategia</th>
+<th>Filtros</th>
+<th>Qué exige</th>
+<th>Evaluable con datos propios</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Validado y acelerando</td>
+<td>Ventas 7 d ≥ 100; stock ≥ 400; costo ≥ 20.000; sin moda; ventas 7 d ≥ 30–35 % de las de 30 d; ventas en ≥ 15 de 30 días</td>
+<td>Serie diaria de Dropi</td>
+<td>Día 30</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Copiar lo que escala en CO</td>
+<td>Anuncios activos en Colombia de los últimos 3–5 días, por copias, uno por anunciante; anunciantes (no de ropa) con ≥ 7 copias; producto presente en Dropi</td>
+<td>Captura manual de Meta</td>
+<td>Día 1</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Ganador afuera</td>
+<td>Anuncios en México, Chile, Ecuador y España con ≥ 30 días activos; en Dropi Colombia con stock y pocos vendedores; si ninguno pasa, se dice</td>
+<td>API de Meta para España; manual para el resto</td>
+<td>Día 1</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Temporada</td>
+<td>Temporada activa o en los próximos 60 días; ventas 7 d ≥ 50; stock ≥ 300; entrada 30–45 días antes del pico; se avisa si ya frena</td>
+<td>Calendario comercial, Google Trends, Dropi</td>
+<td>Día 7</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Consumible de recompra</td>
+<td>Belleza, bienestar y cuidado personal; ventas 7 d ≥ 50; stock ≥ 200; ventas en ≥ 25 de 30 días; marca de riesgo con Meta</td>
+<td>Serie diaria de Dropi, G3</td>
+<td>Día 30</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Tendencia recién nacida</td>
+<td>Creado hace ≤ 21 días; stock ≥ 300; ventas 7 d ≥ 40; ventas en ≥ 4 de 7 días; menos de 5 anunciantes en Colombia</td>
+<td>Dropi y captura manual de Meta</td>
+<td>Día 7</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Nicho de margen alto</td>
+<td>Precio de calculadora ≥ 120.000; ventas 7 d entre 30 y 70; stock ≥ 150; se muestra la utilidad por venta</td>
+<td>Dropi y calculadora</td>
+<td>Día 7</td>
+</tr>
+<tr>
+<td>8</td>
+<td>$100.000 por venta</td>
+<td>Precio de calculadora ≥ 200.000; ventas 7 d ≥ 30; stock ≥ 150; orden por utilidad; alternativa con packs X2 o X3</td>
+<td>Dropi y calculadora</td>
+<td>Día 7</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Filtro del mentor (SBB)</td>
+<td>Salud, belleza y bienestar; ventas 7 d entre 100 y 500; ventas 30 d entre 1.000 y 3.000; marca de riesgo con Meta</td>
+<td>Serie diaria de Dropi, G3</td>
+<td>Día 30</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Recién lanzado con tracción</td>
+<td>Creado hace ≤ 7 días; ventas 7 d entre 20 y 100; filtros base; máximo 2 proveedores por nombre; anuncios del nicho en Colombia de los últimos 7 días; ventas por día</td>
+<td>Dropi y captura manual de Meta</td>
+<td>Día 7</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tres notas sobre las reglas:</p>
+<ul>
+<li>En la regla 1, vender en 7 días el 30 % de lo vendido en 30 es acelerar: a ritmo constante esa proporción es 23 %.</li>
+<li>En la regla 3, el «puntaje de ganador» es una métrica propia de una herramienta de pago. Se reemplaza por el índice de persistencia creativa: mediana de días activo por el logaritmo de las copias.</li>
+<li>En las reglas 7 y 8, el «precio de calculadora» pasa a ser el precio sugerido por nuestra calculadora (sección 3.10). Con un CPA esperado de 20.000 pesos, que es un supuesto, un costo de 52.000 da un precio sugerido de 126.600 y uno de 116.000 da 191.900: cerca de los 120.000 y 200.000 que Andrés fijó por experiencia.</li>
+</ul>
+<h3>3.5 Indicadores</h3>
+<p>Veinticuatro indicadores en cuatro bloques. Cada uno guarda su valor, su fuente, su fecha de captura y su tipo de evidencia.</p>
+<div class="table-wrap wide"><table>
+<thead>
+<tr>
+<th>Bloque y dimensión (peso)</th>
+<th>Indicador</th>
+<th>Cálculo</th>
+<th>Fuente</th>
+<th>Evidencia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A. Demanda en Colombia</strong> · Tracción (15)</td>
+<td>Ventas estimadas 7 d</td>
+<td>Suma de bajas diarias de stock por variante, sin reposiciones ni saltos atípicos</td>
+<td>Dropi</td>
+<td>Estimado</td>
+</tr>
+<tr>
+<td></td>
+<td>Ventas estimadas 30 d</td>
+<td>Igual, en 30 días</td>
+<td>Dropi</td>
+<td>Estimado</td>
+</tr>
+<tr>
+<td></td>
+<td>Días con venta en 30</td>
+<td>Días con baja de stock mayor que cero</td>
+<td>Dropi</td>
+<td>Estimado</td>
+</tr>
+<tr>
+<td>A · Impulso y temporada (10)</td>
+<td>Proporción 7 d / 30 d</td>
+<td>Ventas 7 d ÷ ventas 30 d</td>
+<td>Dropi</td>
+<td>Estimado</td>
+</tr>
+<tr>
+<td></td>
+<td>Aceleración</td>
+<td>ln((1 + ventas 7 d) ÷ (1 + ventas de los 7 d anteriores))</td>
+<td>Dropi</td>
+<td>Estimado</td>
+</tr>
+<tr>
+<td></td>
+<td>Anomalía de demanda</td>
+<td>(valor − mediana de 28 d) ÷ (1,4826 × desviación absoluta mediana)</td>
+<td>Dropi</td>
+<td>Estimado</td>
+</tr>
+<tr>
+<td></td>
+<td>Pendiente de búsqueda</td>
+<td>Pendiente de 8 semanas del interés y semanas en la lista de tendencias</td>
+<td>Google Trends, Mercado Libre</td>
+<td>Medido, relativo</td>
+</tr>
+<tr>
+<td></td>
+<td>Índice de temporada</td>
+<td>Interés histórico de las próximas 8 semanas ÷ media anual, más calendario comercial</td>
+<td>Google Trends</td>
+<td>Medido, relativo</td>
+</tr>
+<tr>
+<td><strong>B. Validación y ventana</strong> · Saturación (15, inverso)</td>
+<td>Anunciantes en Colombia</td>
+<td>Anunciantes distintos con anuncios activos del concepto</td>
+<td>Meta, web</td>
+<td>Manual</td>
+</tr>
+<tr>
+<td></td>
+<td>Vendedores en Mercado Libre</td>
+<td>Ofertas del producto de catálogo</td>
+<td>Mercado Libre</td>
+<td>Medido</td>
+</tr>
+<tr>
+<td></td>
+<td>Proveedores en Dropi</td>
+<td>Proveedores distintos del concepto</td>
+<td>Dropi</td>
+<td>Medido</td>
+</tr>
+<tr>
+<td></td>
+<td>Erosión de precio</td>
+<td>Cambio de la mediana de precio en 4 semanas</td>
+<td>Dropi, Mercado Libre</td>
+<td>Medido</td>
+</tr>
+<tr>
+<td>B · Persistencia publicitaria (10)</td>
+<td>Persistencia creativa</td>
+<td>Mediana de días activo × ln(1 + copias)</td>
+<td>Meta, API y web</td>
+<td>Medido o manual</td>
+</tr>
+<tr>
+<td></td>
+<td>Anunciantes que siguen a los 14 días</td>
+<td>Conteo entre dos capturas</td>
+<td>Meta, web</td>
+<td>Manual</td>
+</tr>
+<tr>
+<td><strong>C. Producto y radar</strong> · Problema y recompra (13)</td>
+<td>Claridad del problema</td>
+<td>Rúbrica de 1 a 5 sobre título, descripción e imágenes</td>
+<td>Modelo de lenguaje con auditoría humana</td>
+<td>Inferido</td>
+</tr>
+<tr>
+<td></td>
+<td>Demostrable en 15 segundos</td>
+<td>Rúbrica de 1 a 5</td>
+<td>Igual</td>
+<td>Inferido</td>
+</tr>
+<tr>
+<td></td>
+<td>Potencial de recompra</td>
+<td>Rúbrica de 1 a 5 y categoría consumible</td>
+<td>Igual</td>
+<td>Inferido</td>
+</tr>
+<tr>
+<td></td>
+<td>Evidencia del problema</td>
+<td>Temas de queja enlazados al concepto con 3 o más evidencias</td>
+<td>Problem Intelligence</td>
+<td>Medido</td>
+</tr>
+<tr>
+<td>C · Radar internacional (12)</td>
+<td>Persistencia en listas</td>
+<td>Semanas en Movers &amp; Shakers, New Releases o Best Sellers</td>
+<td>Amazon, web</td>
+<td>Manual</td>
+</tr>
+<tr>
+<td></td>
+<td>Velocidad de reseñas</td>
+<td>Reseñas nuevas por semana entre capturas</td>
+<td>Amazon, web</td>
+<td>Manual</td>
+</tr>
+<tr>
+<td></td>
+<td>Brecha con Estados Unidos</td>
+<td>Días entre la primera aparición allá y en Dropi</td>
+<td>Amazon y Dropi</td>
+<td>Manual</td>
+</tr>
+<tr>
+<td></td>
+<td>Ganador afuera</td>
+<td>Persistencia creativa en España y México</td>
+<td>Meta, API y web</td>
+<td>Medido o manual</td>
+</tr>
+<tr>
+<td><strong>D. Viabilidad</strong> · Rentabilidad (17)</td>
+<td>Holgura de CPA</td>
+<td>CPA máximo ÷ CPA esperado</td>
+<td>Calculadora</td>
+<td>Estimado; medido con datos propios</td>
+</tr>
+<tr>
+<td>D · Oferta y logística (8)</td>
+<td>Continuidad de stock</td>
+<td>Días de stock y tasa de quiebre de la variante líder en 14 días</td>
+<td>Dropi</td>
+<td>Estimado</td>
+</tr>
+</tbody>
+</table></div>
+<p>El CPA esperado arranca como un parámetro por categoría que fija Andrés con su experiencia. Desde la primera prueba se reemplaza por el CPA real observado.</p>
+<p><strong>Cómo se limpia la serie de stock.</strong> Un aumento es una reposición y no resta. Una baja diaria mayor que el tercer cuartil más tres veces el rango intercuartílico del propio producto se marca como salto atípico, porque puede ser un ajuste de inventario y no una venta. No cuenta para las ventas estimadas y baja la confianza.</p>
+<h3>3.6 Product Opportunity Score (0 a 100)</h3>
+<p><strong>Normalización.</strong> Cada indicador se convierte en un puntaje de 0 a 100 con su percentil dentro del grupo de comparación: misma categoría, país y semana. Si el grupo tiene menos de 30 productos se usa el catálogo completo. Los indicadores donde menos es mejor se invierten. Hay tres excepciones con escala absoluta, porque «el mejor de una semana mala» no debe verse bien:</p>
+<ul>
+<li>Las rúbricas de 1 a 5 se convierten con (valor − 1) ÷ 4 × 100.</li>
+<li>La holgura de CPA vale 0 si es 1 o menos y 100 si es 2,5 o más, lineal en medio.</li>
+<li>La saturación por anunciantes vale 100 con 0 a 4 anunciantes y baja a 0 con 30 o más.</li>
+</ul>
+<p><strong>Agregación.</strong> El puntaje de cada dimensión es el promedio de sus indicadores disponibles. El puntaje base es la suma ponderada de las dimensiones:</p>
+<div class="formula">POS<sub>base</sub> = Σ<sub>d</sub> w<sub>d</sub> · S<sub>d</sub> ÷ Σ<sub>d</sub> w<sub>d</sub> &nbsp;&nbsp; sobre las dimensiones con datos</div>
+
+<div class="formula">POS = [ c · POS<sub>base</sub> + (1 − c) · 50 ] × (1 − penalización)</div>
+
+<p>Aquí <em>c</em> es la fracción del peso total que tiene datos. Si faltan dimensiones, el puntaje se acerca a 50: un producto con dos dimensiones excelentes y seis vacías no puede encabezar el ranking.</p>
+<p><strong>Pesos iniciales.</strong> Los cuatro bloques pesan 25 cada uno. La metodología recomendaba pesos iguales por bloque mientras no haya resultados propios, y la mantengo: sin etiquetas, cualquier otro reparto sería opinión. Dentro de cada bloque el reparto es el de la tabla de indicadores (15 y 10, 15 y 10, 13 y 12, 17 y 8).</p>
+<p><strong>Penalizaciones.</strong> Tres marcas de riesgo descuentan del puntaje, con tope conjunto de 30 %: requisito sanitario sin verificar (15 %), categoría con riesgo de política publicitaria (10 %) y producto frágil, líquido o con batería (10 %).</p>
+<p><strong>Explicación.</strong> Como la agregación es una suma, cada ficha muestra cuántos puntos aporta cada dimensión y qué indicador la sube o la baja. Es la razón para no empezar con un modelo de caja negra.</p>
+<h3>3.7 Data Confidence Score (0 a 100)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Componente</th>
+<th>Peso</th>
+<th>Cómo se mide</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cobertura</td>
+<td>30</td>
+<td>Porcentaje del peso del POS que tiene datos.</td>
+</tr>
+<tr>
+<td>Historia</td>
+<td>20</td>
+<td>Días de serie diaria disponibles sobre 30, con tope en 100.</td>
+</tr>
+<tr>
+<td>Frescura</td>
+<td>15</td>
+<td>100 si cada dato está dentro de su plazo (Dropi 2 días, capturas manuales 7, Google Trends 14); baja en línea recta hasta 0 al doble del plazo.</td>
+</tr>
+<tr>
+<td>Corroboración</td>
+<td>20</td>
+<td>Familias de fuentes independientes que confirman la demanda (stock de Dropi, búsquedas, anuncios, radar de Estados Unidos): una, 25; dos, 60; tres, 85; cuatro, 100.</td>
+</tr>
+<tr>
+<td>Calidad de medición</td>
+<td>15</td>
+<td>Promedio ponderado por tipo de evidencia: medido 100, estimado 70, manual 60, inferido 40. Resta 20 si la serie de stock tiene saltos atípicos en más del 10 % de los días o si el cruce entre fuentes es dudoso.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>DCS</th>
+<th>Lectura</th>
+<th>Efecto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>70 o más</td>
+<td>Evidencia sólida</td>
+<td>Puede entrar al Top por puntaje.</td>
+</tr>
+<tr>
+<td>40 a 69</td>
+<td>Evidencia parcial</td>
+<td>Solo lista de seguimiento o cupo de exploración.</td>
+</tr>
+<tr>
+<td>Menos de 40</td>
+<td>Evidencia insuficiente</td>
+<td>No se recomienda (compuerta G6).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Además, cada POS se publica con una banda de incertidumbre entre los percentiles 10 y 90, obtenida al remuestrear los días de la serie y perturbar los pesos. Una banda ancha es un pico de 48 horas; una estrecha, una tendencia.</p>
+<h3>3.8 Datos faltantes</h3>
+<ul>
+<li>Un dato faltante nunca se reemplaza por cero.</li>
+<li>Si falta un indicador, la dimensión se promedia con los demás. Si falta la dimensión completa, el puntaje se contrae hacia 50 y la cobertura baja.</li>
+<li>Sin ningún dato de tracción en Colombia, el concepto va a la lista de seguimiento, no al Top.</li>
+<li>Los datos manuales vencen: a los 7 días dejan de contar hasta que alguien los actualice.</li>
+<li>Las tasas con pocas observaciones, como la entrega por ciudad, se contraen hacia el promedio general en proporción al tamaño de la muestra.</li>
+</ul>
+<h3>3.9 Selección del Top 3 a 5</h3>
+<ol>
+<li>Candidatos: pasan las seis compuertas, califican en al menos una estrategia y tienen DCS de 70 o más.</li>
+<li>Se ordenan por POS. Se marca como robusto el que se mantiene en el Top en 70 % o más de 1.000 simulaciones con los pesos perturbados.</li>
+<li>Diversificación: máximo dos por categoría, máximo uno con marca regulatoria y al menos dos estrategias distintas.</li>
+<li>Se toman los mejores hasta completar el tamaño del Top menos uno.</li>
+<li>El último cupo es de exploración: uno al azar entre los que pasaron las compuertas con DCS de 40 o más. Sin ese cupo nunca se sabría si el puntaje acierta, porque solo se verían resultados de lo que él mismo eligió. La semilla aleatoria queda registrada.</li>
+<li>Si pasan menos de tres, se publican menos y se dice. Es la instrucción de la regla 3 de Andrés, aplicada a todo el sistema.</li>
+<li>Cada elegido sale con su ficha: por qué, riesgos, CPA máximo, presupuesto de prueba y umbrales de matar o escalar. Los socios aprueban o rechazan con motivo, y esa decisión también se guarda.</li>
+</ol>
+<h3>3.10 Calculadora de rentabilidad</h3>
+<p>Una sola fórmula reemplaza la regla 3x, el margen neto ajustado del plan v4 y el CPA máximo de la metodología. Todo se mide <strong>por pedido recibido</strong>, que es la unidad que reporta el administrador de anuncios.</p>
+<div class="formula">CPA<sub>máx</sub> = k · [ d · (P · (1 − com) − C) − F<sub>ida</sub> − (1 − d) · (F<sub>ret</sub> + m) ]</div>
+
+<div class="formula">Utilidad por pedido recibido = CPA<sub>máx</sub> − CPA &nbsp;&nbsp;·&nbsp;&nbsp; ROAS de equilibrio = P ÷ CPA<sub>máx</sub></div>
+
+<div class="table-wrap wide"><table>
+<thead>
+<tr>
+<th>Parámetro</th>
+<th>Significado</th>
+<th>Valor inicial</th>
+<th>De dónde sale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P, C</td>
+<td>Precio de venta y costo del proveedor</td>
+<td>Por producto</td>
+<td>Dropi y decisión de precio</td>
+</tr>
+<tr>
+<td>k</td>
+<td>Pedidos que se despachan sobre pedidos recibidos</td>
+<td>0,85</td>
+<td>Ejemplo de la metodología</td>
+</tr>
+<tr>
+<td>d</td>
+<td>Despachos que se entregan</td>
+<td>0,75</td>
+<td>Referencias del sector: 70 a 85 % cuando se confirma el pedido</td>
+</tr>
+<tr>
+<td>F<sub>ida</sub>, F<sub>ret</sub></td>
+<td>Flete de ida y de devolución</td>
+<td>15.000 y 15.000</td>
+<td>Ejemplo de la metodología; se reemplaza por la cotización de Dropi</td>
+</tr>
+<tr>
+<td>com</td>
+<td>Comisión de recaudo</td>
+<td>2 %</td>
+<td>Referencia del sector: 1 a 3 %</td>
+</tr>
+<tr>
+<td>m</td>
+<td>Merma por devolución</td>
+<td>0</td>
+<td>Por definir</td>
+</tr>
+<tr>
+<td>Impuestos</td>
+<td>—</td>
+<td>0</td>
+<td>Pendiente de la figura legal</td>
+</tr>
+</tbody>
+</table></div>
+<p>Todos son supuestos de arranque. La plataforma los reemplaza por las tasas reales de cada producto y ciudad en cuanto haya pedidos propios.</p>
+<p><strong>Precio sugerido.</strong> Es el precio mínimo con que el CPA máximo supera al CPA esperado de la categoría por una holgura <em>h</em>, que empieza en 1,5. Sale de despejar el precio en la fórmula anterior:</p>
+<div class="formula">P<sub>sug</sub> = [ ( h · CPA<sub>esp</sub> ÷ k + F<sub>ida</sub> + (1 − d) · (F<sub>ret</sub> + m) ) ÷ d + C ] ÷ (1 − com)</div>
+
+<p><strong>Comprobación.</strong> Con el ejemplo de la metodología (precio 90.000, costo 30.000, fletes de 15.000, k = 0,85, sin comisión) la fórmula da 25.500 con 80 % de entrega y 15.938 con 65 %, los mismos valores del documento.</p>
+<p><strong>Por qué el multiplicador no decide.</strong> Con los valores iniciales de la tabla:</p>
+<div class="table-wrap wide"><table>
+<thead>
+<tr>
+<th>Caso</th>
+<th>Costo</th>
+<th>Precio</th>
+<th>Multiplicador</th>
+<th>CPA máx. con 65 % de entrega</th>
+<th>con 75 %</th>
+<th>con 85 %</th>
+<th>ROAS de equilibrio (75 %)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Regla 3x</td>
+<td>30.000</td>
+<td>90.000</td>
+<td>3,00</td>
+<td>14.943</td>
+<td>21.165</td>
+<td>27.387</td>
+<td>4,25</td>
+</tr>
+<tr>
+<td>Ejemplo del plan v4</td>
+<td>45.000</td>
+<td>119.900</td>
+<td>2,66</td>
+<td>22.845</td>
+<td>30.283</td>
+<td>37.720</td>
+<td>3,96</td>
+</tr>
+<tr>
+<td>Regla 7 de Andrés</td>
+<td>52.000</td>
+<td>120.000</td>
+<td>2,31</td>
+<td>19.032</td>
+<td>25.882</td>
+<td>32.734</td>
+<td>4,64</td>
+</tr>
+<tr>
+<td>Regla 8 de Andrés</td>
+<td>116.000</td>
+<td>200.000</td>
+<td>1,72</td>
+<td>26.988</td>
+<td>35.062</td>
+<td>43.138</td>
+<td>5,70</td>
+</tr>
+</tbody>
+</table></div>
+<p>El producto con el multiplicador más bajo es el que más pauta resiste por pedido, y el que cumple la regla 3x es el que menos. Diez puntos de tasa de entrega mueven el CPA máximo entre 6.200 y 8.100 pesos por pedido: la entrega pesa tanto como el precio.</p>
+<h3>3.11 Prueba con pauta: matar, seguir o escalar</h3>
+<p>Se conserva la regla de la metodología. Los pedidos se modelan como Poisson, con una distribución previa Gamma(1, 1) sobre los pedidos obtenidos por cada CPA máximo gastado. Se mata si la probabilidad de ser rentable baja de 10 % y se escala si llega a 80 %. Recalculé la tabla y coincide:</p>
+<div class="table-wrap wide"><table>
+<thead>
+<tr>
+<th>Gasto acumulado</th>
+<th>Matar</th>
+<th>Seguir probando</th>
+<th>Escalar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3 veces el CPA máximo</td>
+<td>0 a 1 pedidos</td>
+<td>2 a 5</td>
+<td>6 o más</td>
+</tr>
+<tr>
+<td>5 veces el CPA máximo</td>
+<td>0 a 2 pedidos</td>
+<td>3 a 7</td>
+<td>8 o más</td>
+</tr>
+<tr>
+<td>10 veces el CPA máximo</td>
+<td>0 a 6 pedidos</td>
+<td>7 a 13</td>
+<td>14 o más</td>
+</tr>
+</tbody>
+</table></div>
+<p>Se escala por pasos, porque los pedidos llegan primero y las entregas se conocen días después. Con la tasa de entrega real se recalcula el CPA máximo y la decisión se revisa.</p>
+<h3>3.12 Sensibilidad y validación</h3>
+<p><strong>Sensibilidad, en cada ranking semanal:</strong></p>
+<ul>
+<li>Pesos: 1.000 simulaciones que mueven cada peso hasta 50 %. Se reporta en qué porcentaje cada producto sigue en el Top.</li>
+<li>Umbrales: cada umbral de estrategia se mueve 20 % arriba y abajo. Se reporta cuántos candidatos entran o salen.</li>
+<li>Estructura: se recalcula quitando una dimensión a la vez y con media geométrica en lugar de suma. Si el orden cambia mucho, el ranking se marca como frágil.</li>
+<li>Supuestos de la calculadora: la tasa de entrega se mueve entre 65 y 85 %.</li>
+</ul>
+<p><strong>Validación:</strong></p>
+<ul>
+<li><strong>Estimación por stock.</strong> Para 50 productos se comparan nuestras ventas estimadas de 7 días con la cifra de la extensión de Dropkiller. Se reportan la correlación de rangos y el error mediano. Si no coinciden, se ajusta el filtro de saltos o no se usa.</li>
+<li><strong>Retrospectiva.</strong> Con 8 semanas de historia: ¿el POS de una semana anticipa las ventas estimadas de los días 31 a 60, comparadas con la categoría? Métrica: aciertos entre los 20 primeros frente al azar y frente a una regla simple.</li>
+<li><strong>Prospectiva.</strong> El cupo de exploración da la comparación honesta: tasa de éxito de los elegidos por puntaje contra la de los elegidos al azar.</li>
+<li><strong>Etiqueta real.</strong> Un producto gana si deja utilidad por pedido después de pauta, fletes y devoluciones. Reemplaza cualquier etiqueta sustituta apenas haya pruebas suficientes.</li>
+<li><strong>Fuga de información.</strong> Ningún indicador usa datos posteriores a la fecha del ranking, y las particiones de entrenamiento son por tiempo.</li>
+</ul>
+<p>Si el puntaje no le gana a una regla simple, se usa la regla simple. Lo dice la metodología y lo mantengo.</p>
+<h3>3.13 Ruta hacia machine learning</h3>
+<div class="table-wrap wide"><table>
+<thead>
+<tr>
+<th>Etapa</th>
+<th>Se activa con</th>
+<th>Qué se hace</th>
+<th>Qué reemplaza</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Desde ya</td>
+<td>Compuertas, estrategias y puntaje por percentiles con pesos iguales por bloque</td>
+<td>—</td>
+</tr>
+<tr>
+<td>1</td>
+<td>30 a 50 pruebas propias cerradas</td>
+<td>Regresión logística bayesiana, con lo aprendido en Estados Unidos como distribución previa</td>
+<td>Los pesos fijos del POS</td>
+</tr>
+<tr>
+<td>2</td>
+<td>300 a 500 pedidos propios con desenlace</td>
+<td>Clasificador de devolución por pedido (árboles potenciados), con partición por tiempo y sin pedidos cancelados antes del despacho</td>
+<td>La tasa de entrega supuesta de la calculadora</td>
+</tr>
+<tr>
+<td>3</td>
+<td>200 o más pruebas de producto</td>
+<td>Modelo de éxito por producto con interacciones, validado contra la etapa 1</td>
+<td>La regresión logística, solo si la supera fuera de muestra</td>
+</tr>
+<tr>
+<td>Opcional</td>
+<td>Licencia de Amazon Reviews 2023 aclarada</td>
+<td>Modelos M0 y M1 de la metodología para productos sin historia</td>
+<td>Parte del bloque C</td>
+</tr>
+</tbody>
+</table></div>
+<h3>3.14 Tres prácticas del sector que incorporo</h3>
+<ul>
+<li><strong>Puntajes compuestos de demanda y competencia.</strong> Las herramientas de investigación para Amazon resumen la oportunidad en un número; el Opportunity Score de Jungle Scout, de 1 a 10, combina demanda, competencia y calidad de las publicaciones. Tomo la idea y le agrego lo que les falta para contraentrega: rentabilidad después de devoluciones y un puntaje de confianza aparte.</li>
+<li><strong>Guía de indicadores compuestos de la OCDE y el JRC.</strong> Es la referencia estándar para normalizar, ponderar y hacer análisis de sensibilidad de un índice. De ahí salen la normalización por rangos, la comparación de esquemas de pesos y la regla de reportar la robustez junto al resultado.</li>
+<li><strong>Constancia antes que picos.</strong> Dropkiller recomienda buscar ventas repartidas en varios días y desconfiar de las concentradas en uno solo, igual que las reglas de «ventas en N de 30 días» de Andrés. Su estudio de 1,1 millones de productos de contraentrega reporta que solo el 12,1 % del catálogo vendió algo en 30 días. Uso esa cifra como tasa base: sin evidencia, lo más probable es que un producto no venda.</li>
+</ul>
+<h2 id="arquitectura">4. Arquitectura tecnológica y modelo de datos</h2>
+<h3>4.1 Evaluación del stack propuesto</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tecnología</th>
+<th>Veredicto</th>
+<th>Ajuste y razón</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GitHub</td>
+<td>Se mantiene</td>
+<td>Repositorio público, por decisión de los socios. El backlog vive en Issues y un tablero de Projects.</td>
+</tr>
+<tr>
+<td>GitHub Actions</td>
+<td>Se mantiene</td>
+<td>Orquesta la captura diaria y el despliegue. En un repositorio público los ejecutores estándar no tienen costo ni tope de minutos, lo que ayuda a barrer todas las categorías. Si Dropi bloquea las IP de GitHub, el conector corre en un ejecutor propio en un computador de ustedes, que es gratuito.</td>
+</tr>
+<tr>
+<td>Cloudflare Pages + Workers</td>
+<td><strong>Se ajusta</strong></td>
+<td>Un solo Worker que sirve la aplicación como archivos estáticos y expone la API. Cloudflare orienta los proyectos nuevos hacia ahí y concentra las funciones nuevas en Workers; Pages sigue funcionando.</td>
+</tr>
+<tr>
+<td>Cloudflare D1</td>
+<td>Se mantiene, <strong>con alcance acotado</strong></td>
+<td>Solo capa Gold y datos de operación. El plan gratuito permite 100.000 filas escritas al día, así que el crudo diario no cabe ahí.</td>
+</tr>
+<tr>
+<td>R2 o Hugging Face</td>
+<td><strong>Hugging Face primero</strong></td>
+<td>100 GB privados sin tarjeta. El almacenamiento va detrás de un adaptador, de modo que pasar a R2 sea un cambio de configuración.</td>
+</tr>
+<tr>
+<td>Python</td>
+<td>Se mantiene</td>
+<td>Conectores, limpieza, indicadores y puntajes. Corre en GitHub Actions, no en Cloudflare.</td>
+</tr>
+<tr>
+<td>DuckDB + Parquet</td>
+<td>Se mantiene</td>
+<td>DuckDB transforma Bronze en Silver y Gold dentro de la corrida. El lago son archivos Parquet particionados por fuente y fecha.</td>
+</tr>
+<tr>
+<td>React + TypeScript</td>
+<td>Se mantiene</td>
+<td>Con Vite, React Router, TanStack Query y Table, y Recharts para las series.</td>
+</tr>
+<tr>
+<td>Tailwind CSS</td>
+<td>Se mantiene</td>
+<td>Con los tokens de marca de la sección 6.</td>
+</tr>
+<tr>
+<td>Se agrega</td>
+<td>—</td>
+<td>Hono y Zod para la API, Wrangler para desplegar, pytest y Vitest para pruebas, gitleaks contra secretos en el código.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>4.2 Cómo fluye un dato</h3>
+<figure class="diagram">
+<svg viewBox="0 0 990 380" role="img" aria-label="Las fuentes con API pasan por GitHub Actions al lago Parquet, DuckDB calcula Gold y lo carga en D1; los socios entran por Cloudflare Access al Worker, que lee y escribe en D1.">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+  </defs>
+  <g fill="none" stroke="currentColor" stroke-width="1.4">
+    <rect x="20" y="40" width="170" height="84" rx="8"/>
+    <rect x="280" y="40" width="170" height="84" rx="8"/>
+    <rect x="540" y="40" width="170" height="84" rx="8"/>
+    <rect x="800" y="40" width="170" height="84" rx="8"/>
+    <rect x="20" y="256" width="170" height="84" rx="8"/>
+    <rect x="280" y="256" width="170" height="84" rx="8"/>
+    <rect x="540" y="256" width="170" height="84" rx="8"/>
+    <rect x="800" y="256" width="170" height="84" rx="8" stroke="#1D7DCB" stroke-width="2.6"/>
+    <line x1="190" y1="82" x2="278" y2="82" marker-end="url(#ah)"/>
+    <line x1="450" y1="82" x2="538" y2="82" marker-end="url(#ah)"/>
+    <line x1="710" y1="82" x2="798" y2="82" marker-end="url(#ah)"/>
+    <line x1="885" y1="124" x2="885" y2="254" marker-end="url(#ah)"/>
+    <line x1="190" y1="298" x2="278" y2="298" marker-end="url(#ah)"/>
+    <line x1="450" y1="298" x2="538" y2="298" marker-end="url(#ah)"/>
+    <line x1="712" y1="298" x2="798" y2="298" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  </g>
+  <g fill="currentColor" font-size="13" font-weight="600" text-anchor="middle">
+    <text x="105" y="68">Fuentes con API</text>
+    <text x="365" y="68">GitHub Actions</text>
+    <text x="625" y="68">Lago Parquet</text>
+    <text x="885" y="68">DuckDB</text>
+    <text x="105" y="284">Los socios</text>
+    <text x="365" y="284">Cloudflare Access</text>
+    <text x="625" y="284">Worker</text>
+    <text x="885" y="284">D1</text>
+  </g>
+  <g fill="currentColor" font-size="11.5" text-anchor="middle" opacity="0.82">
+    <text x="105" y="88">Dropi · Mercado Libre</text>
+    <text x="105" y="106">Meta (UE) · YouTube</text>
+    <text x="365" y="88">Python · 3:00 a. m.</text>
+    <text x="365" y="106">un conector por fuente</text>
+    <text x="625" y="88">Bronze: crudo intacto</text>
+    <text x="625" y="106">Silver: limpio</text>
+    <text x="885" y="88">indicadores semanales</text>
+    <text x="885" y="106">POS y DCS</text>
+    <text x="105" y="304">navegador o celular</text>
+    <text x="365" y="304">solo tres cuentas</text>
+    <text x="365" y="322">sin contraseñas</text>
+    <text x="625" y="304">aplicación React</text>
+    <text x="625" y="322">API que valida el acceso</text>
+    <text x="885" y="304">Gold y operación</text>
+    <text x="885" y="322">capturas y pruebas</text>
+  </g>
+  <g fill="currentColor" font-size="11" text-anchor="middle">
+    <text x="234" y="72">token propio</text>
+    <text x="494" y="72">Bronze diario</text>
+    <text x="754" y="72">limpia y une</text>
+    <text x="234" y="288">correo + PIN</text>
+    <text x="494" y="288">sesión firmada</text>
+    <text x="755" y="288">lee y escribe</text>
+    <text x="878" y="186" text-anchor="end">carga Gold,</text>
+    <text x="878" y="202" text-anchor="end">una vez al día</text>
+  </g>
+</svg>
+<figcaption>Arriba, la ruta nocturna de los datos; abajo, la ruta de quien usa la plataforma. Las dos se tocan solo en D1. La captura manual asistida entra por la aplicación y queda en D1 con su fecha y su autor.</figcaption>
+</figure>
+
+<p><strong>Bronze.</strong> La respuesta de cada fuente tal como llegó, comprimida, con fecha UTC y hash. No se edita nunca; permite recalcular todo si cambia una regla.</p>
+<p><strong>Silver.</strong> Tablas limpias por variante y por día: tipos corregidos, moneda en pesos y dólares, duplicados resueltos, concepto asignado.</p>
+<p><strong>Gold.</strong> Una fila por concepto, país y semana con los indicadores, el POS, el DCS y las estrategias en que califica. Es lo único que viaja a D1 y lo único que lee la aplicación, de modo que el Worker no hace cálculos pesados.</p>
+<h3>4.3 Límites gratuitos y uso previsto</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Servicio</th>
+<th>Límite gratuito verificado</th>
+<th>Uso previsto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cloudflare Workers</td>
+<td>100.000 solicitudes al día y 10 ms de CPU por solicitud; los archivos estáticos no cuentan</td>
+<td>Menos de 2.000 solicitudes de API al día con tres cuentas</td>
+</tr>
+<tr>
+<td>Cloudflare D1</td>
+<td>5 millones de filas leídas y 100.000 escritas al día; 500 MB por base, 5 GB por cuenta, 10 bases; recuperación a 7 días</td>
+<td>Hasta 30.000 filas escritas al día; dos bases (desarrollo y producción)</td>
+</tr>
+<tr>
+<td>Cloudflare Access</td>
+<td>Hasta 50 usuarios</td>
+<td>3 cuentas y una credencial de servicio</td>
+</tr>
+<tr>
+<td>GitHub, repositorio público</td>
+<td>Ejecutores estándar gratuitos y sin tope de minutos. En privado serían USD 12 de cómputo al mes, unos 2.000 minutos de Linux</td>
+<td>Barrido diario del catálogo y pruebas</td>
+</tr>
+<tr>
+<td>Hugging Face</td>
+<td>100 GB de almacenamiento privado</td>
+<td>Menos de 5 GB el primer año (estimación mía; se mide tras la primera semana de captura)</td>
+</tr>
+<tr>
+<td>Cloudflare R2, alternativa</td>
+<td>10 GB al mes, 1 millón de operaciones de escritura y 10 millones de lectura; exige medio de pago registrado</td>
+<td>No se activa sin autorización</td>
+</tr>
+</tbody>
+</table></div>
+<p>Los dos límites que condicionan el diseño son las 100.000 escrituras diarias de D1, que obligan a cargar solo Gold, y los 10 ms de CPU del Worker, que obligan a precalcular.</p>
+<h3>4.4 Modelo de datos</h3>
+<p>Esquema unificado para D1. Conserva los nombres del plan v4 y agrega las tablas que pedía la metodología y las que necesita la plataforma.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tabla</th>
+<th>Contenido</th>
+<th>Fase</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>conceptos</code></td>
+<td>Identificador maestro que une el mismo producto entre fuentes; nombre, categoría, problema principal</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>productos_catalogo</code></td>
+<td>Una fila por fuente, producto y variante; atributos físicos y marcas de riesgo (esquema del plan v4)</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>metricas_diarias</code></td>
+<td>Precio, stock y ventas estimadas por variante y día, para el universo en seguimiento</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>anuncios_competencia</code>, <code>anunciantes</code></td>
+<td>Anuncios capturados por API o a mano, con fecha de inicio, copias y destino</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>tendencias</code></td>
+<td>Término por semana, país y fuente</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>radar_listas</code></td>
+<td>Apariciones en listas de Amazon con posición y fechas de primera y última captura</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>indicadores_semanales</code></td>
+<td>Valor, fuente, fecha y tipo de evidencia de cada indicador por concepto y semana</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>puntajes_semanales</code></td>
+<td>POS, banda, DCS, puntaje por dimensión, estrategias y versión de la metodología</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>estrategias</code>, <code>parametros</code></td>
+<td>Las diez reglas y los parámetros globales, versionados</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>selecciones_semanales</code></td>
+<td>El Top publicado, el cupo de exploración, la semilla y la decisión de cada socio</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>pruebas</code>, <code>pruebas_diario</code></td>
+<td>Puntaje previo, CPA máximo, gasto, pedidos, entregas y utilidad de cada prueba</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>problemas</code>, <code>problema_evidencias</code></td>
+<td>Jerarquía problema → necesidad → producto, con las citas que la sostienen</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>angulos</code>, <code>creativos</code></td>
+<td>Ángulos de venta, ganchos y guiones por concepto</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>pedidos_logistica</code></td>
+<td>Pedidos propios con geocodificación, transportadora y desenlace (esquema del plan v4)</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>clientes_pii</code></td>
+<td>Nombre, teléfono y dirección, separados del resto y fuera del lago</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>usuarios</code>, <code>roles</code>, <code>auditoria</code></td>
+<td>Quién puede hacer qué y quién cambió qué</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>fuentes</code>, <code>ejecuciones</code>, <code>calidad_datos</code></td>
+<td>Estado, frescura y resultado de cada conector y de cada control de calidad</td>
+<td>1</td>
+</tr>
+</tbody>
+</table></div>
+<h3>4.5 API interna</h3>
+<p>Todas las rutas viven bajo <code>/api</code>, exigen la sesión de Access y devuelven JSON validado.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Grupo</th>
+<th>Rutas principales</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sesión</td>
+<td><code>GET /api/me</code></td>
+</tr>
+<tr>
+<td>Tablero</td>
+<td><code>GET /api/dashboard/summary</code></td>
+</tr>
+<tr>
+<td>Productos</td>
+<td><code>GET /api/products</code> con filtros de país, categoría, proveedor, estrategia y período; <code>GET /api/products/:id</code></td>
+</tr>
+<tr>
+<td>Ranking</td>
+<td><code>GET /api/rankings/:semana</code>; <code>POST /api/rankings/:semana/decisions</code></td>
+</tr>
+<tr>
+<td>Calculadora</td>
+<td><code>POST /api/calculator/evaluate</code></td>
+</tr>
+<tr>
+<td>Tendencias y competencia</td>
+<td><code>GET /api/trends</code>; <code>GET /api/competitors</code>; <code>POST /api/captures/:tipo</code></td>
+</tr>
+<tr>
+<td>Pruebas</td>
+<td><code>GET</code> y <code>POST /api/tests</code>; <code>POST /api/tests/:id/daily</code></td>
+</tr>
+<tr>
+<td>Datos</td>
+<td><code>GET /api/sources/status</code>; <code>GET /api/pipeline/runs</code></td>
+</tr>
+<tr>
+<td>Configuración</td>
+<td><code>GET</code> y <code>PUT /api/settings/parameters</code>; <code>GET</code> y <code>PUT /api/settings/strategies</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3>4.6 Ambientes, despliegue y pruebas</h3>
+<ul>
+<li><strong>Tres ambientes.</strong> Local, con Wrangler y una base SQLite sembrada con datos sintéticos. Vista previa, una URL por cada cambio propuesto. Producción, que se actualiza sola al fusionar en la rama principal.</li>
+<li><strong>Migraciones.</strong> Archivos SQL numerados, aplicados por el flujo de despliegue antes de publicar. Nunca se edita una migración ya aplicada.</li>
+<li><strong>Pruebas automáticas.</strong> Casos dorados para las fórmulas: la calculadora debe devolver 25.500 y 15.938 con el ejemplo de la metodología, y la regla de matar o escalar debe reproducir su tabla. Pruebas de contrato por conector, pruebas de componentes y una prueba de humo que recorre los doce módulos.</li>
+<li><strong>Conexión con Cloudflare.</strong> Hay dos caminos gratuitos: GitHub Actions despliega con Wrangler y un token guardado en los secretos, o Cloudflare se conecta al repositorio y construye en cada cambio. Uso el primero, porque deja pruebas y despliegue en un mismo flujo.</li>
+<li><strong>Secretos.</strong> Tokens de Dropi, Mercado Libre, Meta, Hugging Face y Cloudflare en GitHub Secrets y en los secretos del Worker. El archivo local de variables está excluido del repositorio y gitleaks revisa cada cambio.</li>
+<li><strong>Documentación.</strong> README con puesta en marcha, un manual de operación para cuando falle una corrida y un registro corto de decisiones de arquitectura.</li>
+</ul>
+<h2 id="seguridad">5. Autenticación y seguridad</h2>
+<p><strong>Recomendación: Cloudflare Access.</strong> Se pone delante de todo el dominio de la plataforma con una política que admite exactamente tres cuentas: la de cada socio y la de la empresa. Cada una entra con un código de un solo uso que le llega a su correo, o con su cuenta de Google o Microsoft si prefieren. Los correos autorizados se configuran en Cloudflare y no se escriben en el repositorio. Access cubre lo que pidieron:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Requisito</th>
+<th>Cómo se cumple</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cuentas independientes</td>
+<td>Una identidad por correo para cada socio y otra para la empresa; cada acción queda registrada con su autor.</td>
+</tr>
+<tr>
+<td>Credenciales individuales y seguras</td>
+<td>No hay contraseñas de la plataforma. El factor es el acceso al correo, idealmente con verificación en dos pasos.</td>
+</tr>
+<tr>
+<td>Inicio y cierre de sesión</td>
+<td>Pantalla de Access y ruta de cierre estándar; la sesión dura lo que definan, por ejemplo 7 días.</td>
+</tr>
+<tr>
+<td>Recuperación de credenciales</td>
+<td>No aplica: no hay nada que recordar. Si alguien pierde su correo, el otro socio cambia la política.</td>
+</tr>
+<tr>
+<td>Control de acceso a todos los módulos</td>
+<td>Access se configura delante de producción y de las vistas previas, y bloquea antes de llegar a la aplicación.</td>
+</tr>
+<tr>
+<td>Roles y permisos</td>
+<td>Tabla <code>usuarios</code> con rol por correo: propietario, analista y lector. Hoy las tres cuentas son propietarias.</td>
+</tr>
+<tr>
+<td>Protección de API y base</td>
+<td>El Worker valida la firma de la sesión en cada solicitud. D1 no es accesible desde internet; solo desde el Worker y desde el despliegue.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Dos advertencias. Las organizaciones nuevas de Zero Trust ya no traen activado el código por correo; hay que agregarlo al configurar. Y Cloudflare puede pedir un medio de pago al activar Zero Trust aunque el plan cueste cero; no pude confirmarlo, y si lo pide la decisión es de ustedes.</p>
+<p><strong>Plan B, sin tarjeta.</strong> Inicio de sesión con GitHub validado en el Worker contra una lista de usuarios autorizados. Tampoco guarda contraseñas y reutiliza la verificación en dos pasos de GitHub.</p>
+<p><strong>Lo que no se hace.</strong> No se construye un sistema propio de usuario y contraseña. No se guardan tokens en el código, en el chat ni en la base sin cifrar. No entran datos personales de compradores a las tablas analíticas ni al lago; cuando lleguen pedidos propios se tratan conforme a la Ley 1581 de 2012, con los datos de contacto en una tabla separada.</p>
+<h2 id="diseno">6. Diseño visual y wireframes</h2>
+<h3>6.1 Sistema visual</h3>
+<p>La paleta sale del logo, que se usa tal cual sobre su propio fondo oscuro, sin recortes ni filtros. El único color que no está en el logo es el naranja de acento que pidieron: lo derivo del amarillo del sol y queda a su aprobación.</p>
+<div class="swatches">
+  <div class="sw"><i style="background:#060E22"></i><b>Noche</b><code>#060E22</code><span>Barra lateral y fondo del logo</span></div>
+  <div class="sw"><i style="background:#0B2A63"></i><b>Azul profundo</b><code>#0B2A63</code><span>Encabezados</span></div>
+  <div class="sw"><i style="background:#1D7DCB"></i><b>Azul Trusclick</b><code>#1D7DCB</code><span>Acción principal y enlaces</span></div>
+  <div class="sw"><i style="background:#09A9F6"></i><b>Azul brillante</b><code>#09A9F6</code><span>Serie principal de las gráficas</span></div>
+  <div class="sw"><i style="background:#6ED9F1"></i><b>Cian</b><code>#6ED9F1</code><span>Serie secundaria</span></div>
+  <div class="sw"><i style="background:#6346F1"></i><b>Violeta</b><code>#6346F1</code><span>Tercera serie</span></div>
+  <div class="sw"><i style="background:#F8D60D"></i><b>Sol</b><code>#F8D60D</code><span>Resaltes puntuales</span></div>
+  <div class="sw"><i style="background:#F28A1A"></i><b>Naranja</b><code>#F28A1A</code><span>Acento propuesto; no está en el logo</span></div>
+  <div class="sw"><i style="background:#F4F6FB;box-shadow:inset 0 0 0 1px #DCE3F0"></i><b>Fondo</b><code>#F4F6FB</code><span>Áreas analíticas</span></div>
+  <div class="sw"><i style="background:#1E9E62"></i><b>Oportunidad</b><code>#1E9E62</code><span>Semántico: favorable</span></div>
+  <div class="sw"><i style="background:#D98A00"></i><b>Atención</b><code>#D98A00</code><span>Semántico: revisar</span></div>
+  <div class="sw"><i style="background:#D6455D"></i><b>Riesgo</b><code>#D6455D</code><span>Semántico: crítico</span></div>
+</div>
+
+<ul>
+<li><strong>Tipografía.</strong> Sora para títulos y cifras grandes; IBM Plex Sans para la interfaz, con cifras tabulares en tablas; IBM Plex Mono para códigos de producto y fórmulas.</li>
+<li><strong>Estructura.</strong> Barra lateral fija en color Noche con el logo y los doce módulos; encabezado en azul profundo con los filtros globales de país, categoría, proveedor y período; contenido sobre fondo claro en tarjetas blancas. En celular la barra se pliega y las tablas se vuelven listas.</li>
+<li><strong>Color con significado.</strong> Verde, ámbar y rojo se reservan para oportunidad, atención y riesgo. El azul y el naranja son de marca y nunca indican estado.</li>
+<li><strong>Evidencia a la vista.</strong> Cada cifra lleva una etiqueta: medido, estimado, manual, inferido o sintético. Las cifras sintéticas llevan siempre la etiqueta naranja.</li>
+<li><strong>Estados.</strong> Cargando: esqueleto con la forma del contenido. Error: qué falló y un botón para reintentar. Vacío: qué dato falta y cómo conseguirlo. Dato faltante: un guion con su motivo, nunca un cero.</li>
+<li><strong>Referencias.</strong> La navegación de Shopify Admin, la limpieza de los indicadores de Stripe, los filtros de exploración de Helium 10, las series de Google Trends y las tablas de anuncios de Meta. Sirven de inspiración; no se copia ninguna pantalla.</li>
+</ul>
+<h3>6.2 Mapa de módulos</h3>
+<p>Los doce módulos existen como pantallas navegables desde la Fase 1, con datos sintéticos rotulados. La última columna dice cuándo recibe datos reales cada uno.</p>
+<div class="table-wrap wide"><table>
+<thead>
+<tr>
+<th>Módulo</th>
+<th>Pregunta que responde</th>
+<th>Piezas principales</th>
+<th>Datos reales</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Master Dashboard</td>
+<td>¿Cómo va el negocio esta semana?</td>
+<td>Top de la semana, pruebas activas, utilidad por pedido, salud de las fuentes</td>
+<td>Fases 2 y 3</td>
+</tr>
+<tr>
+<td>Product Intelligence</td>
+<td>¿Qué vale la pena probar?</td>
+<td>Tabla con filtros, ficha con POS y DCS, serie de stock, estrategias</td>
+<td>Fase 2</td>
+</tr>
+<tr>
+<td>Trend Radar</td>
+<td>¿Qué sube aquí y afuera?</td>
+<td>Tendencias de Mercado Libre, Colombia frente a Estados Unidos, listas de Amazon, temporadas</td>
+<td>Fases 2 y 3</td>
+</tr>
+<tr>
+<td>Problem Intelligence</td>
+<td>¿De qué se queja la gente y qué lo resuelve?</td>
+<td>Árbol problema → necesidad → producto, con citas</td>
+<td>Fase 3</td>
+</tr>
+<tr>
+<td>Competitor Intelligence</td>
+<td>¿Quién lo vende y cómo lo pauta?</td>
+<td>Anunciantes, persistencia, copias, ofertas y packs de la competencia</td>
+<td>Fases 2 y 3</td>
+</tr>
+<tr>
+<td>Profit Calculator</td>
+<td>¿Cuánto puedo pagar por pedido?</td>
+<td>CPA máximo, escenarios de entrega, packs</td>
+<td>Fase 2</td>
+</tr>
+<tr>
+<td>Marketing Intelligence</td>
+<td>¿Con qué ángulo y qué creativo?</td>
+<td>Ángulos, ganchos, guion UGC, campañas por etapa del embudo</td>
+<td>Fase 3</td>
+</tr>
+<tr>
+<td>Product Testing</td>
+<td>¿Mato, sigo o escalo?</td>
+<td>Gasto frente al CPA máximo, probabilidad de ser rentable, historial</td>
+<td>Fase 3</td>
+</tr>
+<tr>
+<td>Sales Intelligence</td>
+<td>¿Qué se vende y cuánto deja?</td>
+<td>Ventas, utilidad y recompra por producto</td>
+<td>Fases 3 y 4</td>
+</tr>
+<tr>
+<td>Logistics Intelligence</td>
+<td>¿Dónde se pierden los pedidos?</td>
+<td>Entrega por transportadora y municipio, mapa, novedades</td>
+<td>Fase 4</td>
+</tr>
+<tr>
+<td>Data Center</td>
+<td>¿Puedo confiar en los datos de hoy?</td>
+<td>Estado y frescura de cada fuente, corridas, metodología vigente</td>
+<td>Fases 1 y 2</td>
+</tr>
+<tr>
+<td>Settings</td>
+<td>¿Con qué reglas se calcula todo?</td>
+<td>Usuarios, parámetros, estrategias y sus versiones</td>
+<td>Fases 1 y 2</td>
+</tr>
+</tbody>
+</table></div>
+<h3>6.3 Wireframes</h3>
+<p>Dos pantallas marcan el patrón de todas las demás. Las cifras son ejemplos sintéticos.</p>
+<figure class="wf-fig">
+<div class="wf-scroll"><div class="wf">
+  <aside class="wf-side">
+    <div class="wf-brand"><img src="logo.webp" width="384" height="256" alt="Trusclick"></div>
+    <ul>
+      <li class="on">Master Dashboard</li><li>Product Intelligence</li><li>Trend Radar</li><li>Problem Intelligence</li><li>Competitor Intelligence</li><li>Profit Calculator</li><li>Marketing Intelligence</li><li>Product Testing</li><li>Sales Intelligence</li><li>Logistics Intelligence</li><li>Data Center</li><li>Settings</li>
+    </ul>
+  </aside>
+  <div class="wf-main">
+    <div class="wf-top"><b>Master Dashboard</b><span class="wf-chip">Colombia</span><span class="wf-chip">Todas las categorías</span><span class="wf-chip">Semana 6</span><span class="wf-synth">Datos sintéticos</span></div>
+    <div class="wf-body">
+      <div class="wf-kpis">
+        <div class="wf-kpi"><small>Conceptos en seguimiento</small><b>1.284</b><em>96 nuevos esta semana</em></div>
+        <div class="wf-kpi"><small>Pasan las compuertas</small><b>212</b><em>17 % del universo</em></div>
+        <div class="wf-kpi"><small>Pruebas activas</small><b>4</b><em class="ok">1 lista para escalar</em></div>
+        <div class="wf-kpi"><small>Fuentes al día</small><b>5 de 7</b><em class="warn">2 capturas vencen hoy</em></div>
+      </div>
+      <div class="wf-card">
+        <h5>Top de la semana</h5>
+        <table class="wf-table">
+          <thead><tr><th>Concepto</th><th>Estrategia</th><th>POS</th><th>DCS</th><th>CPA máx.</th><th>Decisión</th></tr></thead>
+          <tbody>
+            <tr><td>Corrector de postura ajustable</td><td>1 · Validado y acelerando</td><td><span class="wf-bar"><i style="width:82%"></i></span> 82</td><td><span class="wf-pill solid">78 sólida</span></td><td>$ 27.400</td><td>Por decidir</td></tr>
+            <tr><td>Organizador giratorio de cocina</td><td>6 · Tendencia recién nacida</td><td><span class="wf-bar"><i style="width:77%"></i></span> 77</td><td><span class="wf-pill solid">71 sólida</span></td><td>$ 22.100</td><td>Aprobado</td></tr>
+            <tr><td>Cepillo quitapelusas para mascotas</td><td>4 · Temporada</td><td><span class="wf-bar"><i style="width:74%"></i></span> 74</td><td><span class="wf-pill solid">73 sólida</span></td><td>$ 19.800</td><td>Aprobado</td></tr>
+            <tr><td>Masajeador cervical</td><td>Cupo de exploración</td><td><span class="wf-bar"><i style="width:58%"></i></span> 58</td><td><span class="wf-pill part">52 parcial</span></td><td>$ 24.300</td><td>Elegido al azar</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div></div>
+<figcaption>Master Dashboard. El resumen va primero; cada fila abre la ficha del concepto.</figcaption>
+</figure>
+
+<figure class="wf-fig">
+<div class="wf-scroll"><div class="wf wf-detail">
+  <div class="wf-main">
+    <div class="wf-top"><b>Product Intelligence · Corrector de postura ajustable</b><span class="wf-chip">1 · Validado y acelerando</span><span class="wf-chip">Salud y bienestar</span><span class="wf-synth">Datos sintéticos</span></div>
+    <div class="wf-body wf-cols">
+      <div class="wf-card">
+        <h5>Oportunidad y confianza</h5>
+        <div class="wf-scores">
+          <div><small>POS</small><b>82</b><em>banda 76 a 87</em></div>
+          <div><small>DCS</small><b>78</b><em>evidencia sólida</em></div>
+        </div>
+        <h5>Qué aporta cada bloque</h5>
+        <div class="wf-contrib"><span>Demanda en Colombia</span><span class="wf-bar"><i style="width:88%"></i></span><b>22 de 25</b></div>
+        <div class="wf-contrib"><span>Validación y ventana</span><span class="wf-bar"><i style="width:76%"></i></span><b>19 de 25</b></div>
+        <div class="wf-contrib"><span>Producto y radar</span><span class="wf-bar"><i style="width:72%"></i></span><b>18 de 25</b></div>
+        <div class="wf-contrib"><span>Viabilidad</span><span class="wf-bar"><i style="width:92%"></i></span><b>23 de 25</b></div>
+        <p class="wf-note">Prueba sugerida: 3 × CPA máximo = $ 82.200. Matar con 0 a 1 pedidos; escalar con 6 o más.</p>
+      </div>
+      <div class="wf-card">
+        <h5>Evidencia</h5>
+        <ul class="wf-evi">
+          <li><span>Ventas estimadas, 7 días</span><b>132</b><i class="e-est">Estimado</i></li>
+          <li><span>Días con venta, de 30</span><b>21</b><i class="e-est">Estimado</i></li>
+          <li><span>Stock y días de stock</span><b>1.140 · 60</b><i class="e-med">Medido</i></li>
+          <li><span>Anunciantes en Colombia</span><b>6</b><i class="e-man">Manual · hace 3 días</i></li>
+          <li><span>Persistencia creativa</span><b>19 días</b><i class="e-man">Manual · hace 3 días</i></li>
+          <li><span>Claridad del problema</span><b>4 de 5</b><i class="e-inf">Inferido</i></li>
+          <li><span>CPA máximo</span><b>$ 27.400</b><i class="e-est">Estimado</i></li>
+        </ul>
+        <h5>Stock diario, 30 días</h5>
+        <svg class="wf-spark" viewBox="0 0 300 60" role="img" aria-label="El stock baja de forma sostenida, con una reposición a mitad del período."><polyline fill="none" stroke="#09A9F6" stroke-width="2" points="0,8 20,11 40,15 60,19 80,24 100,28 120,33 140,37 150,10 170,14 190,19 210,25 230,31 250,37 270,43 300,50"/><circle cx="300" cy="50" r="3" fill="#09A9F6"/></svg>
+      </div>
+    </div>
+  </div>
+</div></div>
+<figcaption>Ficha de un concepto. El puntaje se descompone por bloque y cada cifra dice de dónde viene y cuánto se le puede creer.</figcaption>
+</figure>
+
+<h2 id="roadmap">7. Roadmap y backlog por fases</h2>
+<p>Las semanas se cuentan desde la aprobación. Si aprueban antes del 4 de enero de 2027, la semana 1 empieza ese lunes. Asumí que Diego lleva datos y tecnología y Andrés lo comercial; corrijan los responsables si el reparto es otro.</p>
+<div class="gantt-scroll"><div class="gantt" role="img" aria-label="Calendario de las cinco fases a lo largo de trece semanas">
+  <div class="g-head" style="grid-column:2">S0</div><div class="g-head" style="grid-column:3">1</div><div class="g-head" style="grid-column:4">2</div><div class="g-head" style="grid-column:5">3</div><div class="g-head" style="grid-column:6">4</div><div class="g-head" style="grid-column:7">5</div><div class="g-head" style="grid-column:8">6</div><div class="g-head" style="grid-column:9">7</div><div class="g-head" style="grid-column:10">8</div><div class="g-head" style="grid-column:11">9</div><div class="g-head" style="grid-column:12">10</div><div class="g-head" style="grid-column:13">11</div><div class="g-head" style="grid-column:14">12</div><div class="g-head" style="grid-column:15">13+</div>
+  <div class="g-label" style="grid-row:2">Fase 0 · Planificación, hasta el 3 ene</div><div class="g-bar b0" style="grid-row:2;grid-column:2">&nbsp;</div>
+  <div class="g-label" style="grid-row:3">Fase 1 · Infraestructura y plataforma visual</div><div class="g-bar b1" style="grid-row:3;grid-column:3/5">4 – 17 ene</div>
+  <div class="g-label" style="grid-row:4">Captura diaria de Dropi y Mercado Libre</div><div class="g-bar bc" style="grid-row:4;grid-column:3/16">sin interrupción: la historia no se recupera</div>
+  <div class="g-label" style="grid-row:5">Fase 2 · Product Intelligence MVP</div><div class="g-bar b2" style="grid-row:5;grid-column:5/9">18 ene – 14 feb</div>
+  <div class="g-label" style="grid-row:6">Fase 3 · Validación comercial</div><div class="g-bar b3" style="grid-row:6;grid-column:9/15">15 feb – 28 mar</div>
+  <div class="g-label" style="grid-row:7">Fase 4 · Escalamiento, desde el 29 mar</div><div class="g-bar b4" style="grid-row:7;grid-column:15">→</div>
+  <div class="g-label" style="grid-row:8">Hitos</div>
+  <div class="g-mile" style="grid-row:8;grid-column:3/6">Plataforma navegable</div>
+  <div class="g-mile" style="grid-row:9;grid-column:5/8">Primeras pruebas, reglas de 7 días</div>
+  <div class="g-mile" style="grid-row:8;grid-column:7/10">Primer Top, reglas de 30 días</div>
+  <div class="g-mile" style="grid-row:9;grid-column:13/16">Informe de validación</div>
+</div></div>
+
+<p>Esfuerzo: S es hasta un día, M dos o tres días, L cuatro o cinco. Incluye la revisión de ustedes.</p>
+<h3>Fase 0 · Planificación (hasta el 3 de enero)</h3>
+<p><strong>Costo:</strong> USD 0. <strong>Entregable:</strong> este plan aprobado y los accesos confirmados. <strong>Criterio de aceptación:</strong> las diez decisiones tienen respuesta y cada fuente marcada como «probar» en la sección 2 tiene un resultado escrito.</p>
+<div class="table-wrap wide ids"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Tarea</th>
+<th>Depende de</th>
+<th>Responsable</th>
+<th>Esfuerzo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F0-1</td>
+<td>Aprobar el plan y las decisiones D1 a D10</td>
+<td>—</td>
+<td>Los dos socios</td>
+<td>Hecho, salvo D10</td>
+</tr>
+<tr>
+<td>F0-2</td>
+<td>Conectar GitHub a Claude, crear el repositorio público y abrir las cuentas de Cloudflare y Hugging Face, idealmente a nombre de la empresa</td>
+<td>F0-1</td>
+<td>Diego</td>
+<td>S</td>
+</tr>
+<tr>
+<td>F0-3</td>
+<td>Generar el token de Dropi: en Mis integraciones, agregar una tienda de tipo propio o API y guardar. Si ese tipo no aparece o falla, pedir a soporte de Dropi un token para integración privada. Luego probar qué campos entrega y desde qué IP responde</td>
+<td>—</td>
+<td>Diego</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F0-4</td>
+<td>Crear la aplicación de Mercado Libre, guardar sus credenciales en los secretos y probar en MCO tendencias, más vendidos y catálogo</td>
+<td>F0-2</td>
+<td>Diego</td>
+<td>S</td>
+</tr>
+<tr>
+<td>F0-5</td>
+<td>Solicitar la API alfa de Google Trends y verificar identidad en Meta para la Ad Library API</td>
+<td>—</td>
+<td>Diego</td>
+<td>S</td>
+</tr>
+<tr>
+<td>F0-6</td>
+<td>Fijar el CPA esperado por categoría y el presupuesto semanal de pauta (D10)</td>
+<td>—</td>
+<td>Andrés</td>
+<td>S</td>
+</tr>
+<tr>
+<td>F0-7</td>
+<td>Compartir resultados de productos ya probados, si los hay, para calibrar las reglas empíricas</td>
+<td>—</td>
+<td>Andrés</td>
+<td>S</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Fase 1 · Infraestructura y plataforma visual (semanas 1 y 2)</h3>
+<p><strong>Costo:</strong> USD 0. <strong>Entregables:</strong> repositorio con integración y despliegue continuos; plataforma desplegada y protegida, con los doce módulos navegables y datos sintéticos; base de datos con migraciones; captura diaria en marcha.</p>
+<p><strong>Criterios de aceptación:</strong></p>
+<ul>
+<li>Las tres cuentas autorizadas entran y cualquier otro correo es rechazado.</li>
+<li>Los doce módulos se recorren en computador y en celular, y toda cifra sintética está rotulada.</li>
+<li>Un cambio fusionado en la rama principal queda publicado sin pasos manuales.</li>
+<li>La captura diaria corrió cinco días seguidos y dejó archivos Bronze de Dropi y de tendencias de Mercado Libre.</li>
+<li>El análisis de secretos no encuentra nada en el historial del repositorio.</li>
+</ul>
+<div class="table-wrap wide ids"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Tarea</th>
+<th>Depende de</th>
+<th>Responsable</th>
+<th>Esfuerzo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1-1</td>
+<td>Estructura del repositorio, herramientas y flujo de integración continua</td>
+<td>F0-2</td>
+<td>Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F1-2</td>
+<td>Sistema visual: tokens, tarjetas de indicador, tabla, puntajes, etiquetas de evidencia y estados</td>
+<td>F1-1</td>
+<td>Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F1-3</td>
+<td>Cascarón de la aplicación: barra lateral, encabezado y filtros globales</td>
+<td>F1-2</td>
+<td>Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F1-4</td>
+<td>Pantallas de los doce módulos con datos sintéticos</td>
+<td>F1-3</td>
+<td>Claude</td>
+<td>L</td>
+</tr>
+<tr>
+<td>F1-5</td>
+<td>Esquema D1, migraciones y datos de desarrollo</td>
+<td>F1-1</td>
+<td>Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F1-6</td>
+<td>API del Worker con validación de sesión y roles</td>
+<td>F1-5</td>
+<td>Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F1-7</td>
+<td>Cloudflare Access: aplicación, política de tres cuentas, código por correo y credencial de servicio</td>
+<td>F0-2</td>
+<td>Diego, con guía de Claude</td>
+<td>S</td>
+</tr>
+<tr>
+<td>F1-8</td>
+<td>Despliegue continuo: vista previa por cambio y producción</td>
+<td>F1-6, F1-7</td>
+<td>Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F1-9</td>
+<td>Conector de Dropi a Bronze, con corrida diaria</td>
+<td>F0-3</td>
+<td>Claude</td>
+<td>L</td>
+</tr>
+<tr>
+<td>F1-10</td>
+<td>Conector de tendencias de Mercado Libre a Bronze</td>
+<td>F0-4</td>
+<td>Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F1-11</td>
+<td>Lago Parquet, corrida de las 3:00 a. m. y registro de ejecuciones</td>
+<td>F1-9</td>
+<td>Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F1-12</td>
+<td>README, manual de operación y registro de decisiones</td>
+<td>F1-8</td>
+<td>Claude</td>
+<td>S</td>
+</tr>
+<tr>
+<td>F1-13</td>
+<td>Revisión de la experiencia de usuario y lista de ajustes</td>
+<td>F1-4</td>
+<td>Los dos socios</td>
+<td>S</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Fase 2 · Product Intelligence MVP (semanas 3 a 6)</h3>
+<p><strong>Costo:</strong> USD 0. <strong>Entregables:</strong> catálogo real con serie diaria; las diez estrategias y las seis compuertas configurables; POS y DCS semanales con explicación; calculadora; captura asistida; Data Center. Desde la semana 4 se pueden lanzar pruebas con las estrategias de 7 días: se anotan en una hoja y se importan cuando exista Product Testing.</p>
+<p><strong>Criterios de aceptación:</strong></p>
+<ul>
+<li>Hay al menos 30 días seguidos de serie diaria para los productos en seguimiento, en todas las categorías.</li>
+<li>Las diez estrategias corren desde configuración y cada una tiene pruebas automáticas con casos revisados por Andrés.</li>
+<li>La calculadora reproduce los valores de referencia: 25.500 y 15.938.</li>
+<li>Ningún concepto con DCS menor de 40 aparece como recomendado, y toda cifra muestra su tipo de evidencia.</li>
+<li>Existe un informe que compara la estimación por stock con la referencia externa en 50 productos.</li>
+<li>El ranking de una semana pasada se puede recalcular y da el mismo resultado.</li>
+</ul>
+<div class="table-wrap wide ids"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Tarea</th>
+<th>Depende de</th>
+<th>Responsable</th>
+<th>Esfuerzo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F2-1</td>
+<td>Capa Silver de Dropi: variantes, precios y ventas estimadas con filtro de reposiciones y saltos</td>
+<td>F1-11</td>
+<td>Claude</td>
+<td>L</td>
+</tr>
+<tr>
+<td>F2-2</td>
+<td>Catálogo y ficha de producto con datos reales</td>
+<td>F2-1</td>
+<td>Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F2-3</td>
+<td>Calculadora: pantalla sobre el motor ya probado</td>
+<td>F1-6</td>
+<td>Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F2-4</td>
+<td>Motor de compuertas y de las diez estrategias, con parámetros en Settings</td>
+<td>F2-1</td>
+<td>Claude; valida Andrés</td>
+<td>L</td>
+</tr>
+<tr>
+<td>F2-5</td>
+<td>Indicadores Gold, POS y explicación por dimensión</td>
+<td>F2-4</td>
+<td>Claude</td>
+<td>L</td>
+</tr>
+<tr>
+<td>F2-6</td>
+<td>DCS, banda de incertidumbre y etiquetas de evidencia</td>
+<td>F2-5</td>
+<td>Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F2-7</td>
+<td>Formularios de captura asistida: anuncios, listas de Amazon, Google Trends y TikTok</td>
+<td>F1-6</td>
+<td>Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F2-8</td>
+<td>Conector de Meta Ad Library API para anuncios entregados en España</td>
+<td>F0-5</td>
+<td>Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F2-9</td>
+<td>Cruce de un mismo producto entre fuentes, por texto y con revisión manual de los dudosos</td>
+<td>F2-1</td>
+<td>Claude; revisa Diego</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F2-10</td>
+<td>Data Center: estado, frescura y calidad de cada fuente</td>
+<td>F1-11</td>
+<td>Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F2-11</td>
+<td>Validación de la estimación por stock y primer análisis de sensibilidad</td>
+<td>F2-5</td>
+<td>Diego y Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F2-12</td>
+<td>Trend Radar: tendencias, temporada y calendario comercial</td>
+<td>F2-7</td>
+<td>Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F2-13</td>
+<td>Captura semanal de 30 conceptos de anuncios y listas</td>
+<td>F2-7</td>
+<td>Andrés</td>
+<td>S por semana</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Fase 3 · Validación comercial (semanas 7 a 12)</h3>
+<p><strong>Costo de software:</strong> USD 0. <strong>Pauta de pruebas:</strong> la fijan ustedes. Como referencia, cada producto consume entre 3 y 10 veces su CPA máximo; con un CPA máximo de 25.000 pesos son 75.000 a 250.000 por producto, y 300.000 a 1.000.000 por semana con cuatro pruebas. <strong>Entregables:</strong> selección semanal publicada; registro de pruebas con regla de matar o escalar; Competitor, Problem y Marketing Intelligence en primera versión; informe de validación.</p>
+<p><strong>Criterios de aceptación:</strong></p>
+<ul>
+<li>Se publicaron seis selecciones semanales seguidas, cada una con su cupo de exploración y su acta de decisión.</li>
+<li>Hay al menos 18 pruebas registradas con gasto, pedidos y entregas.</li>
+<li>La recomendación de matar, seguir o escalar se calcula sola y coincide con la tabla de la sección 3.11.</li>
+<li>Cada concepto elegido tiene al menos tres problemas enlazados, con sus citas.</li>
+<li>El informe compara los elegidos por puntaje con los elegidos al azar y propone ajustes de umbrales.</li>
+</ul>
+<div class="table-wrap wide ids"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Tarea</th>
+<th>Depende de</th>
+<th>Responsable</th>
+<th>Esfuerzo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F3-1</td>
+<td>Selección semanal con diversificación, cupo de exploración y acta de decisión</td>
+<td>F2-6</td>
+<td>Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F3-2</td>
+<td>Product Testing: registro de pruebas, carga de gasto y pedidos, regla de matar o escalar</td>
+<td>F2-3</td>
+<td>Claude</td>
+<td>L</td>
+</tr>
+<tr>
+<td>F3-3</td>
+<td>Lanzar y operar cuatro pruebas por semana</td>
+<td>F3-1</td>
+<td>Andrés</td>
+<td>Continuo</td>
+</tr>
+<tr>
+<td>F3-4</td>
+<td>Competitor Intelligence: anunciantes, persistencia, copias, ofertas y packs</td>
+<td>F2-7</td>
+<td>Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F3-5</td>
+<td>Problem Intelligence: jerarquía y evidencias desde comentarios de YouTube, consultas relacionadas y tendencias</td>
+<td>F2-12</td>
+<td>Claude</td>
+<td>L</td>
+</tr>
+<tr>
+<td>F3-6</td>
+<td>Rúbricas de claridad, demostración y recompra, con auditoría humana de una muestra</td>
+<td>F2-9</td>
+<td>Claude; auditan los socios</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F3-7</td>
+<td>Marketing Intelligence: ángulos, ganchos y guion UGC por producto elegido</td>
+<td>F3-5</td>
+<td>Claude; valida Andrés</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F3-8</td>
+<td>Importación de pedidos y cartera de la cuenta propia de Dropi</td>
+<td>F0-3</td>
+<td>Claude</td>
+<td>M</td>
+</tr>
+<tr>
+<td>F3-9</td>
+<td>Prueba retrospectiva e informe de validación</td>
+<td>Ocho semanas de historia</td>
+<td>Diego y Claude</td>
+<td>M</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Fase 4 · Escalamiento (desde la semana 13)</h3>
+<p>Esta fase no se activa por fecha sino por evidencia. Cada línea tiene su condición.</p>
+<div class="table-wrap wide ids"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Tarea</th>
+<th>Se activa cuando</th>
+<th>Responsable</th>
+<th>Costo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F4-1</td>
+<td>Conectores de pago sobre candidatos ya filtrados</td>
+<td>La captura manual pasa de 45 minutos semanales o la estimación por stock no valida</td>
+<td>Claude, con autorización</td>
+<td>Sección 8</td>
+</tr>
+<tr>
+<td>F4-2</td>
+<td>Modelo bayesiano de éxito por producto</td>
+<td>30 a 50 pruebas cerradas</td>
+<td>Diego y Claude</td>
+<td>USD 0</td>
+</tr>
+<tr>
+<td>F4-3</td>
+<td>Sales Intelligence completo: utilidad por producto, cohortes y recompra</td>
+<td>Importación de pedidos estable</td>
+<td>Claude</td>
+<td>USD 0</td>
+</tr>
+<tr>
+<td>F4-4</td>
+<td>Logistics Intelligence: geocodificación, novedades por municipio, mapa y regla de «reclame en oficina»</td>
+<td>300 a 500 pedidos con desenlace</td>
+<td>Diego y Claude</td>
+<td>USD 0 con Nominatim a bajo volumen</td>
+</tr>
+<tr>
+<td>F4-5</td>
+<td>Agentes: informe semanal automático y generador de creativos</td>
+<td>Marketing Intelligence validado por Andrés</td>
+<td>Claude</td>
+<td>Por uso del modelo</td>
+</tr>
+<tr>
+<td>F4-6</td>
+<td>Modelos M0 y M1 con Amazon Reviews 2023</td>
+<td>Licencia aclarada</td>
+<td>Diego</td>
+<td>USD 0</td>
+</tr>
+<tr>
+<td>F4-7</td>
+<td>Radar de Estados Unidos ampliado: eBay, YouTube e importaciones</td>
+<td>El radar manual se queda corto</td>
+<td>Claude</td>
+<td>USD 0</td>
+</tr>
+<tr>
+<td>F4-8</td>
+<td>Conexiones con la tienda, el chatbot y las transportadoras</td>
+<td>Esas piezas existen</td>
+<td>Por definir</td>
+<td>Por definir</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="presupuesto">8. Presupuesto y estrategia de escalamiento</h2>
+<p><strong>Hoy: USD 0 al mes en software.</strong> Nada de lo siguiente se contrata sin su autorización.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Concepto</th>
+<th>Costo verificado</th>
+<th>Cuándo tendría sentido</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cloudflare Workers, D1 y Access; GitHub; Hugging Face</td>
+<td>USD 0 dentro de los límites de la sección 4.3</td>
+<td>Fases 0 a 3</td>
+</tr>
+<tr>
+<td>Pauta para pruebas</td>
+<td>3 a 10 veces el CPA máximo por producto</td>
+<td>Desde la primera prueba; es presupuesto comercial</td>
+</tr>
+<tr>
+<td>Workers Paid</td>
+<td>USD 5 al mes</td>
+<td>Si D1 supera 100.000 escrituras diarias o el Worker necesita más de 10 ms de CPU</td>
+</tr>
+<tr>
+<td>Dropkiller</td>
+<td>Basic USD 18,99 al mes (13,25 con pago anual); Advanced USD 24,99 (17,42)</td>
+<td>Primera compra recomendable: es la más barata y entrega ventas, stock y anuncios sobre el catálogo de Dropi, el tipo de métricas con que están escritas las reglas de Andrés</td>
+</tr>
+<tr>
+<td>Minea</td>
+<td>Starter USD 49 al mes (34 con pago anual)</td>
+<td>Si se necesita analizar anuncios fuera de Latinoamérica</td>
+</tr>
+<tr>
+<td>Keepa API</td>
+<td>EUR 49 al mes por 20 tokens por minuto; no tiene nivel gratuito</td>
+<td>Si el radar manual de Amazon se queda corto</td>
+</tr>
+<tr>
+<td>Modelo de lenguaje por API</td>
+<td>Por uso; se cotiza antes de activar</td>
+<td>Para rúbricas y ángulos automáticos. Mientras tanto se hacen en sesiones como esta</td>
+</tr>
+<tr>
+<td>Dominio propio</td>
+<td>Opcional</td>
+<td>La plataforma funciona en el subdominio gratuito de Workers</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Orden de escalamiento.</strong> Primero, calibrar con lo gratuito: la extensión de Dropkiller contra nuestra estimación. Segundo, pagar la fuente que más horas manuales ahorre por dólar. Tercero, subir de plan en infraestructura solo cuando un límite medido lo exija. Las fuentes de pago se consultan únicamente para los candidatos que ya pasaron las compuertas, como proponen los planes, para no gastar en el catálogo completo.</p>
+<h2 id="repositorio">9. Estructura del repositorio</h2>
+<p>Un solo repositorio público con todo: aplicación, API, base de datos, procesos de datos, configuración y documentación. Este documento vive dividido en los archivos de <code>docs/</code>.</p>
+<p><strong>Lo que nunca entra al repositorio:</strong> secretos, correos de acceso, datos capturados, selecciones semanales y resultados de pruebas. Viven en los secretos de GitHub, en Cloudflare, en el lago y en D1.</p>
+<pre><code class="language-text">trusclick-platform/
+├─ apps/
+│  ├─ web/                  React + TypeScript + Tailwind (Vite)
+│  │  ├─ public/            logo y favicons del kit, sin modificar
+│  │  └─ src/
+│  │     ├─ app/            rutas, barra lateral, filtros globales
+│  │     ├─ modules/        una carpeta por módulo (12)
+│  │     ├─ components/     tarjetas, tablas, puntajes, etiquetas de evidencia
+│  │     ├─ lib/            cliente de la API, formato de moneda y fechas
+│  │     └─ mocks/          datos sintéticos rotulados
+│  └─ api/                  Worker (Hono)
+│     ├─ src/routes/        una ruta por grupo de la sección 4.5
+│     ├─ src/middleware/    sesión de Access y roles
+│     └─ wrangler.jsonc
+├─ db/
+│  ├─ migrations/           SQL numerado para D1
+│  └─ seeds/                datos sintéticos de desarrollo
+├─ pipelines/               Python
+│  ├─ connectors/           dropi/  mercadolibre/  meta_ad_library/  youtube/
+│  ├─ transforms/           bronze → silver → gold con DuckDB
+│  ├─ scoring/              compuertas, estrategias, POS, DCS, calculadora
+│  ├─ quality/              contratos de esquema y controles
+│  ├─ storage/              adaptador del lago: Hugging Face o R2
+│  └─ tests/                casos dorados y pruebas de contrato
+├─ packages/shared/         tipos y casos de prueba comunes a web, API y Python
+├─ config/
+│  ├─ strategies.yaml       las diez estrategias con sus umbrales
+│  ├─ parameters.yaml       pesos, penalizaciones y supuestos de la calculadora
+│  └─ categories.yaml       categorías, exclusiones y reglas regulatorias
+├─ docs/
+│  ├─ 00-estado-y-decisiones.md   lo primero que se lee y lo último que se actualiza
+│  ├─ 01-plan-maestro.md
+│  ├─ 02-metodologia-de-seleccion.md
+│  ├─ 03-fuentes-variables-e-indicadores.md
+│  ├─ 04-arquitectura-y-modelo-de-datos.md
+│  ├─ 05-diseno-visual-y-wireframes.md
+│  ├─ 06-roadmap-y-backlog.md
+│  ├─ 07-presupuesto-y-escalamiento.md
+│  ├─ 08-referencias.md
+│  └─ plan-maestro/         la versión en página, con diagramas y wireframes
+├─ .github/workflows/       ci.yml  deploy.yml  capture-daily.yml  score-weekly.yml
+├─ .gitleaks.toml
+├─ CLAUDE.md                contexto para continuar con cualquier sesión de Claude
+└─ README.md                puesta en marcha y estructura del repositorio
+</code></pre>
+<p>Los valores por defecto de estrategias y parámetros viven en <code>config/</code> y quedan en el historial del repositorio. Los cambios hechos desde Settings se guardan en D1 con su versión, su autor y su fecha.</p>
+<h2 id="riesgos">10. Riesgos</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Riesgo</th>
+<th>Cómo se nota</th>
+<th>Qué se hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dropi limita, bloquea por IP o no permite el uso analítico del token</td>
+<td>La prueba F0-3 falla o la corrida diaria devuelve errores</td>
+<td>Barrido por niveles (sección 2), respetar el límite de consultas, correr desde un ejecutor propio y preguntarle a Dropi qué uso permite</td>
+</tr>
+<tr>
+<td>La caída de stock no equivale a ventas</td>
+<td>La comparación con la referencia externa da baja correlación</td>
+<td>Filtro de saltos, etiqueta de estimado, DCS más bajo y, si no mejora, fuente de pago</td>
+</tr>
+<tr>
+<td>Arranque en frío</td>
+<td>No hay 30 días de historia hasta la semana 5</td>
+<td>Captura desde la semana 1; mientras tanto, estrategias de 7 días y validación manual</td>
+</tr>
+<tr>
+<td>La captura manual no se sostiene</td>
+<td>Capturas vencidas en el Data Center</td>
+<td>Tope de 30 conceptos por semana y disparador para la herramienta de pago</td>
+</tr>
+<tr>
+<td>Trampa de la ingeniería</td>
+<td>Pasan semanas sin una prueba comercial</td>
+<td>Las pruebas empiezan en la semana 4 con lo que haya; cada fase entrega algo que sirve para decidir</td>
+</tr>
+<tr>
+<td>Riesgo regulatorio y publicitario en salud y belleza</td>
+<td>Marca en la ficha</td>
+<td>Compuerta G3, verificación antes de escalar y máximo un producto marcado por semana</td>
+</tr>
+<tr>
+<td>Datos personales de compradores</td>
+<td>Llegan pedidos propios</td>
+<td>Tabla separada, acceso mínimo, fuera del lago, conforme a la Ley 1581 de 2012</td>
+</tr>
+<tr>
+<td>Un tercero cambia su API</td>
+<td>Falla una prueba de contrato</td>
+<td>Conectores aislados y estado de fuentes visible. Entre 2025 y 2026 cambiaron sus condiciones Mercado Libre, Meta, Amazon, TikTok y Reddit</td>
+</tr>
+<tr>
+<td>Se agota un límite gratuito</td>
+<td>Alertas de uso</td>
+<td>Solo Gold en D1, monitoreo y Workers Paid con autorización</td>
+</tr>
+<tr>
+<td>El repositorio es público</td>
+<td>Aparece un secreto o un dato del negocio en un cambio</td>
+<td>Revisión de secretos en cada cambio; datos y selecciones fuera del repositorio; se puede pasar a privado en cualquier momento</td>
+</tr>
+<tr>
+<td>El puntaje se cree a sí mismo</td>
+<td>No hay comparación con el azar</td>
+<td>Cupo de exploración, pesos iguales por bloque y umbrales fijados antes de ver resultados</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="siguiente">11. Qué pasa después de la aprobación</h2>
+<ol>
+<li>Diego conecta GitHub a Claude y crea el repositorio público. Yo subo el repositorio inicial, que ya está armado: documentación, <code>CLAUDE.md</code>, las diez estrategias como configuración, la calculadora y las reglas con sus pruebas, y el esquema de la base.</li>
+<li>Construyo el sistema visual y el cascarón con los doce módulos, y lo despliego en Cloudflare detrás de Access.</li>
+<li>En cuanto el token de Dropi esté en los secretos, enciendo la captura diaria.</li>
+<li>Al cierre de la semana 2 revisan la plataforma navegable y ajustamos antes de conectar datos reales a las pantallas.</li>
+</ol>
+<p>Cada fase termina con algo desplegado y verificable contra sus criterios de aceptación.</p>
+<h2 id="referencias">Fuentes consultadas</h2>
+<p>Consultadas el 23 de diciembre de 2026. Las oficiales van primero; las de terceros se usaron donde no hay documentación oficial y están señaladas como tales en el texto.</p>
+<ul>
+<li><strong>Mercado Libre:</strong> <a href="https://developers.mercadolibre.com.ar/es_ar/api-docs-es/tendencias">tendencias</a>, <a href="https://developers.mercadolibre.com.ar/es_ar/api-docs-es/mas-vendidos-en-mercado-libre">más vendidos</a>, <a href="https://developers.mercadolibre.com.ar/es_ar/api-docs-es/items-y-busquedas">ítems y búsquedas</a>, <a href="https://developers.mercadolibre.com.ar/es_ar/api-docs-es/error-403">error 403</a>; reportes de desarrolladores: <a href="https://github.com/florenciafrancos-cloud/competenciameli">prueba de accesos</a>, <a href="https://github.com/mtfrat/baratoya/pull/3">búsqueda cerrada</a>.</li>
+<li><strong>Dropi:</strong> <a href="https://dropi.co/ar/dropshippers/nueva-integracion-con-tienda-nube">cómo se genera el token</a> (oficial), <a href="https://www.lumy.casa/blog/api-de-dropi">guía de la API</a>, <a href="https://github.com/cristianjairjob/V1-TecnoTop">integración publicada</a>, <a href="https://4dimntion.com/notas/por-que-dropi-te-bloquea-por-ip">nota sobre bloqueo por IP</a>. Las tres últimas son de terceros.</li>
+<li><strong>Google:</strong> <a href="https://developers.google.com/search/apis/trends">API alfa de Trends</a>, <a href="https://developers.google.com/youtube/v3/determine_quota_cost">cuotas de YouTube Data API</a>.</li>
+<li><strong>Meta:</strong> <a href="https://transparency.meta.com/en-us/researchtools/ad-library-tools">herramientas de Ad Library</a>, <a href="https://developers.facebook.com/docs/graph-api/reference/ads_archive/">referencia de <code>ads_archive</code></a>.</li>
+<li><strong>TikTok:</strong> <a href="https://hookradar.net/blog/tiktok-creative-center">qué cambió en Creative Center</a> (terceros).</li>
+<li><strong>Amazon:</strong> <a href="https://affiliate-program.amazon.com/creatorsapi/docs/en-us/introduction">Creators API</a>, <a href="https://affiliate-program.amazon.com/creatorsapi/docs/en-us/paapiv5-deprecation">retiro de PA-API 5</a>, <a href="https://developer.amazonservices.com/excluded-api">cancelación de tarifas de SP-API</a>.</li>
+<li><strong>Reddit y eBay:</strong> <a href="https://octolens.com/blog/reddit-api-pricing">acceso a la API de Reddit</a> (terceros), <a href="https://developer.ebay.com/develop/get-started/api-call-limits">límites de eBay</a>.</li>
+<li><strong>Cloudflare:</strong> <a href="https://developers.cloudflare.com/d1/platform/pricing/">precios de D1</a>, <a href="https://developers.cloudflare.com/d1/platform/limits/">límites de D1</a>, <a href="https://developers.cloudflare.com/workers/platform/limits/">límites de Workers</a>, <a href="https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/">migrar de Pages a Workers</a>, <a href="https://developers.cloudflare.com/r2/pricing/">precios de R2</a>, <a href="https://developers.cloudflare.com/changelog/post/2026-11-25-activate-pay-as-you-go-cli-mcp/">activación de R2 y Zero Trust</a>, <a href="https://www.cloudflare.com/plans/sase-zero-trust.md">planes de Zero Trust</a>, <a href="https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/one-time-pin/">código de un solo uso</a>.</li>
+<li><strong>GitHub y Hugging Face:</strong> <a href="https://docs.github.com/en/billing/concepts/product-billing/github-actions">facturación de Actions</a>, <a href="https://huggingface.co/docs/hub/en/storage-limits">límites de almacenamiento</a>.</li>
+<li><strong>Herramientas de pago:</strong> <a href="https://app.dropkiller.com/pricing">planes de Dropkiller</a>, <a href="https://www.dropkiller.com/blog/como-encontrar-productos-ganadores-gratis">método gratuito de Dropkiller</a>, <a href="https://www.dropkiller.com/blog/estudio-dropshipping-cod-latam-2026">estudio de contraentrega de Dropkiller</a>, <a href="https://affmaven.com/minea-pricing/">precios de Minea</a> (terceros), <a href="https://revenuegeeks.com/software/keepa/api">precios de Keepa API</a> (terceros).</li>
+<li><strong>Contraentrega en Colombia:</strong> <a href="https://fluxi.co/blog/pago-contra-entrega/">tasas de entrega con y sin confirmación</a>, <a href="https://akienvio.co/blog/pago-contra-entrega-colombia-guia">costos de la contraentrega</a>. Son blogs de proveedores del sector; por eso figuran solo como supuestos de arranque.</li>
+<li><strong>Metodología:</strong> <a href="https://www.oecd.org/en/publications/handbook-on-constructing-composite-indicators-methodology-and-user-guide_9789264043466-en.html">guía de indicadores compuestos de la OCDE y el JRC</a>, <a href="https://support.junglescout.com/hc/en-us/articles/360015964774-Extension-Understanding-the-Opportunity-Score">Opportunity Score de Jungle Scout</a>.</li>
+</ul>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,56 @@
+# Parámetros globales de la metodología. Todo lo que aquí aparece se puede cambiar desde
+# Settings; estos son los valores por defecto y quedan en el historial del repositorio.
+version_metodologia: "0.2"
+
+pos:
+  # Cuatro bloques de 25. Pesos iguales por bloque mientras no haya resultados propios.
+  pesos:
+    traccion: 15              # A. Demanda en Colombia
+    impulso_y_temporada: 10
+    saturacion: 15            # B. Validación y ventana (inverso: menos saturación, más puntaje)
+    persistencia_publicitaria: 10
+    problema_y_recompra: 13   # C. Producto y radar
+    radar_internacional: 12
+    rentabilidad: 17          # D. Viabilidad
+    oferta_y_logistica: 8
+  penalizaciones:
+    registro_sanitario_sin_verificar: 0.15
+    politica_publicitaria: 0.10
+    fragil_liquido_o_bateria: 0.10
+  tope_penalizacion: 0.30
+  grupo_minimo: 30            # con menos productos en la categoría se compara contra todo el catálogo
+
+dcs:
+  pesos: {cobertura: 30, historia: 20, frescura: 15, corroboracion: 20, calidad: 15}
+  solida: 70                  # puede entrar al Top por puntaje
+  minima: 40                  # por debajo no se recomienda (compuerta G6)
+  plazos_dias: {dropi: 2, captura_manual: 7, google_trends: 14}
+
+seleccion:
+  tamano_top: 4               # tres por puntaje y uno de exploración
+  cupos_exploracion: 1
+  max_por_categoria: 2
+  max_con_marca_regulatoria: 1
+  min_estrategias_distintas: 2
+  simulaciones_robustez: 1000
+  permanencia_robusta: 0.70
+
+calculadora:                  # supuestos de arranque; se reemplazan con datos propios
+  k: 0.85
+  d: 0.75
+  flete_ida: 15000
+  flete_retorno: 15000
+  comision: 0.02
+  merma: 0
+  impuestos: 0                # pendiente de la figura legal
+  holgura_objetivo: 1.5
+  cpa_esperado_por_defecto: 20000   # supuesto; Andrés lo fija por categoría (tarea F0-6)
+
+prueba:
+  umbral_matar: 0.10
+  umbral_escalar: 0.80
+  previa_gamma: [1, 1]
+
+ventas_estimadas:
+  factor_iqr: 3.0
+  min_bajas_para_filtrar: 8

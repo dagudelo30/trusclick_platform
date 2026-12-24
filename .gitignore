@@ -1,0 +1,27 @@
+# Secretos y variables locales: nunca entran al repositorio
+.env
+.env.*
+.dev.vars
+*.pem
+*.key
+
+# Datos: viven en el lago y en D1, no aquí
+data/
+*.parquet
+*.duckdb
+*.db
+*.sqlite
+
+# Python
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# Node y Cloudflare
+node_modules/
+dist/
+.wrangler/
+
+.DS_Store

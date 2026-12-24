@@ -1,0 +1,167 @@
+# Arquitectura, modelo de datos y seguridad
+
+> Parte del plan maestro de Trusclick, versión 0.2 (24 de diciembre de 2026). Las secciones conservan la numeración del plan completo, así que «sección 3.10» siempre es la misma. Estado actual y decisiones: [00-estado-y-decisiones.md](00-estado-y-decisiones.md). Diagramas y wireframes: [plan-maestro/index.html](plan-maestro/index.html).
+
+## 4. Arquitectura tecnológica y modelo de datos
+
+### 4.1 Evaluación del stack propuesto
+
+| Tecnología | Veredicto | Ajuste y razón |
+|---|---|---|
+| GitHub | Se mantiene | Repositorio público, por decisión de los socios. El backlog vive en Issues y un tablero de Projects. |
+| GitHub Actions | Se mantiene | Orquesta la captura diaria y el despliegue. En un repositorio público los ejecutores estándar no tienen costo ni tope de minutos, lo que ayuda a barrer todas las categorías. Si Dropi bloquea las IP de GitHub, el conector corre en un ejecutor propio en un computador de ustedes, que es gratuito. |
+| Cloudflare Pages + Workers | **Se ajusta** | Un solo Worker que sirve la aplicación como archivos estáticos y expone la API. Cloudflare orienta los proyectos nuevos hacia ahí y concentra las funciones nuevas en Workers; Pages sigue funcionando. |
+| Cloudflare D1 | Se mantiene, **con alcance acotado** | Solo capa Gold y datos de operación. El plan gratuito permite 100.000 filas escritas al día, así que el crudo diario no cabe ahí. |
+| R2 o Hugging Face | **Hugging Face primero** | 100 GB privados sin tarjeta. El almacenamiento va detrás de un adaptador, de modo que pasar a R2 sea un cambio de configuración. |
+| Python | Se mantiene | Conectores, limpieza, indicadores y puntajes. Corre en GitHub Actions, no en Cloudflare. |
+| DuckDB + Parquet | Se mantiene | DuckDB transforma Bronze en Silver y Gold dentro de la corrida. El lago son archivos Parquet particionados por fuente y fecha. |
+| React + TypeScript | Se mantiene | Con Vite, React Router, TanStack Query y Table, y Recharts para las series. |
+| Tailwind CSS | Se mantiene | Con los tokens de marca de la sección 6. |
+| Se agrega | — | Hono y Zod para la API, Wrangler para desplegar, pytest y Vitest para pruebas, gitleaks contra secretos en el código. |
+
+### 4.2 Cómo fluye un dato
+
+*Diagrama: las fuentes con API son leídas por GitHub Actions (Python, cron diario), que escribe Bronze y Silver en el lago Parquet; DuckDB calcula Gold y lo carga en D1. Los socios entran por Cloudflare Access a un Worker que sirve la aplicación React y la API, y la API lee y escribe en D1.*
+
+**Bronze.** La respuesta de cada fuente tal como llegó, comprimida, con fecha UTC y hash. No se edita nunca; permite recalcular todo si cambia una regla.
+
+**Silver.** Tablas limpias por variante y por día: tipos corregidos, moneda en pesos y dólares, duplicados resueltos, concepto asignado.
+
+**Gold.** Una fila por concepto, país y semana con los indicadores, el POS, el DCS y las estrategias en que califica. Es lo único que viaja a D1 y lo único que lee la aplicación, de modo que el Worker no hace cálculos pesados.
+
+### 4.3 Límites gratuitos y uso previsto
+
+| Servicio | Límite gratuito verificado | Uso previsto |
+|---|---|---|
+| Cloudflare Workers | 100.000 solicitudes al día y 10 ms de CPU por solicitud; los archivos estáticos no cuentan | Menos de 2.000 solicitudes de API al día con tres cuentas |
+| Cloudflare D1 | 5 millones de filas leídas y 100.000 escritas al día; 500 MB por base, 5 GB por cuenta, 10 bases; recuperación a 7 días | Hasta 30.000 filas escritas al día; dos bases (desarrollo y producción) |
+| Cloudflare Access | Hasta 50 usuarios | 3 cuentas y una credencial de servicio |
+| GitHub, repositorio público | Ejecutores estándar gratuitos y sin tope de minutos. En privado serían USD 12 de cómputo al mes, unos 2.000 minutos de Linux | Barrido diario del catálogo y pruebas |
+| Hugging Face | 100 GB de almacenamiento privado | Menos de 5 GB el primer año (estimación mía; se mide tras la primera semana de captura) |
+| Cloudflare R2, alternativa | 10 GB al mes, 1 millón de operaciones de escritura y 10 millones de lectura; exige medio de pago registrado | No se activa sin autorización |
+
+Los dos límites que condicionan el diseño son las 100.000 escrituras diarias de D1, que obligan a cargar solo Gold, y los 10 ms de CPU del Worker, que obligan a precalcular.
+
+### 4.4 Modelo de datos
+
+Esquema unificado para D1. Conserva los nombres del plan v4 y agrega las tablas que pedía la metodología y las que necesita la plataforma.
+
+| Tabla | Contenido | Fase |
+|---|---|---|
+| `conceptos` | Identificador maestro que une el mismo producto entre fuentes; nombre, categoría, problema principal | 2 |
+| `productos_catalogo` | Una fila por fuente, producto y variante; atributos físicos y marcas de riesgo (esquema del plan v4) | 1 |
+| `metricas_diarias` | Precio, stock y ventas estimadas por variante y día, para el universo en seguimiento | 2 |
+| `anuncios_competencia`, `anunciantes` | Anuncios capturados por API o a mano, con fecha de inicio, copias y destino | 2 |
+| `tendencias` | Término por semana, país y fuente | 2 |
+| `radar_listas` | Apariciones en listas de Amazon con posición y fechas de primera y última captura | 2 |
+| `indicadores_semanales` | Valor, fuente, fecha y tipo de evidencia de cada indicador por concepto y semana | 2 |
+| `puntajes_semanales` | POS, banda, DCS, puntaje por dimensión, estrategias y versión de la metodología | 2 |
+| `estrategias`, `parametros` | Las diez reglas y los parámetros globales, versionados | 2 |
+| `selecciones_semanales` | El Top publicado, el cupo de exploración, la semilla y la decisión de cada socio | 3 |
+| `pruebas`, `pruebas_diario` | Puntaje previo, CPA máximo, gasto, pedidos, entregas y utilidad de cada prueba | 3 |
+| `problemas`, `problema_evidencias` | Jerarquía problema → necesidad → producto, con las citas que la sostienen | 3 |
+| `angulos`, `creativos` | Ángulos de venta, ganchos y guiones por concepto | 3 |
+| `pedidos_logistica` | Pedidos propios con geocodificación, transportadora y desenlace (esquema del plan v4) | 4 |
+| `clientes_pii` | Nombre, teléfono y dirección, separados del resto y fuera del lago | 4 |
+| `usuarios`, `roles`, `auditoria` | Quién puede hacer qué y quién cambió qué | 1 |
+| `fuentes`, `ejecuciones`, `calidad_datos` | Estado, frescura y resultado de cada conector y de cada control de calidad | 1 |
+
+### 4.5 API interna
+
+Todas las rutas viven bajo `/api`, exigen la sesión de Access y devuelven JSON validado.
+
+| Grupo | Rutas principales |
+|---|---|
+| Sesión | `GET /api/me` |
+| Tablero | `GET /api/dashboard/summary` |
+| Productos | `GET /api/products` con filtros de país, categoría, proveedor, estrategia y período; `GET /api/products/:id` |
+| Ranking | `GET /api/rankings/:semana`; `POST /api/rankings/:semana/decisions` |
+| Calculadora | `POST /api/calculator/evaluate` |
+| Tendencias y competencia | `GET /api/trends`; `GET /api/competitors`; `POST /api/captures/:tipo` |
+| Pruebas | `GET` y `POST /api/tests`; `POST /api/tests/:id/daily` |
+| Datos | `GET /api/sources/status`; `GET /api/pipeline/runs` |
+| Configuración | `GET` y `PUT /api/settings/parameters`; `GET` y `PUT /api/settings/strategies` |
+
+### 4.6 Ambientes, despliegue y pruebas
+
+- **Tres ambientes.** Local, con Wrangler y una base SQLite sembrada con datos sintéticos. Vista previa, una URL por cada cambio propuesto. Producción, que se actualiza sola al fusionar en la rama principal.
+- **Migraciones.** Archivos SQL numerados, aplicados por el flujo de despliegue antes de publicar. Nunca se edita una migración ya aplicada.
+- **Pruebas automáticas.** Casos dorados para las fórmulas: la calculadora debe devolver 25.500 y 15.938 con el ejemplo de la metodología, y la regla de matar o escalar debe reproducir su tabla. Pruebas de contrato por conector, pruebas de componentes y una prueba de humo que recorre los doce módulos.
+- **Conexión con Cloudflare.** Hay dos caminos gratuitos: GitHub Actions despliega con Wrangler y un token guardado en los secretos, o Cloudflare se conecta al repositorio y construye en cada cambio. Uso el primero, porque deja pruebas y despliegue en un mismo flujo.
+- **Secretos.** Tokens de Dropi, Mercado Libre, Meta, Hugging Face y Cloudflare en GitHub Secrets y en los secretos del Worker. El archivo local de variables está excluido del repositorio y gitleaks revisa cada cambio.
+- **Documentación.** README con puesta en marcha, un manual de operación para cuando falle una corrida y un registro corto de decisiones de arquitectura.
+
+## 5. Autenticación y seguridad
+
+**Recomendación: Cloudflare Access.** Se pone delante de todo el dominio de la plataforma con una política que admite exactamente tres cuentas: la de cada socio y la de la empresa. Cada una entra con un código de un solo uso que le llega a su correo, o con su cuenta de Google o Microsoft si prefieren. Los correos autorizados se configuran en Cloudflare y no se escriben en el repositorio. Access cubre lo que pidieron:
+
+| Requisito | Cómo se cumple |
+|---|---|
+| Cuentas independientes | Una identidad por correo para cada socio y otra para la empresa; cada acción queda registrada con su autor. |
+| Credenciales individuales y seguras | No hay contraseñas de la plataforma. El factor es el acceso al correo, idealmente con verificación en dos pasos. |
+| Inicio y cierre de sesión | Pantalla de Access y ruta de cierre estándar; la sesión dura lo que definan, por ejemplo 7 días. |
+| Recuperación de credenciales | No aplica: no hay nada que recordar. Si alguien pierde su correo, el otro socio cambia la política. |
+| Control de acceso a todos los módulos | Access se configura delante de producción y de las vistas previas, y bloquea antes de llegar a la aplicación. |
+| Roles y permisos | Tabla `usuarios` con rol por correo: propietario, analista y lector. Hoy las tres cuentas son propietarias. |
+| Protección de API y base | El Worker valida la firma de la sesión en cada solicitud. D1 no es accesible desde internet; solo desde el Worker y desde el despliegue. |
+
+Dos advertencias. Las organizaciones nuevas de Zero Trust ya no traen activado el código por correo; hay que agregarlo al configurar. Y Cloudflare puede pedir un medio de pago al activar Zero Trust aunque el plan cueste cero; no pude confirmarlo, y si lo pide la decisión es de ustedes.
+
+**Plan B, sin tarjeta.** Inicio de sesión con GitHub validado en el Worker contra una lista de usuarios autorizados. Tampoco guarda contraseñas y reutiliza la verificación en dos pasos de GitHub.
+
+**Lo que no se hace.** No se construye un sistema propio de usuario y contraseña. No se guardan tokens en el código, en el chat ni en la base sin cifrar. No entran datos personales de compradores a las tablas analíticas ni al lago; cuando lleguen pedidos propios se tratan conforme a la Ley 1581 de 2012, con los datos de contacto en una tabla separada.
+
+## 9. Estructura del repositorio
+
+Un solo repositorio público con todo: aplicación, API, base de datos, procesos de datos, configuración y documentación. Este documento vive dividido en los archivos de `docs/`.
+
+**Lo que nunca entra al repositorio:** secretos, correos de acceso, datos capturados, selecciones semanales y resultados de pruebas. Viven en los secretos de GitHub, en Cloudflare, en el lago y en D1.
+
+```text
+trusclick-platform/
+├─ apps/
+│  ├─ web/                  React + TypeScript + Tailwind (Vite)
+│  │  ├─ public/            logo y favicons del kit, sin modificar
+│  │  └─ src/
+│  │     ├─ app/            rutas, barra lateral, filtros globales
+│  │     ├─ modules/        una carpeta por módulo (12)
+│  │     ├─ components/     tarjetas, tablas, puntajes, etiquetas de evidencia
+│  │     ├─ lib/            cliente de la API, formato de moneda y fechas
+│  │     └─ mocks/          datos sintéticos rotulados
+│  └─ api/                  Worker (Hono)
+│     ├─ src/routes/        una ruta por grupo de la sección 4.5
+│     ├─ src/middleware/    sesión de Access y roles
+│     └─ wrangler.jsonc
+├─ db/
+│  ├─ migrations/           SQL numerado para D1
+│  └─ seeds/                datos sintéticos de desarrollo
+├─ pipelines/               Python
+│  ├─ connectors/           dropi/  mercadolibre/  meta_ad_library/  youtube/
+│  ├─ transforms/           bronze → silver → gold con DuckDB
+│  ├─ scoring/              compuertas, estrategias, POS, DCS, calculadora
+│  ├─ quality/              contratos de esquema y controles
+│  ├─ storage/              adaptador del lago: Hugging Face o R2
+│  └─ tests/                casos dorados y pruebas de contrato
+├─ packages/shared/         tipos y casos de prueba comunes a web, API y Python
+├─ config/
+│  ├─ strategies.yaml       las diez estrategias con sus umbrales
+│  ├─ parameters.yaml       pesos, penalizaciones y supuestos de la calculadora
+│  └─ categories.yaml       categorías, exclusiones y reglas regulatorias
+├─ docs/
+│  ├─ 00-estado-y-decisiones.md   lo primero que se lee y lo último que se actualiza
+│  ├─ 01-plan-maestro.md
+│  ├─ 02-metodologia-de-seleccion.md
+│  ├─ 03-fuentes-variables-e-indicadores.md
+│  ├─ 04-arquitectura-y-modelo-de-datos.md
+│  ├─ 05-diseno-visual-y-wireframes.md
+│  ├─ 06-roadmap-y-backlog.md
+│  ├─ 07-presupuesto-y-escalamiento.md
+│  ├─ 08-referencias.md
+│  └─ plan-maestro/         la versión en página, con diagramas y wireframes
+├─ .github/workflows/       ci.yml  deploy.yml  capture-daily.yml  score-weekly.yml
+├─ .gitleaks.toml
+├─ CLAUDE.md                contexto para continuar con cualquier sesión de Claude
+└─ README.md                puesta en marcha y estructura del repositorio
+```
+
+Los valores por defecto de estrategias y parámetros viven en `config/` y quedan en el historial del repositorio. Los cambios hechos desde Settings se guardan en D1 con su versión, su autor y su fecha.

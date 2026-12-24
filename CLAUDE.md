@@ -1,0 +1,49 @@
+# Contexto para sesiones de Claude
+
+Este repositorio es **Trusclick Master Control Platform**: una plataforma privada de inteligencia comercial para dos socios que hacen dropshipping contraentrega en Colombia. El repositorio es público; la plataforma desplegada no.
+
+## Antes de tocar nada
+
+1. Lee `docs/00-estado-y-decisiones.md`. Dice qué está hecho, qué está bloqueado y qué sigue. Si contradice a otro documento, prevalece.
+2. Para lo que vayas a cambiar, lee el documento que lo define:
+   - Metodología, fórmulas y umbrales: `docs/02-metodologia-de-seleccion.md`
+   - Fuentes y lo que cada una permite: `docs/03-fuentes-variables-e-indicadores.md`
+   - Arquitectura, tablas, API y seguridad: `docs/04-arquitectura-y-modelo-de-datos.md`
+   - Diseño visual: `docs/05-diseno-visual-y-wireframes.md`
+   - Tareas y criterios de aceptación: `docs/06-roadmap-y-backlog.md`
+
+## Al terminar una sesión
+
+Actualiza `docs/00-estado-y-decisiones.md`: estado, bloqueos, próximos pasos y una línea en la bitácora. Si tomaste o recibiste una decisión, agrégala a la tabla con su fecha.
+
+## Comandos
+
+```bash
+pip install -e "pipelines[dev]"     # una vez
+pytest pipelines                    # casos dorados de la metodología
+ruff check pipelines                # estilo
+python db/check_migrations.py       # aplica todas las migraciones en una base vacía
+```
+
+## Reglas
+
+- **Nunca** escribas en el repositorio secretos, tokens, correos de acceso, datos capturados, selecciones semanales ni resultados de pruebas. Los secretos van en GitHub Secrets y en los secretos del Worker; los datos, en el lago y en D1.
+- **No contrates ni actives servicios de pago** sin autorización explícita de los socios. Eso incluye registrar un medio de pago en Cloudflare.
+- **Sin scraping autenticado.** Solo API con token propio, descargas oficiales, captura manual dentro de la plataforma o proveedores de pago autorizados.
+- **El logo no se modifica.** Está en `apps/web/public/brand/` con su fondo oscuro. No se recorta, no se le quita el fondo, no se le aplican filtros. La marca es «Trusclick», no «TrustClick».
+- **Ventas reales y estimadas no se mezclan.** Lo que sale de la caída de stock se llama «ventas estimadas» en código, base y pantalla. Toda cifra lleva su tipo de evidencia: medido, estimado, manual, inferido o sintético.
+- **Un dato faltante no es un cero.** Si falta, se propaga como faltante y baja el Data Confidence Score.
+- **Los números de negocio viven en `config/`**, no en el código. Cambiar un umbral o un peso es cambiar un YAML, con el motivo en el mensaje del cambio.
+- **Si cambias una fórmula, cambia su caso dorado y su documento en el mismo cambio.** `pipelines/tests/test_metodologia.py` y `docs/02` deben decir lo mismo que el código.
+- Las migraciones aplicadas no se editan. Cada cambio de esquema es un archivo nuevo en `db/migrations/`.
+
+## Convenciones
+
+- Idioma: español en documentos, interfaz, nombres de dominio (`cpa_maximo`, `ventas_estimadas`) y mensajes de cambio. Los nombres de los módulos de la plataforma van en inglés, como los definieron los socios (Product Intelligence, Trend Radar…).
+- Moneda: pesos colombianos sin decimales, con punto de miles en pantalla.
+- Semanas: se identifican por la fecha de su lunes.
+- Python 3.11 o superior en `pipelines/`. La aplicación web irá en `apps/web` (React, TypeScript, Tailwind, Vite) y la API en `apps/api` (Worker de Cloudflare con Hono).
+
+## Con quién se trabaja
+
+Diego lleva datos y tecnología; Andrés, lo comercial. Las reglas de selección de Andrés son empíricas: trátalas como hipótesis que se calibran, no como verdades. Los socios quieren avanzar por pasos verificables y que cada fase deje algo que sirva para decidir, no una plataforma perfecta antes de vender.

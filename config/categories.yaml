@@ -1,0 +1,23 @@
+# Grupos de categoría que usan las estrategias y las compuertas.
+#
+# La plataforma cubre TODAS las categorías de Dropi. Este archivo no limita el catálogo:
+# solo agrupa las categorías que alguna regla menciona. El mapeo exacto contra los
+# nombres de Dropi se completa con la primera captura real (tarea F2-1).
+
+grupos:
+  moda: [ropa, calzado, accesorios de moda]
+  belleza: [belleza, maquillaje, cuidado de la piel, cuidado del cabello]
+  bienestar: [bienestar, masaje y relajación, fitness]
+  cuidado_personal: [cuidado personal, higiene]
+  salud: [salud, ortopedia, suplementos]
+
+# Exclusiones que aplican antes de la compuerta G1, por estrategia.
+exclusiones:
+  estrategia_1: [moda]
+  estrategia_2: [moda]
+
+# Compuerta G3: estos grupos exigen verificar el registro en INVIMA antes de escalar.
+verificacion_sanitaria: [salud, belleza, bienestar, cuidado_personal, alimentos]
+
+# Compuerta G2: no entran en la primera etapa.
+riesgo_fisico: [vidrio, líquidos, baterías de litio]
