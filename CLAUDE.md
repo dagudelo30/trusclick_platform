@@ -51,7 +51,7 @@ npm run dev                         # http://localhost:8787, con .dev.vars (ver 
 ## Reglas
 
 - **Nunca** escribas en el repositorio secretos, tokens, correos de acceso, datos capturados, selecciones semanales ni resultados de pruebas. Los secretos van en GitHub Secrets y en los secretos del Worker; los datos, en el lago y en D1.
-- **No contrates ni actives servicios de pago** sin autorización explícita de los socios. Eso incluye registrar un medio de pago en Cloudflare.
+- **Todo gratis y sin tarjeta.** No contrates ni actives servicios de pago, y no propongas registrar un medio de pago en ningún servicio, aunque el plan cueste cero: los socios ya dijeron que no (Cloudflare Zero Trust y R2 quedaron descartados por eso). La única fuente de pago es DropKiller, que contrató Diego.
 - **Sin scraping autenticado.** Solo API con token propio, descargas oficiales, captura manual dentro de la plataforma o proveedores de pago autorizados.
 - **El logo no se modifica.** Está en `apps/web/public/brand/` con su fondo oscuro. No se recorta, no se le quita el fondo, no se le aplican filtros. La marca es «Trusclick», no «TrustClick».
 - **Ventas reales y estimadas no se mezclan.** Lo que sale de la caída de stock se llama «ventas estimadas» en código, base y pantalla. Toda cifra lleva su tipo de evidencia: medido, estimado, manual, inferido o sintético.
@@ -60,7 +60,7 @@ npm run dev                         # http://localhost:8787, con .dev.vars (ver 
 - **Si cambias una fórmula, cambia su caso dorado y su documento en el mismo cambio.** `pipelines/tests/test_metodologia.py` y `docs/02` deben decir lo mismo que el código.
 - **La metodología existe dos veces y deben dar lo mismo:** `pipelines/trusclick/` para los procesos y `apps/web/src/lib/metodologia.ts` para la pantalla. Una fórmula se cambia en las dos, con los mismos valores esperados en `test_metodologia.py` y en `metodologia.test.ts`. El redondeo es el convencional: el medio peso sube.
 - **`apps/web/src/data/config.generated.json` no se edita.** Sale de `config/*.yaml` con `python -m trusclick.exportar_config`; la integración continua falla si está desactualizado.
-- **La plataforma publicada está cerrada por defecto y así se queda.** `apps/api/src/acceso.ts` exige acceso configurado, sesión de Access válida y correo en `ALLOWED_EMAILS`. No agregues rutas que se salten esa comprobación, ni atajos que funcionen fuera de `localhost`. Todo cambio ahí lleva su prueba.
+- **La plataforma publicada está cerrada por defecto y así se queda.** `apps/api/src/acceso.ts` exige acceso configurado, sesión firmada vigente y correo en `ALLOWED_EMAILS`; la sesión se obtiene con GitHub (`github.ts`). No agregues rutas que se salten esa comprobación, ni atajos que funcionen fuera de `localhost`, ni un sistema propio de contraseñas. Todo cambio ahí lleva su prueba.
 - **El registro de GitHub Actions es público.** Ningún paso ni script imprime valores de secretos, correos ni datos; solo nombres.
 - **Ni correos ni identificadores de cuenta en `wrangler.json`.** El despliegue arma una configuración temporal con lo que haga falta.
 - **No puedes probar contra la cuenta real de Cloudflare.** Lo que sí: pruebas en Node, `npm run empaquetar`, y `wrangler dev` con la base local. Dilo así al entregar; el primer despliegue real lo confirma Diego en la pestaña Actions.

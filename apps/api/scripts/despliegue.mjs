@@ -1,7 +1,11 @@
 // Piezas del despliegue que no tocan la red: se prueban solas en scripts/despliegue.test.mjs.
+import { randomBytes } from "node:crypto";
 
 export const BASE = "trusclick";
-export const SECRETOS_DE_ACCESO = ["TEAM_DOMAIN", "POLICY_AUD", "ALLOWED_EMAILS"];
+/** Los que guarda Diego en GitHub. */
+export const SECRETOS_DE_ACCESO = ["OAUTH_CLIENT_ID", "OAUTH_CLIENT_SECRET", "ALLOWED_EMAILS"];
+/** La llave con que el Worker firma las sesiones. La genera el despliegue y nunca sale de Cloudflare. */
+export const LLAVE_DE_SESIONES = "SESSION_SECRET";
 
 /** Wrangler puede escribir avisos (con corchetes propios) antes o después del JSON; nos quedamos con la lista. */
 export function extraerLista(salida) {
@@ -45,4 +49,14 @@ export function secretosDeAcceso(entorno) {
     else faltan.push(nombre);
   }
   return { presentes, faltan };
+}
+
+/** ¿El Worker ya tiene guardada la llave de sesiones? Recibe la lista que devuelve «wrangler secret list». */
+export function tieneLlaveDeSesiones(lista) {
+  return lista.some((s) => s && s.name === LLAVE_DE_SESIONES);
+}
+
+/** Llave nueva: 48 bytes al azar, 64 caracteres. */
+export function nuevaLlave() {
+  return randomBytes(48).toString("base64url");
 }

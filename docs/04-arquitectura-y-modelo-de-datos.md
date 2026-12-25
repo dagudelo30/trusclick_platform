@@ -95,15 +95,18 @@ Todas las rutas viven bajo `/api`, exigen la sesión de Access y devuelven JSON 
 
 Lo que existe hoy en `apps/api`. Donde difiera de las secciones anteriores, vale esta.
 
-- **Un Worker, `control`.** Recibe todas las solicitudes, también las de archivos estáticos (`assets.run_worker_first`), y decide primero si quien pide puede entrar. Después entrega la aplicación web o atiende la API. Está escrito con Hono 5 y valida la sesión de Access con `jose`.
-- **Cerrado por defecto.** Tres condiciones a la vez: acceso configurado, sesión de Access válida para esta aplicación y correo en la lista `ALLOWED_EMAILS`. El detalle y las pantallas de cierre están en `docs/10-despliegue-y-acceso.md`.
+- **Un Worker, `control`.** Recibe todas las solicitudes, también las de archivos estáticos (`assets.run_worker_first`), y decide primero si quien pide puede entrar. Después entrega la aplicación web o atiende la API. Está escrito con Hono 5.
+- **Inicio de sesión con GitHub, dentro del Worker.** Sin Cloudflare Access, que exige tarjeta. GitHub comprueba la identidad; el Worker lee los correos verificados, los compara con `ALLOWED_EMAILS` y emite una sesión de siete días en una cookie firmada (`jose`, HS256). No hay contraseñas propias.
+- **Cerrado por defecto.** Tres condiciones a la vez: acceso configurado, sesión válida y correo en la lista. El detalle y las pantallas están en `docs/10-despliegue-y-acceso.md`.
 - **API.** Dos rutas: `GET /api/me`, con el correo de la sesión, y `GET /api/estado`, que comprueba que la base responde y tiene el esquema. Las demás rutas de 4.5 se agregan cuando haya datos que servir.
 - **Base.** D1 `trusclick`, con el esquema de `db/migrations`. El despliegue la crea si no existe y aplica las migraciones antes de publicar.
 - **Despliegue.** `.github/workflows/deploy.yml` llama a `apps/api/scripts/desplegar.mjs` en cada cambio de la rama principal.
-- **Ambientes.** Dos por ahora: el computador, con Wrangler y una base local, y producción. Las vistas previas por cambio están desactivadas porque no pasarían por Access.
-- **Pruebas.** 33 casos en `apps/api`: cada forma de quedarse fuera, cada ruta y las piezas del despliegue. Corren en Node, con sesiones firmadas por llaves locales con la misma forma que las de Access.
+- **Ambientes.** Dos por ahora: el computador, con Wrangler y una base local, y producción. Las vistas previas por cambio están desactivadas.
+- **Pruebas.** 52 casos en `apps/api`: cada forma de quedarse fuera, el intercambio con un GitHub simulado, cada ruta y las piezas del despliegue. Corren en Node.
 
 ## 5. Autenticación y seguridad
+
+> **Decisión del 25 de diciembre de 2026: sin tarjeta.** Cloudflare Access, que era la recomendación de esta sección, no se usa porque su activación exige registrar un medio de pago. Se construyó el plan B: inicio de sesión con GitHub validado en el Worker. Lo que sigue se conserva como registro del análisis; lo vigente está en la sección 4.7 y en `docs/10`.
 
 **Recomendación: Cloudflare Access.** Se pone delante de todo el dominio de la plataforma con una política que admite exactamente tres cuentas: la de cada socio y la de la empresa. Cada una entra con un código de un solo uso que le llega a su correo, o con su cuenta de Google o Microsoft si prefieren. Los correos autorizados se configuran en Cloudflare y no se escriben en el repositorio. Access cubre lo que pidieron:
 

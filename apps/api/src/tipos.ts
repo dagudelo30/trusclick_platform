@@ -2,10 +2,12 @@
 export interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
-  /** Dirección del equipo de Zero Trust: https://<equipo>.cloudflareaccess.com */
-  TEAM_DOMAIN?: string;
-  /** Etiqueta AUD de la aplicación de Access que protege este Worker. */
-  POLICY_AUD?: string;
+  /** Identificador de la aplicación OAuth creada en GitHub. */
+  OAUTH_CLIENT_ID?: string;
+  /** Secreto de esa aplicación OAuth. */
+  OAUTH_CLIENT_SECRET?: string;
+  /** Llave con que se firman las sesiones. La genera el despliegue y vive solo en el Worker. */
+  SESSION_SECRET?: string;
   /** Correos con permiso de entrar, separados por coma. Nunca se escriben en el repositorio. */
   ALLOWED_EMAILS?: string;
   /** Sesión simulada. Solo se atiende en localhost. */

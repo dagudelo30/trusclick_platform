@@ -1,13 +1,12 @@
 // Quién puede entrar.
 //
 // La plataforma está cerrada por defecto. Solo deja pasar una solicitud cuando se cumplen las tres cosas:
-//   1. El acceso está configurado: TEAM_DOMAIN, POLICY_AUD y ALLOWED_EMAILS existen y tienen forma válida.
-//   2. La solicitud trae una sesión de Cloudflare Access firmada para esta aplicación y vigente.
-//   3. El correo de esa sesión está en ALLOWED_EMAILS.
-//
-// El tercer punto repite a propósito lo que ya decide la política de Access: si alguien configura esa
-// política demasiado amplia (por ejemplo, «cualquier correo de gmail.com»), la plataforma sigue cerrada.
-import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
+//   1. El acceso está configurado: existen OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET, SESSION_SECRET y ALLOWED_EMAILS.
+//   2. La solicitud trae una sesión firmada por esta plataforma y vigente. La sesión se obtiene iniciando
+//      sesión con GitHub (github.ts); aquí no hay contraseñas.
+//   3. El correo de esa sesión sigue en ALLOWED_EMAILS. Sacar un correo de la lista le cierra la puerta
+//      en el siguiente despliegue, aunque su sesión no haya vencido.
+import { jwtVerify, SignJWT } from "jose";
 import type { Env } from "./tipos";
 
 export type Acceso =
@@ -18,27 +17,18 @@ export type Acceso =
   | { estado: "no_autorizado" };
 
 export interface Configuracion {
-  dominio: string;
-  aud: string;
+  clienteId: string;
+  clienteSecreto: string;
+  llave: Uint8Array;
   correos: Set<string>;
 }
 
-const CABECERA = "cf-access-jwt-assertion";
+export const COOKIE_SESION = "__Host-sesion";
+export const DURACION_SESION = 7 * 24 * 60 * 60; // siete días, en segundos
+const EMISOR = "trusclick";
+const AUDIENCIA = "plataforma";
+const LARGO_MINIMO_DE_LLAVE = 32;
 const LOCALES = new Set(["localhost", "127.0.0.1", "[::1]"]);
-
-/** Acepta el dominio con o sin https:// y sin importar la barra final. Rechaza todo lo que no sea de Access. */
-export function normalizarDominio(valor: string | undefined): string | null {
-  const texto = (valor ?? "").trim().replace(/\/+$/, "");
-  if (!texto) return null;
-  let url: URL;
-  try {
-    url = new URL(texto.includes("://") ? texto : `https://${texto}`);
-  } catch {
-    return null;
-  }
-  const valido = url.protocol === "https:" && url.hostname.endsWith(".cloudflareaccess.com") && url.pathname === "/" && !url.port;
-  return valido ? `https://${url.hostname}` : null;
-}
 
 export function leerCorreos(valor: string | undefined): Set<string> {
   const correos = (valor ?? "")
@@ -49,33 +39,43 @@ export function leerCorreos(valor: string | undefined): Set<string> {
 }
 
 export function leerConfiguracion(env: Env): Configuracion | { faltan: string[] } {
-  const dominio = normalizarDominio(env.TEAM_DOMAIN);
-  const aud = (env.POLICY_AUD ?? "").trim();
+  const clienteId = (env.OAUTH_CLIENT_ID ?? "").trim();
+  const clienteSecreto = (env.OAUTH_CLIENT_SECRET ?? "").trim();
+  const secreto = (env.SESSION_SECRET ?? "").trim();
   const correos = leerCorreos(env.ALLOWED_EMAILS);
   const faltan: string[] = [];
-  if (!dominio) faltan.push("TEAM_DOMAIN");
-  if (!aud) faltan.push("POLICY_AUD");
+  if (!clienteId) faltan.push("OAUTH_CLIENT_ID");
+  if (!clienteSecreto) faltan.push("OAUTH_CLIENT_SECRET");
+  if (secreto.length < LARGO_MINIMO_DE_LLAVE) faltan.push("SESSION_SECRET");
   if (correos.size === 0) faltan.push("ALLOWED_EMAILS");
-  return faltan.length > 0 || !dominio ? { faltan } : { dominio, aud, correos };
+  return faltan.length > 0 ? { faltan } : { clienteId, clienteSecreto, llave: new TextEncoder().encode(secreto), correos };
 }
 
-// Las llaves públicas de Access se descargan una vez por instancia y jose las renueva cuando rotan.
-const llavesPorDominio = new Map<string, JWTVerifyGetKey>();
-function llavesDe(dominio: string): JWTVerifyGetKey {
-  let llaves = llavesPorDominio.get(dominio);
-  if (!llaves) {
-    llaves = createRemoteJWKSet(new URL(`${dominio}/cdn-cgi/access/certs`));
-    llavesPorDominio.set(dominio, llaves);
+export function leerCookie(request: Request, nombre: string): string | null {
+  for (const parte of (request.headers.get("cookie") ?? "").split(";")) {
+    const igual = parte.indexOf("=");
+    if (igual !== -1 && parte.slice(0, igual).trim() === nombre) return parte.slice(igual + 1).trim();
   }
-  return llaves;
+  return null;
 }
 
-export interface Opciones {
-  /** Solo para pruebas: llaves locales en lugar de las de Cloudflare. */
-  llaves?: JWTVerifyGetKey;
+/** Cookie que solo viaja por HTTPS, que el código de la página no puede leer y que no acepta otro dominio. */
+export function cookie(nombre: string, valor: string, segundos: number): string {
+  return `${nombre}=${valor}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${segundos}`;
 }
 
-export async function decidirAcceso(request: Request, env: Env, opciones: Opciones = {}): Promise<Acceso> {
+export function crearSesion(correo: string, llave: Uint8Array, segundos = DURACION_SESION): Promise<string> {
+  const ahora = Math.floor(Date.now() / 1000);
+  return new SignJWT({ email: correo.trim().toLowerCase() })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuer(EMISOR)
+    .setAudience(AUDIENCIA)
+    .setIssuedAt(ahora)
+    .setExpirationTime(ahora + segundos)
+    .sign(llave);
+}
+
+export async function decidirAcceso(request: Request, env: Env): Promise<Acceso> {
   const url = new URL(request.url);
 
   // Atajo para trabajar en el computador. Exige las dos cosas: la variable y que la dirección sea local.
@@ -86,17 +86,13 @@ export async function decidirAcceso(request: Request, env: Env, opciones: Opcion
   const configuracion = leerConfiguracion(env);
   if ("faltan" in configuracion) return { estado: "sin_configurar", faltan: configuracion.faltan };
 
-  const token = request.headers.get(CABECERA);
-  if (!token) return { estado: "sin_sesion" };
+  const sesion = leerCookie(request, COOKIE_SESION);
+  if (!sesion) return { estado: "sin_sesion" };
 
   let correo: string;
   try {
-    const { payload } = await jwtVerify(token, opciones.llaves ?? llavesDe(configuracion.dominio), {
-      issuer: configuracion.dominio,
-      audience: configuracion.aud,
-      algorithms: ["RS256"],
-    });
-    correo = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
+    const { payload } = await jwtVerify(sesion, configuracion.llave, { issuer: EMISOR, audience: AUDIENCIA, algorithms: ["HS256"] });
+    correo = typeof payload.email === "string" ? payload.email : "";
   } catch (error) {
     return { estado: "sesion_invalida", motivo: error instanceof Error ? error.name : "desconocido" };
   }
