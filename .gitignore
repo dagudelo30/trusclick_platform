@@ -24,5 +24,9 @@ __pycache__/
 node_modules/
 dist/
 .wrangler/
+# Archivos temporales del despliegue (apps/api/scripts/desplegar.mjs)
+apps/api/wrangler.despliegue.json
+apps/api/.secretos.despliegue.json
+apps/api/.empaquetado/
 
 .DS_Store

@@ -91,6 +91,18 @@ Todas las rutas viven bajo `/api`, exigen la sesión de Access y devuelven JSON 
 - **Secretos.** Tokens de Dropi, Mercado Libre, Meta, Hugging Face y Cloudflare en GitHub Secrets y en los secretos del Worker. El archivo local de variables está excluido del repositorio y gitleaks revisa cada cambio.
 - **Documentación.** README con puesta en marcha, un manual de operación para cuando falle una corrida y un registro corto de decisiones de arquitectura.
 
+### 4.7 Cómo quedó construido
+
+Lo que existe hoy en `apps/api`. Donde difiera de las secciones anteriores, vale esta.
+
+- **Un Worker, `control`.** Recibe todas las solicitudes, también las de archivos estáticos (`assets.run_worker_first`), y decide primero si quien pide puede entrar. Después entrega la aplicación web o atiende la API. Está escrito con Hono 5 y valida la sesión de Access con `jose`.
+- **Cerrado por defecto.** Tres condiciones a la vez: acceso configurado, sesión de Access válida para esta aplicación y correo en la lista `ALLOWED_EMAILS`. El detalle y las pantallas de cierre están en `docs/10-despliegue-y-acceso.md`.
+- **API.** Dos rutas: `GET /api/me`, con el correo de la sesión, y `GET /api/estado`, que comprueba que la base responde y tiene el esquema. Las demás rutas de 4.5 se agregan cuando haya datos que servir.
+- **Base.** D1 `trusclick`, con el esquema de `db/migrations`. El despliegue la crea si no existe y aplica las migraciones antes de publicar.
+- **Despliegue.** `.github/workflows/deploy.yml` llama a `apps/api/scripts/desplegar.mjs` en cada cambio de la rama principal.
+- **Ambientes.** Dos por ahora: el computador, con Wrangler y una base local, y producción. Las vistas previas por cambio están desactivadas porque no pasarían por Access.
+- **Pruebas.** 33 casos en `apps/api`: cada forma de quedarse fuera, cada ruta y las piezas del despliegue. Corren en Node, con sesiones firmadas por llaves locales con la misma forma que las de Access.
+
 ## 5. Autenticación y seguridad
 
 **Recomendación: Cloudflare Access.** Se pone delante de todo el dominio de la plataforma con una política que admite exactamente tres cuentas: la de cada socio y la de la empresa. Cada una entra con un código de un solo uso que le llega a su correo, o con su cuenta de Google o Microsoft si prefieren. Los correos autorizados se configuran en Cloudflare y no se escriben en el repositorio. Access cubre lo que pidieron:
@@ -105,7 +117,7 @@ Todas las rutas viven bajo `/api`, exigen la sesión de Access y devuelven JSON 
 | Roles y permisos | Tabla `usuarios` con rol por correo: propietario, analista y lector. Hoy las tres cuentas son propietarias. |
 | Protección de API y base | El Worker valida la firma de la sesión en cada solicitud. D1 no es accesible desde internet; solo desde el Worker y desde el despliegue. |
 
-Dos advertencias. Las organizaciones nuevas de Zero Trust ya no traen activado el código por correo; hay que agregarlo al configurar. Y Cloudflare puede pedir un medio de pago al activar Zero Trust aunque el plan cueste cero; no pude confirmarlo, y si lo pide la decisión es de ustedes.
+Dos advertencias. Las organizaciones nuevas de Zero Trust ya no traen activado el código por correo; hay que agregarlo al configurar. Y Cloudflare exige un medio de pago para activar Zero Trust aunque el plan cueste cero (confirmado el 24 de diciembre de 2026 en su página de registro); la decisión es de los dos socios.
 
 **Plan B, sin tarjeta.** Inicio de sesión con GitHub validado en el Worker contra una lista de usuarios autorizados. Tampoco guarda contraseñas y reutiliza la verificación en dos pasos de GitHub.
 

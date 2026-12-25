@@ -1,6 +1,6 @@
 # Trusclick · Estado y decisiones
 
-Actualizado: 24 de diciembre de 2026.
+Actualizado: 25 de diciembre de 2026.
 
 Este archivo es lo primero que lee quien retome el trabajo, sea una persona o una sesión de Claude, y lo último que se actualiza al terminar cada sesión. Si contradice a otro documento, prevalece este.
 
@@ -22,6 +22,12 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 | 24 dic 2026 | Calculadora propia | Se empieza con la fórmula unificada de `docs/02`, sección 3.10, y se mejora por pasos. La de Andrés no tiene nada que conservar. |
 | 24 dic 2026 | Las diez reglas son empíricas | No hay herramienta ni cálculo detrás. Sus umbrales entran como hipótesis de partida en `config/strategies.yaml` y se recalibran con resultados. |
 | 24 dic 2026 | Tres cuentas con acceso | Diego, Andrés y la cuenta de la empresa. Los correos se configuran en Cloudflare Access; no se escriben en el repositorio. |
+| 24 dic 2026 | DropKiller Advanced, primera fuente de pago | Lo contrató Diego. Entrega ventas, stock y precio diarios del catálogo de Dropi y anuncios de Meta y TikTok. Se usa por su MCP oficial, con inicio de sesión: no hay token que guardar. Detalle en «Fuentes por MCP». |
+| 25 dic 2026 | La plataforma se publica cerrada por defecto | Solo entra quien cumple tres cosas a la vez: acceso configurado, sesión de Cloudflare Access válida y correo en la lista `ALLOWED_EMAILS`. Así se puede desplegar antes de decidir lo de la tarjeta, y una política de Access mal configurada no abre la plataforma a extraños. Detalle en `docs/10`. |
+| 25 dic 2026 | Dirección de la plataforma | El subdominio de la cuenta de Cloudflare es `trusclickco` (`trusclick` estaba ocupado). El Worker se llama `control`: `https://control.trusclickco.workers.dev`. |
+| 25 dic 2026 | Wrangler 4 y Hono 5 para el Worker | Cloudflare recomienda desde 2026 su CLI nueva, `cf`, que convive con Wrangler. Se queda Wrangler; migrar es opcional. Decisión de implementación de Claude, reversible. |
+| 24 dic 2026 | Captura diaria con DropKiller, automática | Un proceso propio se autoriza una vez en la página de DropKiller y después renueva su permiso solo. Presupuesto: 10.000 consultas al mes, unas 330 al día. El permiso de renovación se guarda cifrado en Cloudflare, no en GitHub. |
+| 24 dic 2026 | Dropi solo verifica el Top 10 | Con la cuenta de Dropi de la empresa, por el MCP oficial y solo con consultas de lectura: inventario real, variantes activas y cotización del flete contraentrega. La cotización real reemplaza el flete supuesto de la calculadora antes de elegir. Falta comprobar qué campos devuelve la búsqueda de productos. |
 | 24 dic 2026 | La metodología se calcula igual en Python y en pantalla | Python la usa en los procesos de datos; TypeScript, para que la calculadora y las pruebas respondan al instante. Las dos versiones pasan los mismos casos dorados. Si cambia una fórmula, cambian las dos y sus pruebas en el mismo paquete. |
 | 24 dic 2026 | Redondeo convencional al peso | El medio peso sube, como en pantalla. Por eso dos valores de la tabla de referencia de `docs/02` pasaron de 25.882 a 25.883 y de 35.062 a 35.063. |
 | 24 dic 2026 | Nombres de los secretos | Fijados en `docs/09-cuentas-y-secretos.md`. El código los busca por ese nombre. |
@@ -43,11 +49,17 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 - Esquema inicial de la base, 16 tablas, validado en SQLite (`db/migrations/0001_init.sql`).
 - Logo, favicons e íconos del kit copiados a `apps/web/public/`, sin modificar.
 - El repositorio está en GitHub, público, con el nombre `trusclick_platform`. Lo subió Diego el 24 de diciembre; su contenido se comparó archivo por archivo con el original.
-- Aplicación web en `apps/web` (React, TypeScript, Tailwind, Vite): los doce módulos navegables en computador y en celular, el logo, los cuatro filtros globales y datos sintéticos rotulados. Corre en el computador de quien la abra; todavía no está publicada.
+- Aplicación web en `apps/web` (React, TypeScript, Tailwind, Vite): los doce módulos navegables en computador y en celular, el logo, los cuatro filtros globales y datos sintéticos rotulados. Corre en el computador de quien la abra y, desde el paquete 03, se publica en Cloudflare.
   - Funcionan de verdad, con las fórmulas de `docs/02`: Profit Calculator, la regla de matar, seguir o escalar de Product Testing, y el POS, el DCS y las estrategias de cada ficha de producto.
   - Settings muestra las diez estrategias y los parámetros tal como están en `config/`, solo para leer.
-  - La aplicación tiene 17 casos de prueba. Doce son la metodología, con los mismos valores esperados que en Python.
-- Integración continua: metodología en Python, aplicación web (tipos, pruebas y compilación), configuración de la web al día y migraciones, en cada cambio.
+  - La aplicación tiene 19 casos de prueba. Doce son la metodología, con los mismos valores esperados que en Python.
+- Integración continua: metodología en Python, aplicación web (tipos, pruebas y compilación), Worker (tipos, pruebas y empaquetado sin publicar), configuración de la web al día y migraciones, en cada cambio.
+- Paquete 02 subido por Diego y comprobado: lo que está en GitHub es idéntico a lo entregado, archivo por archivo.
+- Cuenta de Cloudflare creada con el correo de la empresa. Diego confirmó el 25 de diciembre que los secretos `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` están en GitHub. El token guardado es el segundo que se generó ese día; el primero se anuló.
+- Worker `control` en `apps/api` (paquete 03): decide quién entra, sirve la aplicación web y dos rutas de API (`/api/me`, `/api/estado`). Con su flujo de despliegue, que crea la base D1 `trusclick`, aplica las migraciones y publica.
+  - Probado: 33 casos en Node, empaquetado con Wrangler y corrido en el computador con base local, cerrado y abierto.
+  - **Sin probar contra la cuenta real de Cloudflare.** Claude no tiene acceso a ella. El primer despliegue lo confirma Diego en la pestaña Actions.
+- La aplicación web muestra en la barra lateral la cuenta con la sesión abierta, o «copia local» cuando corre en el computador.
 
 **Construido distinto de lo planeado, a propósito**
 
@@ -58,25 +70,58 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 
 **No empezado**
 
-- API en el Worker, Cloudflare Access y despliegue. Hasta entonces nadie entra a la plataforma por internet.
+- Inicio de sesión. Falta que los socios decidan si registran la tarjeta para Zero Trust; hasta entonces la plataforma publicada permanece cerrada y la aplicación se usa en el computador.
+- Rutas de datos de la API (sección 4.5 de `docs/04`) y la entrada para cargar datos de DropKiller. Esperan a conocer qué entrega su MCP.
 - Conectores de datos. Ninguno está escrito todavía.
 
 ## Bloqueos
 
 | Bloqueo | Quién lo destraba | Cómo |
 |---|---|---|
-| No hay token de Dropi | Diego | En Dropi, Mis integraciones → Agregar: nombre de la tienda, tipo propio o API, guardar; el token aparece en pantalla. El primer intento pidió una tienda y no terminó. Si ese tipo no existe o falla, pedir a soporte de Dropi un token para integración privada. Sin token no empieza la captura diaria, y esa historia no se recupera. |
+| El token de Dropi no se puede generar | Ya no bloquea | La integración por token exige la página web de una tienda, y todavía no hay tienda. Se deja de lado: la historia del mercado la trae DropKiller y los pedidos propios llegarán por el MCP oficial de Dropi cuando empiecen las ventas. `docs/03` todavía describe el camino del token; en esto vale este archivo. |
 | No hay aplicación de Mercado Libre | Diego | Crearla en el portal de desarrolladores de Mercado Libre Colombia y guardar sus credenciales en GitHub Secrets. |
-| No hay cuenta de Cloudflare | Diego | Crearla a nombre de la cuenta de la empresa. Si Cloudflare pide un medio de pago para activar Access, decidir entre registrarlo o usar el plan B (inicio de sesión con GitHub). |
+| Primer despliegue sin confirmar | Diego | Subir el paquete 03 y mirar Actions → Despliegue. Si termina en verde, la dirección debe mostrar «Acceso sin configurar». Si falla, pasarle a Claude el texto del error (sin valores de secretos); la tabla de fallas está en `docs/10`. |
+| Zero Trust gratuito exige registrar una tarjeta | Los dos socios | Verificado el 24 de diciembre: el plan Free cuesta USD 0, pero su activación pide un medio de pago. Decidir entre registrarlo, para usar Cloudflare Access, o el plan B sin tarjeta: inicio de sesión con GitHub validado en el Worker, que exige que las tres cuentas tengan usuario de GitHub. |
+
+## Fuentes por MCP
+
+Verificado el 24 de diciembre de 2026 en las páginas oficiales de cada servicio. Ninguna de las dos usa token ni clave: se autoriza iniciando sesión en el navegador (OAuth), así que no hay nada que guardar en GitHub Secrets.
+
+**DropKiller**
+
+- Dirección del servidor: `https://app.dropkiller.com/api/mcp`. Exige el plan Advanced.
+- 39 herramientas. Las que más importan: `find_winning_products`, `search_products`, `get_product`, `get_product_history` (ventas, stock y precio por día), `daily_radar`, y las de anuncios (`search_ads`, `get_ad`, `list_top_ad_publishers`, `track_advertiser`). `whoami` dice el plan y cuántas consultas van en el mes.
+- Tope: 10.000 consultas al mes. Alcanza para trabajar candidatos, no para barrer el catálogo completo.
+- Condiciones de uso: no se puede extraer por encima del tope, revender los datos ni alimentar con ellos productos o servicios de terceros, y cada cuenta es personal. Antes de automatizar la carga a la plataforma conviene confirmarlo con su soporte.
+- Efecto en el plan: cubre la historia de ventas estimadas que íbamos a construir con la caída de stock, y los anuncios de Colombia que íbamos a capturar a mano. Sus cifras siguen siendo estimadas, con su etiqueta.
+
+**Dropi**
+
+- Dirección del servidor: `https://mcp.dropi.co/mcp`, publicado por Dropi el 6 de noviembre de 2026. La contraseña se escribe solo en `oauth.dropi.co`. No pide tienda ni página web.
+- Hace: listar órdenes y sus estados, cotizar envíos, transportadoras, ciudades, buscar productos, categorías, huella del comprador. También **crea órdenes**: es la única acción que escribe y no la necesitamos.
+- Una sola sesión abierta por cuenta.
+- Uso acordado: verificar el Top 10 de cada semana (inventario real, variantes activas, flete contraentrega). Más adelante, pedidos propios para Sales y Logistics Intelligence.
+- No usar el paquete `dropi-mcp` de la comunidad: pide el correo y la contraseña de Dropi en un archivo de configuración.
+
+**Sin resolver**
+
+- Qué campos y cuánta historia entrega cada herramienta de DropKiller. Se sabe al conectarlo y recorrerlo.
+- Cuánto dura el permiso de renovación de cada servicio y si cambia en cada uso. Se sabe en la primera autorización.
+- Si el proceso diario corre dentro de Cloudflare o en GitHub Actions leyendo el permiso desde Cloudflare. Depende de cuántas consultas necesite cada corrida.
+- La confirmación del soporte de DropKiller de que cargar sus datos en una plataforma interna cabe en sus condiciones.
 
 ## Próximos pasos, en orden
 
+Orden acordado con Diego el 24 de diciembre, tras la compra de DropKiller, y ajustado el 25.
+
 1. En la configuración de GitHub de Diego, activar la privacidad del correo: el primer cambio dejó su correo personal visible en el historial público, y cada subida manual lo repite.
-2. Los socios recorren la aplicación en su computador y anotan ajustes (F1-13). Cómo abrirla está en el `README.md`.
-3. Diego abre las cuentas y guarda los secretos de `docs/09-cuentas-y-secretos.md`. Primero el token de Dropi.
-4. Escribir el conector de Dropi contra un simulador y encenderlo cuando haya token (F1-9, F1-11). Va antes que el despliegue porque la historia de stock no se recupera.
-5. Escribir la API del Worker con validación de la sesión de Access y desplegar (F1-6 a F1-8). Necesita la cuenta de Cloudflare.
-6. Conector de tendencias de Mercado Libre (F1-10).
+2. Diego sube el paquete 03 y confirma el primer despliegue.
+3. Los socios deciden si registran la tarjeta para Zero Trust. Con el sí, se siguen los pasos de `docs/10` y la plataforma se abre para las tres cuentas. Con el no, Claude construye el inicio de sesión con GitHub.
+4. Diego conecta DropKiller a Claude como conector personalizado. Claude recorre las herramientas y anota campos, historia disponible y consumo de consultas.
+5. Los socios recorren la plataforma y anotan ajustes (F1-13).
+6. Primera selección semanal con datos reales de DropKiller, pasada por las compuertas, el POS y el DCS, con la verificación del Top 10 en Dropi.
+7. Proceso diario propio para DropKiller: autorización única, permiso de renovación cifrado en Cloudflare, tablas y rutas de datos.
+8. Tendencias de Mercado Libre (F1-10).
 
 ## Reglas que no se negocian
 
@@ -94,3 +139,6 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 - **24 dic 2026.** Decisiones de los socios incorporadas (plan 0.2). Repositorio inicial armado: documentación, configuración, motor de la metodología con pruebas y esquema de la base. Diego lo subió a GitHub en su cuenta personal; se transferirá después a la cuenta oficial de Trusclick. Revisado contra el original: completo y sin archivos sobrantes.
 - **24 dic 2026, paquete de cambios 01.** Este documento y `CLAUDE.md` con el modo de trabajo acordado; nombre del repositorio corregido en `docs/04` y en la página del plan.
 - **24 dic 2026, paquete de cambios 02.** Aplicación web con los doce módulos, el logo y datos sintéticos rotulados; metodología en TypeScript con sus pruebas; exportador de `config/` a la web; integración continua para la web; `docs/09` con cuentas y nombres de secretos; redondeo convencional en dos valores de referencia; el plan ya no pide conectar GitHub a Claude; `.gitignore` corregido para que no oculte `apps/web/src/data/`. Probado sobre una copia limpia de lo publicado: 25 casos en Python, 17 en la aplicación, tipos, compilación y migraciones.
+- **24 dic 2026.** Paquete 02 comprobado en GitHub. Diego contrató DropKiller Advanced. Verificados los MCP oficiales de DropKiller y de Dropi; el token de Dropi deja de ser un bloqueo. Orden de trabajo replanteado, pendiente de aprobación.
+- **25 dic 2026.** Diego abrió la cuenta de Cloudflare, eligió el subdominio y guardó los dos secretos. Decisiones: captura diaria con DropKiller y Dropi solo para verificar el Top 10. Verificado que Zero Trust gratuito exige tarjeta; la decisión queda en manos de los socios.
+- **25 dic 2026, paquete de cambios 03.** Worker `control` cerrado por defecto, con validación de Cloudflare Access y lista de correos; rutas `/api/me` y `/api/estado`; despliegue desde GitHub Actions con creación de la base y migraciones; la web muestra la sesión; acciones de GitHub actualizadas a la versión 6, porque los ejecutores ya no traen Node 20; `docs/10` con el despliegue y el acceso; `docs/09` con los secretos de acceso. Probado en Node y en local; el despliegue real queda por confirmar.

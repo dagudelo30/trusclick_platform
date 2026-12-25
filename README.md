@@ -2,7 +2,7 @@
 
 Plataforma privada de inteligencia comercial para e-commerce y dropshipping contraentrega en Colombia, con Estados Unidos como radar de tendencias. Cada semana propone de tres a cinco productos para probar, con su evidencia, su rentabilidad esperada y su riesgo, y aprende de los resultados.
 
-**Estado:** Fase 1 en curso. Hay plan, configuración, motor de la metodología con pruebas, esquema de la base y la aplicación web con los doce módulos sobre datos sintéticos rotulados. Todavía no está publicada en internet ni tiene conectores de datos. El detalle está en [`docs/00-estado-y-decisiones.md`](docs/00-estado-y-decisiones.md).
+**Estado:** Fase 1 en curso. Hay plan, configuración, motor de la metodología con pruebas, esquema de la base, la aplicación web con los doce módulos sobre datos sintéticos rotulados y el Worker que la publica en Cloudflare, cerrada por defecto. Todavía no tiene conectores de datos.
 
 ## Qué hay
 
@@ -14,6 +14,10 @@ Plataforma privada de inteligencia comercial para e-commerce y dropshipping cont
 │     ├─ components/     piezas compartidas: tablas, puntajes, etiquetas de evidencia, gráficas
 │     ├─ lib/            la metodología en TypeScript, con sus pruebas
 │     └─ data/           datos sintéticos y la configuración generada desde config/
+├─ apps/api/             el Worker de Cloudflare: decide quién entra, sirve la web y la API
+│  ├─ src/               reglas de acceso, rutas y sus pruebas
+│  ├─ scripts/           el despliegue: base de datos, migraciones y publicación
+│  └─ wrangler.json      configuración del Worker
 ├─ config/
 │  ├─ strategies.yaml    las diez estrategias de selección, con sus umbrales
 │  ├─ parameters.yaml    pesos del POS y del DCS, supuestos de la calculadora, regla de pruebas
@@ -25,7 +29,7 @@ Plataforma privada de inteligencia comercial para e-commerce y dropshipping cont
 │  ├─ trusclick/         calculadora, decisión de pruebas, ventas estimadas, puntajes, estrategias, exportador de config/
 │  └─ tests/             casos dorados: lo que dice la metodología, comprobado
 ├─ docs/                 plan maestro, metodología, fuentes, arquitectura, diseño, backlog, presupuesto
-├─ .github/workflows/    integración continua
+├─ .github/workflows/    integración continua y despliegue
 └─ CLAUDE.md             contexto para continuar el trabajo con cualquier sesión de Claude
 ```
 
@@ -54,9 +58,19 @@ python db/check_migrations.py                 # 16 tablas en una base vacía
 
 cd apps/web
 npm run typecheck
-npm test                                      # 17 casos: la metodología en pantalla da lo mismo que en Python
+npm test                                      # 19 casos: la metodología en pantalla da lo mismo que en Python
 npm run build
+
+cd ../api
+npm ci
+npm run typecheck
+npm test                                      # 33 casos: quién entra, rutas y despliegue
+npm run empaquetar                            # arma el Worker sin publicarlo
 ```
+
+## Publicación
+
+La plataforma se publica sola en Cloudflare cuando cambia la rama principal, y queda cerrada hasta que se configure el acceso. Cómo funciona, cómo se abre para las tres cuentas y qué hacer si falla: [`docs/10-despliegue-y-acceso.md`](docs/10-despliegue-y-acceso.md).
 
 ## Documentación
 
@@ -72,6 +86,7 @@ npm run build
 | [`docs/07-presupuesto-y-escalamiento.md`](docs/07-presupuesto-y-escalamiento.md) | Costos y cuándo tendría sentido pagar por algo |
 | [`docs/08-referencias.md`](docs/08-referencias.md) | Fuentes consultadas |
 | [`docs/09-cuentas-y-secretos.md`](docs/09-cuentas-y-secretos.md) | Qué cuentas hacen falta y con qué nombre se guarda cada secreto |
+| [`docs/10-despliegue-y-acceso.md`](docs/10-despliegue-y-acceso.md) | Cómo se publica, cómo se abre el acceso y qué hacer cuando falla |
 | [`docs/plan-maestro/index.html`](docs/plan-maestro/index.html) | El plan en una sola página, con diagramas y wireframes |
 
 ## Este repositorio es público

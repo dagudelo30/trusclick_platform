@@ -1,0 +1,5 @@
+# Copia este archivo como .dev.vars para probar en tu computador. .dev.vars no entra al repositorio.
+#
+# DEV_EMAIL solo funciona cuando la dirección es localhost: simula una sesión sin pasar por Cloudflare Access.
+# En la plataforma publicada se ignora siempre.
+DEV_EMAIL=socio@ejemplo.test

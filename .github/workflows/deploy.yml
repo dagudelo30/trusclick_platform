@@ -1,0 +1,60 @@
+name: Despliegue
+
+# Publica la plataforma en Cloudflare cada vez que cambia la aplicación, la API, la configuración o el
+# esquema de la base. También se puede lanzar a mano: pestaña Actions → Despliegue → Run workflow.
+#
+# El registro de este flujo es público. Ningún paso imprime valores de secretos ni correos.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - "config/**"
+      - "db/migrations/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un despliegue a la vez; el siguiente espera a que termine el anterior.
+concurrency:
+  group: despliegue
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    name: Publicar en Cloudflare
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            apps/web/package-lock.json
+            apps/api/package-lock.json
+      - name: Aplicación web - instalar, probar y compilar
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: API - instalar, tipos y pruebas
+        working-directory: apps/api
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+      - name: Base de datos, migraciones y publicación
+        working-directory: apps/api
+        run: node scripts/desplegar.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TEAM_DOMAIN: ${{ secrets.TEAM_DOMAIN }}
+          POLICY_AUD: ${{ secrets.POLICY_AUD }}
+          ALLOWED_EMAILS: ${{ secrets.ALLOWED_EMAILS }}
+          VERSION: ${{ github.sha }}

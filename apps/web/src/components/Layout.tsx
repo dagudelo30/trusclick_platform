@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { CATEGORIAS, ES_SINTETICO, PROVEEDORES } from "../data/sinteticos";
 import { useFiltros } from "../lib/filtros";
+import { useSesion } from "../lib/sesion";
 import { MODULOS, moduloDe } from "../modulos";
 import { Evidencia } from "./ui";
 
@@ -16,6 +17,7 @@ export default function Layout() {
   const modulo = moduloDe(pathname);
   const { filtros, cambiar } = useFiltros();
   const [menu, setMenu] = useState(false);
+  const sesion = useSesion();
   useEffect(() => setMenu(false), [pathname]);
 
   return (
@@ -35,7 +37,11 @@ export default function Layout() {
             ))}
           </ul>
         </nav>
-        <p className="border-t border-white/10 px-5 py-3 text-xs text-[#8ea0c8]">Versión de prueba. Uso privado de los socios.</p>
+        <div className="border-t border-white/10 px-5 py-3 text-xs text-[#8ea0c8]">
+          {sesion.estado === "abierta" && <p className="truncate text-[#c9d6f0]" title={sesion.correo}>Sesión: {sesion.correo}</p>}
+          {sesion.estado === "local" && <p className="text-[#c9d6f0]">Copia local, sin sesión</p>}
+          <p>Versión de prueba. Uso privado de los socios.</p>
+        </div>
       </aside>
       {menu && <button type="button" aria-label="Cerrar el menú" className="fixed inset-0 z-20 bg-noche/60 lg:hidden" onClick={() => setMenu(false)} />}
 
