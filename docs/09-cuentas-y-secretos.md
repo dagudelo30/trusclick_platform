@@ -8,7 +8,7 @@ Qué cuentas necesita la plataforma, qué secreto sale de cada una y con qué no
 - Un valor nunca se pega en una conversación con Claude, en un correo, en un chat, en el código ni en un documento. A Claude se le dice «ya está guardado», no el valor.
 - Una captura de pantalla donde se lea el valor cuenta igual que pegarlo. La pantalla que muestra un token recién creado no se captura.
 - Las cuentas se abren con la cuenta de la empresa y con verificación en dos pasos.
-- No se registra ningún medio de pago en ningún servicio. Si uno lo pide, se detiene el trámite y se busca otra forma. Decisión de los socios del 25 de diciembre de 2026.
+- El único medio de pago registrado es una tarjeta débito de Diego, con saldo bajo, en Cloudflare: la exige Zero Trust aunque cueste cero. No se registra ninguno más, y en Cloudflare no se contrata nada. Si otro servicio pide tarjeta, se detiene el trámite y lo decide Diego.
 - Si un valor se filtra: se revoca en el servicio que lo emitió, se genera otro y se reemplaza en GitHub. Borrarlo del sitio donde quedó escrito no basta. En Cloudflare, la opción «Roll» del token genera un valor nuevo y conserva los permisos.
 - Los nombres se escriben tal como están aquí. El código los busca por nombre.
 
@@ -24,16 +24,14 @@ Cuando el repositorio se transfiera a la cuenta oficial de Trusclick hay que com
 |---|---|---|---|---|
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare | Identificador de la cuenta, visible en el panel | Despliegue del Worker y de la base | F1-8 |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare | Token de cuenta (Account API tokens) con la plantilla «Edit Cloudflare Workers», más una política de D1 con edición sobre toda la cuenta | Despliegue y migraciones desde GitHub Actions | F1-8 |
-| `OAUTH_CLIENT_ID` | GitHub | «Client ID» de la aplicación OAuth «Trusclick» (Settings → Developer settings → OAuth Apps) | Inicio de sesión con GitHub | F1-7 |
-| `OAUTH_CLIENT_SECRET` | GitHub | «Generate a new client secret» en esa misma aplicación. Se muestra una sola vez | Inicio de sesión con GitHub | F1-7 |
-| `ALLOWED_EMAILS` | Los socios | Los tres correos con acceso, separados por coma. Cada uno debe estar verificado en la cuenta de GitHub de su dueño | Lista de quienes pueden entrar | F1-7 |
+| `TEAM_DOMAIN` | Cloudflare Zero Trust | `https://<equipo>.cloudflareaccess.com`, con el nombre de equipo de Zero Trust | El Worker comprueba que la sesión viene de ese equipo | F1-7 |
+| `POLICY_AUD` | Cloudflare Zero Trust | Etiqueta AUD de la aplicación de Access que protege el Worker | El Worker comprueba que la sesión es para esta aplicación | F1-7 |
+| `ALLOWED_EMAILS` | Los socios | Los tres correos con acceso, separados por coma | Segunda cerradura: solo esos correos entran, diga lo que diga la política de Access | F1-7 |
 | `HF_TOKEN` | Hugging Face | Access Tokens, con permiso de escritura | Leer y escribir el lago de datos | F1-11 |
 | `ML_CLIENT_ID` | Mercado Libre | Identificador de la aplicación creada en el portal de desarrolladores de Colombia | Tendencias y más vendidos | F1-10 |
 | `ML_CLIENT_SECRET` | Mercado Libre | Clave secreta de esa misma aplicación | Tendencias y más vendidos | F1-10 |
 
-Los tres de acceso (`OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET`, `ALLOWED_EMAILS`) activan el inicio de sesión; el paso a paso está en [10-despliegue-y-acceso.md](10-despliegue-y-acceso.md). Mientras falte alguno, la plataforma publicada permanece cerrada.
-
-Hay un cuarto secreto que nadie guarda a mano: `SESSION_SECRET`, la llave con que el Worker firma las sesiones. La genera el despliegue la primera vez y vive solo en Cloudflare, como secreto del Worker. No está en GitHub ni pasa por ninguna persona.
+Los tres de acceso (`TEAM_DOMAIN`, `POLICY_AUD`, `ALLOWED_EMAILS`) abren la plataforma; el paso a paso está en [10-despliegue-y-acceso.md](10-despliegue-y-acceso.md). Mientras falte alguno, la plataforma publicada permanece cerrada.
 
 `DROPI_INTEGRATION_KEY` quedó en pausa: la integración por token de Dropi exige la página web de una tienda. Si algún día se usa, ese es su nombre.
 
@@ -50,9 +48,10 @@ DropKiller y Dropi no entregan token ni clave: se autoriza una vez iniciando ses
 | Repositorio de datos privado (tipo *dataset*) | Hugging Face | `trusclick-lake` |
 | Subdominio gratuito para el Worker | Cloudflare, Workers & Pages | Anotado en `docs/00` |
 | Base de datos D1 | La crea el despliegue | `trusclick` |
-| Aplicación OAuth | GitHub, Developer settings | `Trusclick`, con la dirección de la plataforma y su ruta `/auth/callback` |
+| Organización de Zero Trust, plan Free | Cloudflare | Creada; el nombre de equipo está en `docs/00` |
+| Política de Access con los tres correos | Zero Trust, Access controls | `Socios Trusclick` |
 
-No se activan R2 ni Zero Trust en Cloudflare: los dos exigen medio de pago.
+No se activa R2 en Cloudflare ni se sube de plan en Zero Trust o en Workers: son las formas de que aparezca un cobro.
 
 ## Más adelante
 
@@ -61,4 +60,4 @@ No se activan R2 ni Zero Trust en Cloudflare: los dos exigen medio de pago.
 | API alfa de Google Trends | Series de interés sin captura manual | Solicitarla ya; la aprobación no depende de nosotros |
 | Verificación de identidad en Meta | Ad Library API, anuncios entregados en España | Fase 2 (F2-8) |
 
-Los correos de las tres cuentas con acceso a la plataforma van en el secreto `ALLOWED_EMAILS` y no se escriben en ningún archivo de este repositorio.
+Los correos de las tres cuentas con acceso a la plataforma van en la política de Access y en el secreto `ALLOWED_EMAILS`, y no se escriben en ningún archivo de este repositorio.

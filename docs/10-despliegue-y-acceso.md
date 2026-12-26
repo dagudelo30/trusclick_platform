@@ -1,18 +1,19 @@
 # Despliegue y acceso
 
-Cómo se publica la plataforma, cómo entran las tres cuentas y qué hacer cuando algo falla. Todo lo que aquí se usa es gratuito y ninguna cuenta tiene tarjeta registrada. Los nombres de los secretos están en [09-cuentas-y-secretos.md](09-cuentas-y-secretos.md); el estado de cada paso, en [00-estado-y-decisiones.md](00-estado-y-decisiones.md).
+Cómo se publica la plataforma, cómo entran las tres cuentas y qué hacer cuando algo falla. Todo lo que aquí se usa cuesta cero. Los nombres de los secretos están en [09-cuentas-y-secretos.md](09-cuentas-y-secretos.md); el estado de cada paso, en [00-estado-y-decisiones.md](00-estado-y-decisiones.md).
 
 ## Qué se publica
 
-Un solo Worker de Cloudflare, llamado `control`, sirve la aplicación web y la API. Su dirección es `https://control.<subdominio>.workers.dev`; el subdominio de la cuenta está anotado en `docs/00`. Los datos viven en una base D1 llamada `trusclick`.
+Un solo Worker de Cloudflare, llamado `control`, sirve la aplicación web y la API. Su dirección es `https://control.<subdominio>.workers.dev`; el subdominio de la cuenta está anotado en `docs/00`. Los datos viven en una base D1 llamada `trusclick`. Delante del Worker está Cloudflare Access, que hace el inicio de sesión.
 
 | Pieza | Dónde está |
 |---|---|
 | Aplicación web | `apps/web`, compilada en `apps/web/dist` |
-| Worker: acceso, inicio de sesión y API | `apps/api/src` |
+| Worker: comprobación de acceso y API | `apps/api/src` |
 | Configuración del Worker | `apps/api/wrangler.json` |
 | Esquema de la base | `db/migrations` |
 | Proceso de despliegue | `apps/api/scripts/desplegar.mjs`, lanzado por `.github/workflows/deploy.yml` |
+| Inicio de sesión y lista de quién entra | Cloudflare Zero Trust (no está en el repositorio) |
 
 ## Cómo se publica
 
@@ -22,7 +23,7 @@ Sola. Cada vez que llega a GitHub un cambio en `apps/`, `config/` o `db/migratio
 2. Revisa tipos y pruebas del Worker.
 3. Busca la base `trusclick` y la crea si no existe.
 4. Aplica las migraciones pendientes.
-5. Publica el Worker. Si GitHub tiene los tres secretos de acceso, se los entrega; la primera vez genera además la llave con que se firman las sesiones.
+5. Publica el Worker. Si GitHub tiene los tres secretos de acceso, se los entrega.
 
 Para publicar sin cambiar nada: pestaña **Actions → Despliegue → Run workflow**.
 
@@ -30,65 +31,75 @@ El registro de ese flujo es público, como el repositorio. El proceso solo impri
 
 ## Cómo se entra
 
-Con una cuenta de GitHub. La plataforma no guarda contraseñas: GitHub comprueba la identidad y le dice a la plataforma qué correos tiene verificados esa persona. Si alguno está en la lista `ALLOWED_EMAILS`, la plataforma abre una sesión de siete días en ese navegador.
+1. La persona abre la dirección. Cloudflare Access la detiene antes de que llegue a la plataforma y le pide su correo.
+2. Si el correo está en la política, Access le envía un código de un solo uso. Si no está, no recibe nada.
+3. Con el código, Access abre una sesión y deja pasar la solicitud, firmada.
+4. El Worker comprueba esa firma y que el correo esté en su propia lista. Solo entonces entrega la plataforma.
 
-Lo que hace cada parte:
-
-| Paso | Quién | Qué pasa |
-|---|---|---|
-| 1 | La persona | Abre la dirección y pulsa «Entrar con GitHub» |
-| 2 | GitHub | Pide usuario, contraseña y segundo factor si lo tiene. La primera vez pregunta si autoriza a «Trusclick» a ver sus correos |
-| 3 | La plataforma | Lee los correos verificados, una sola vez, y descarta el permiso de GitHub |
-| 4 | La plataforma | Si un correo está en la lista, guarda la sesión en una cookie firmada; si no, muestra «Esta cuenta no tiene acceso» |
-
-La sesión es una cookie que solo viaja por HTTPS y que el código de la página no puede leer. Cada solicitud vuelve a comprobar la firma, la fecha y que el correo siga en la lista. «Cerrar sesión», en el pie de la barra lateral, la retira.
+No hay contraseñas ni cuentas que crear: basta con tener acceso al buzón. «Cerrar sesión», en el pie de la barra lateral, lleva a la dirección de salida de Access.
 
 ## Cerrada por defecto
 
-La plataforma solo deja pasar una solicitud cuando se cumplen tres condiciones a la vez:
+Access es la primera puerta. El Worker es la segunda, y no confía en que la primera esté bien puesta. Solo deja pasar una solicitud cuando se cumplen tres condiciones a la vez:
 
-1. El acceso está configurado: el Worker tiene `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET`, `ALLOWED_EMAILS` y la llave de sesiones.
-2. La solicitud trae una sesión firmada por la plataforma y vigente.
+1. El acceso está configurado: existen `TEAM_DOMAIN`, `POLICY_AUD` y `ALLOWED_EMAILS`.
+2. La solicitud trae una sesión de Cloudflare Access válida, emitida para esta aplicación.
 3. El correo de esa sesión está en `ALLOWED_EMAILS`.
 
-Toda solicitud pasa por esa comprobación, también las de imágenes y archivos de la web. Las únicas rutas que se atienden sin sesión son las del inicio de sesión (`/auth/login`, `/auth/callback`) y la de cierre. Lo que ve quien no pasa:
+Toda solicitud pasa por esa comprobación, también las de imágenes y archivos de la web. Lo que ve quien no pasa:
 
 | Pantalla | Código | Qué significa |
 |---|---|---|
-| Acceso sin configurar | 503 | Falta alguno de los secretos de acceso. Es el estado normal hasta que se sigan los pasos de abajo. |
-| Plataforma privada, con el botón «Entrar con GitHub» | 401 | No hay sesión, o venció. |
-| Esta cuenta no tiene acceso | 403 | GitHub confirmó la identidad, pero ninguno de sus correos verificados está en `ALLOWED_EMAILS`. |
-| El inicio de sesión no se completó | 400 | La persona canceló en GitHub, tardó más de diez minutos, o GitHub no respondió. |
+| Acceso sin configurar | 503 | Falta alguno de los tres secretos de acceso, o `TEAM_DOMAIN` no es una dirección de Cloudflare Access. |
+| Hace falta iniciar sesión | 403 | La solicitud llegó sin sesión: Access no está delante del Worker, o se quitó la protección. |
+| La sesión no es válida | 403 | La sesión venció, o `POLICY_AUD` o `TEAM_DOMAIN` no corresponden a la aplicación de Access. |
+| Esta cuenta no tiene acceso | 403 | Access dejó pasar a un correo que no está en `ALLOWED_EMAILS`. |
 
-La pantalla no dice qué falta. El motivo queda en el registro del Worker: Cloudflare → Workers & Pages → `control`, en la sección de registros (Observability o Logs). El registro nunca incluye correos, sesiones ni permisos.
+La pantalla no dice qué falta. El motivo queda en el registro del Worker: Cloudflare → Workers & Pages → `control`, en la sección de registros (Observability o Logs). El registro nunca incluye correos ni sesiones.
 
-## Activar el inicio de sesión
+La tercera condición repite a propósito lo que ya decide la política de Access. Si alguien configura esa política demasiado amplia, por ejemplo «cualquier correo de gmail.com», la plataforma sigue cerrada para los extraños.
 
-Se hace una vez. No pide tarjeta en ningún paso.
+## Activar el acceso
 
-1. **Crear la aplicación OAuth en GitHub.** Foto de perfil → Settings → Developer settings → OAuth Apps → New OAuth App.
-   - Application name: `Trusclick`
-   - Homepage URL: la dirección de la plataforma
-   - Authorization callback URL: la dirección de la plataforma seguida de `/auth/callback`
-   - «Enable Device Flow» queda sin marcar.
-2. **Copiar las dos credenciales.** En la página de la aplicación está el «Client ID». Con «Generate a new client secret» aparece el secreto, una sola vez.
-3. **Guardar tres secretos en el repositorio** (Settings → Secrets and variables → Actions):
-   - `OAUTH_CLIENT_ID`: el Client ID
-   - `OAUTH_CLIENT_SECRET`: el secreto del paso 2
+Se hace una vez. Los nombres de los menús son los de la documentación de Cloudflare de diciembre de 2026 y pueden cambiar.
+
+1. **Zero Trust activo, plan Free.** Ya está hecho; el nombre de equipo está en `docs/00`.
+2. **Código por correo.** Zero Trust → Integrations → Identity providers: debe aparecer «One-time PIN». Si no está, agregarlo; sin él no llega ningún código.
+3. **Política con las tres cuentas.** Zero Trust → Access controls → Policies → «Add a policy». Nombre `Socios Trusclick`, acción Allow, y una regla *Include* con el selector «Emails» y los tres correos.
+4. **Proteger el Worker.** Workers & Pages → `control` → pestaña Access → proteger el Worker → «All traffic» → en «Authentication policy», la política del paso 3 → «Apply Access».
+   - Si el diálogo solo ofrece «Cloudflare account» y «Email domain», elegir «Cloudflare account» y asignar después la política del paso 3 desde Zero Trust → Access controls → Applications. **Nunca «Email domain» con gmail.com u otro dominio público.**
+5. **Copiar la etiqueta AUD.** Zero Trust → Access controls → Applications → la aplicación de `control` → Edit → Additional settings → «Application Audience (AUD) Tag».
+6. **Guardar los secretos en el repositorio** (Settings → Secrets and variables → Actions):
+   - `TEAM_DOMAIN`: `https://<equipo>.cloudflareaccess.com`
+   - `POLICY_AUD`: la etiqueta del paso 5
    - `ALLOWED_EMAILS`: los tres correos separados por coma
-4. **Publicar:** Actions → Despliegue → Run workflow. El registro debe decir «se genera la llave de sesiones» y terminar con «Publicado con el inicio de sesión configurado».
-5. **Cada persona necesita un usuario de GitHub** con su correo de la lista verificado (Settings → Emails). No hace falta que sea el correo principal ni que sea público.
-6. **Comprobar.** En una ventana privada, abrir la dirección: debe mostrar «Entrar con GitHub», pasar por GitHub y llegar al tablero, con el correo en el pie de la barra lateral. Probar también con una cuenta que no esté en la lista: debe ver «Esta cuenta no tiene acceso».
+7. **Publicar:** Actions → Despliegue → Run workflow. El registro debe terminar con «Publicado con el acceso configurado».
+8. **Comprobar.** En una ventana privada, abrir la dirección: debe pedir el correo, enviar el código y mostrar el tablero, con el correo en el pie de la barra lateral. Probar también con un correo que no esté en la política: no debe recibir código.
 
-**Agregar o quitar una cuenta:** cambiar el secreto `ALLOWED_EMAILS` y publicar de nuevo. Quien sale de la lista pierde el acceso con ese despliegue, aunque su sesión no haya vencido.
+**Agregar o quitar una cuenta** exige las dos cosas: editar la política de Access y cambiar el secreto `ALLOWED_EMAILS`, y publicar de nuevo. Si solo se cambia una, la persona nueva no entra, que es el lado seguro del error.
 
-**Cerrar todas las sesiones a la vez:** en Cloudflare, borrar el secreto `SESSION_SECRET` del Worker y publicar de nuevo. El despliegue genera una llave nueva y todos deben volver a entrar.
+**Sacar a alguien de inmediato:** Zero Trust permite revocar las sesiones de un usuario; además, quitarlo de la política impide que vuelva a entrar.
 
-**Cuando el repositorio pase a la cuenta de Trusclick:** la aplicación OAuth se puede transferir desde su página («Transfer ownership»), y hay que comprobar que los secretos sigan en el repositorio.
+## Costo cero: qué lo mantiene así
 
-## Por qué no Cloudflare Access
+Cloudflare exige una tarjeta registrada para activar Zero Trust, aunque el plan Free cueste cero. La que está registrada es una tarjeta débito de Diego con saldo bajo. Nada de lo que hay cobra, y para que siga así:
 
-El plan era usar Cloudflare Access, que pone el inicio de sesión delante del Worker. Su plan gratuito cuesta USD 0, pero Cloudflare no lo activa sin una tarjeta registrada, y los socios decidieron no registrar ninguna. La variante con Access llegó a publicarse en el paquete 03 y está en el historial del repositorio, por si la decisión cambia.
+- **No subir de plan Zero Trust.** El plan Free llega a 50 personas; al llegar al tope no admite más, no cobra.
+- **No contratar Workers Paid.** Si un día se pasa un límite gratuito (100.000 solicitudes, o las lecturas y escrituras de la base), el servicio falla hasta la medianoche UTC; no cobra.
+- **No activar R2, no comprar dominios ni complementos.** Son las únicas formas de que aparezca un cobro, y ninguna ocurre sin que alguien la confirme en el panel.
+- **Solo Diego entra al panel de Cloudflare**, con verificación en dos pasos.
+
+## Cómo se llegó aquí
+
+Hubo tres variantes en tres días, y las tres están en el historial del repositorio:
+
+| Paquete | Variante | Por qué se dejó |
+|---|---|---|
+| 03 | Validación de Cloudflare Access | Se publicó cerrada mientras se decidía lo de la tarjeta |
+| 04 | Inicio de sesión con GitHub dentro del Worker | Se construyó para no registrar tarjeta. Nunca se activó |
+| 05 | Cloudflare Access otra vez | Diego registró una tarjeta débito y Zero Trust Free quedó activo, con cobro de cero |
+
+Access se prefiere porque Andrés y la cuenta de la empresa entran solo con su correo, hay menos código propio en la parte más delicada y los extraños no llegan a consumir la cuota gratuita del Worker.
 
 ## Probar en el computador
 
@@ -100,7 +111,7 @@ npx wrangler d1 migrations apply trusclick --local
 npm run dev                                     # http://localhost:8787
 ```
 
-`DEV_EMAIL` solo se atiende cuando la dirección es `localhost`. En la plataforma publicada se ignora aunque exista. El paso por GitHub de verdad no se puede probar en el computador sin crear otra aplicación OAuth que apunte a `localhost`; las pruebas lo cubren con un GitHub simulado.
+`DEV_EMAIL` solo se atiende cuando la dirección es `localhost`. En la plataforma publicada se ignora aunque exista.
 
 ## Cuando algo falla
 
@@ -108,10 +119,12 @@ npm run dev                                     # http://localhost:8787
 |---|---|---|
 | El flujo falla con «Faltan secretos en GitHub» | No están `CLOUDFLARE_API_TOKEN` o `CLOUDFLARE_ACCOUNT_ID` | Guardarlos como dice `docs/09` |
 | Falla con «Authentication error» | El token de Cloudflare no tiene el permiso necesario, o fue regenerado y GitHub guarda el anterior | Revisar el token; si hace falta, regenerarlo con «Roll» y actualizar el secreto |
-| La dirección sigue en «Acceso sin configurar» | Falta un secreto de acceso, o no se volvió a publicar después de guardarlos | Revisar los tres nombres y lanzar el flujo. La última línea del registro dice cuáles faltan |
-| GitHub muestra «The redirect_uri is not associated with this application» | La «Authorization callback URL» de la aplicación OAuth no es exactamente la dirección de la plataforma más `/auth/callback` | Corregirla en la aplicación OAuth |
-| «El inicio de sesión no se completó» siempre | `OAUTH_CLIENT_SECRET` no corresponde a la aplicación, o el navegador bloquea las cookies | Generar un secreto nuevo en la aplicación OAuth, actualizar el secreto y publicar |
-| «Esta cuenta no tiene acceso» | El correo no está en `ALLOWED_EMAILS`, está mal escrito, o no está verificado en GitHub | Corregir el secreto y publicar, o verificar el correo en GitHub |
+| La dirección abre «Acceso sin configurar» sin pedir correo | Access no está protegiendo el Worker, y además falta un secreto | Hacer los pasos 4 a 7 |
+| Pide correo, entra, y muestra «Acceso sin configurar» | Falta un secreto de acceso o no se volvió a publicar | Revisar los tres nombres y lanzar el flujo. La última línea del registro dice cuáles faltan |
+| El código nunca llega | «One-time PIN» no está activo, o el correo no está en la política | Paso 2 y paso 3. Revisar también el correo no deseado |
+| «La sesión no es válida» para todos | `POLICY_AUD` o `TEAM_DOMAIN` no corresponden | Copiar de nuevo la etiqueta AUD y el nombre de equipo, y publicar |
+| «Esta cuenta no tiene acceso» | El correo está en la política pero no en `ALLOWED_EMAILS`, o está mal escrito | Corregir el secreto y publicar |
+| «Hace falta iniciar sesión» | Se quitó la protección de Access del Worker | Repetir el paso 4 |
 
 **Volver a la versión anterior:** Cloudflare → Workers & Pages → `control` → Deployments, y reactivar la anterior. Luego corregir el cambio en GitHub, porque el siguiente despliegue vuelve a publicar lo que haya en la rama principal. Una migración ya aplicada no se deshace sola: se corrige con una migración nueva.
 
@@ -119,7 +132,8 @@ npm run dev                                     # http://localhost:8787
 
 - Se usa Wrangler 4. Cloudflare recomienda desde 2026 su CLI nueva, `cf`, que convive con Wrangler; migrar es opcional y no se ha hecho.
 - Las direcciones de vista previa están desactivadas (`preview_urls: false`).
+- `ctx.access`, la forma nueva de leer la identidad en un Worker, no llega a los Workers con archivos estáticos. Por eso se valida la cabecera `Cf-Access-Jwt-Assertion` con las llaves públicas del equipo (`<equipo>.cloudflareaccess.com/cdn-cgi/access/certs`).
+- La protección de Access a nivel de Worker no admite WebSocket. La plataforma no los usa.
 - El identificador de la base no se escribe en el repositorio: el despliegue lo consulta por nombre y arma una configuración temporal.
-- Los nombres de secretos de GitHub Actions no pueden empezar por `GITHUB_`; por eso las credenciales de la aplicación se llaman `OAUTH_…`.
-- El intercambio con GitHub usa `state` y PKCE (S256). El permiso que entrega GitHub solo alcanza para leer correos (`user:email`), se usa una vez y no se guarda.
-- Cualquier cambio en `apps/api/src/acceso.ts` o `github.ts` lleva su prueba. Hay casos para cada forma de quedarse fuera; no se elimina ninguno sin reemplazarlo.
+- Si el nombre de equipo de Zero Trust cambia, cambia `TEAM_DOMAIN` y hay que publicar de nuevo.
+- Cualquier cambio en `apps/api/src/acceso.ts` lleva su prueba en `acceso.test.ts`. Hay casos para cada forma de quedarse fuera; no se elimina ninguno sin reemplazarlo.

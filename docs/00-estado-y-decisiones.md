@@ -21,11 +21,11 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 | 24 dic 2026 | Todas las categorías | No se cierra el nicho. La captura de Dropi va por niveles: barrido completo, seguimiento diario de productos con movimiento y detalle bajo demanda (`docs/03`). |
 | 24 dic 2026 | Calculadora propia | Se empieza con la fórmula unificada de `docs/02`, sección 3.10, y se mejora por pasos. La de Andrés no tiene nada que conservar. |
 | 24 dic 2026 | Las diez reglas son empíricas | No hay herramienta ni cálculo detrás. Sus umbrales entran como hipótesis de partida en `config/strategies.yaml` y se recalibran con resultados. |
-| 24 dic 2026 | Tres cuentas con acceso | Diego, Andrés y la cuenta de la empresa. Los correos van en el secreto `ALLOWED_EMAILS`; no se escriben en el repositorio. |
+| 24 dic 2026 | Tres cuentas con acceso | Diego, Andrés y la cuenta de la empresa. Los correos van en la política de Access y en el secreto `ALLOWED_EMAILS`; no se escriben en el repositorio. |
 | 24 dic 2026 | DropKiller Advanced, primera fuente de pago | Lo contrató Diego. Entrega ventas, stock y precio diarios del catálogo de Dropi y anuncios de Meta y TikTok. Se usa por su MCP oficial, con inicio de sesión: no hay token que guardar. Detalle en «Fuentes por MCP». |
-| 25 dic 2026 | Todo gratis y sin tarjeta | Decisión de Diego: no se registra ningún medio de pago en ningún servicio, aunque el plan cueste cero. Quedan descartados Cloudflare Zero Trust (Access) y R2. La única fuente de pago es DropKiller. |
-| 25 dic 2026 | Se entra con GitHub | Como Access exige tarjeta, el inicio de sesión vive dentro del Worker: GitHub comprueba la identidad y la plataforma solo deja pasar correos verificados que estén en `ALLOWED_EMAILS`. Sesión de siete días. Andrés y la cuenta de la empresa necesitan un usuario gratuito de GitHub. Detalle en `docs/10`. |
-| 25 dic 2026 | La plataforma se publica cerrada por defecto | Solo entra quien cumple tres cosas a la vez: acceso configurado, sesión firmada vigente y correo en la lista `ALLOWED_EMAILS`. Detalle en `docs/10`. |
+| 25 dic 2026 | Todo gratis | Decisión de Diego: costo cero en almacenamiento y en usuarios. Primero pidió no registrar ninguna tarjeta; el mismo día registró una tarjeta débito suya, con saldo bajo, solo para activar Zero Trust Free. El cobro fue de cero. En Cloudflare no se contrata nada: ni planes superiores, ni Workers Paid, ni R2. La única fuente de pago es DropKiller. |
+| 25 dic 2026 | Se entra con Cloudflare Access | Código de un solo uso al correo; nadie necesita abrir cuentas nuevas. El equipo de Zero Trust se llama `holy-forest-f808` (nombre que asignó Cloudflare). La variante con GitHub del paquete 04 nunca se activó y queda en el historial. Detalle en `docs/10`. |
+| 25 dic 2026 | La plataforma se publica cerrada por defecto | Access es la primera puerta y el Worker la segunda. Solo entra quien cumple tres cosas a la vez: acceso configurado, sesión de Access válida y correo en la lista `ALLOWED_EMAILS`. Una política de Access mal configurada no abre la plataforma a extraños. Detalle en `docs/10`. |
 | 25 dic 2026 | Dirección de la plataforma | El subdominio de la cuenta de Cloudflare es `trusclickco` (`trusclick` estaba ocupado). El Worker se llama `control`: `https://control.trusclickco.workers.dev`. |
 | 25 dic 2026 | Wrangler 4 y Hono 5 para el Worker | Cloudflare recomienda desde 2026 su CLI nueva, `cf`, que convive con Wrangler. Se queda Wrangler; migrar es opcional. Decisión de implementación de Claude, reversible. |
 | 24 dic 2026 | Captura diaria con DropKiller, automática | Un proceso propio se autoriza una vez en la página de DropKiller y después renueva su permiso solo. Presupuesto: 10.000 consultas al mes, unas 330 al día. El permiso de renovación se guarda cifrado en Cloudflare, no en GitHub. |
@@ -54,16 +54,17 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 - Aplicación web en `apps/web` (React, TypeScript, Tailwind, Vite): los doce módulos navegables en computador y en celular, el logo, los cuatro filtros globales y datos sintéticos rotulados. Corre en el computador de quien la abra y, desde el paquete 03, se publica en Cloudflare.
   - Funcionan de verdad, con las fórmulas de `docs/02`: Profit Calculator, la regla de matar, seguir o escalar de Product Testing, y el POS, el DCS y las estrategias de cada ficha de producto.
   - Settings muestra las diez estrategias y los parámetros tal como están en `config/`, solo para leer.
-  - La aplicación web tiene 19 casos de prueba. Doce son la metodología, con los mismos valores esperados que en Python.
+  - La aplicación web tiene 20 casos de prueba. Doce son la metodología, con los mismos valores esperados que en Python.
 - Integración continua: metodología en Python, aplicación web (tipos, pruebas y compilación), Worker (tipos, pruebas y empaquetado sin publicar), configuración de la web al día y migraciones, en cada cambio.
 - Paquete 02 subido por Diego y comprobado: lo que está en GitHub es idéntico a lo entregado, archivo por archivo.
 - Cuenta de Cloudflare creada con el correo de la empresa. Diego confirmó el 25 de diciembre que los secretos `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` están en GitHub. El token guardado es el segundo que se generó ese día; el primero se anuló.
 - Worker `control` en `apps/api`: decide quién entra, sirve la aplicación web y dos rutas de API (`/api/me`, `/api/estado`). Su flujo de despliegue crea la base D1 `trusclick`, aplica las migraciones y publica.
   - **Primer despliegue real confirmado por Diego el 25 de diciembre** (paquete 03): flujo en verde y la dirección mostrando «Acceso sin configurar». La base existe y tiene el esquema.
-- Inicio de sesión con GitHub (paquete 04): rutas `/auth/login`, `/auth/callback` y cierre de sesión, sesión en cookie firmada, página de entrada.
-  - Probado: 52 casos en Node, con un GitHub simulado, y corrido en el computador con Wrangler: entrada, ida a GitHub, regreso forjado, sesión válida, sesión alterada y cierre.
-  - **Sin probar contra GitHub real.** Requiere la aplicación OAuth que crea Diego. La primera entrada real es la prueba.
-- La aplicación web muestra en la barra lateral la cuenta con la sesión abierta y el botón «Cerrar sesión», o «copia local» cuando corre en el computador.
+- Zero Trust Free activo en la cuenta de Cloudflare desde el 25 de diciembre, con cobro de cero.
+- El Worker valida la sesión de Cloudflare Access (paquete 05): firma, aplicación, vigencia y correo en la lista.
+  - Probado: 35 casos en Node, con sesiones firmadas por llaves locales, y corrido en el computador con Wrangler, cerrado y abierto.
+  - **Sin probar contra Access real.** Falta que Diego proteja el Worker y guarde `TEAM_DOMAIN` y `POLICY_AUD`. La primera entrada real es la prueba.
+- La aplicación web muestra en la barra lateral la cuenta con la sesión abierta y el enlace «Cerrar sesión», o «copia local» cuando corre en el computador.
 
 **Construido distinto de lo planeado, a propósito**
 
@@ -71,6 +72,10 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 - En celular las tablas se desplazan de lado; todavía no se convierten en listas, como dice `docs/05`.
 - Solo hay tema claro.
 - Colores ajustados para que el texto se lea: los tonos exactos están en `docs/05`, sección 6.4, y en `apps/web/src/index.css`.
+
+**Limpieza opcional**
+
+- `apps/api/src/github.ts` y `apps/api/src/github.test.ts` quedaron como notas de dos líneas, porque un paquete no puede borrar archivos. Diego puede borrarlos en GitHub cuando quiera; no afectan nada.
 
 **No empezado**
 
@@ -83,8 +88,7 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 |---|---|---|
 | El token de Dropi no se puede generar | Ya no bloquea | La integración por token exige la página web de una tienda, y todavía no hay tienda. Se deja de lado: la historia del mercado la trae DropKiller y los pedidos propios llegarán por el MCP oficial de Dropi cuando empiecen las ventas. `docs/03` todavía describe el camino del token; en esto vale este archivo. |
 | No hay aplicación de Mercado Libre | Diego | Crearla en el portal de desarrolladores de Mercado Libre Colombia y guardar sus credenciales en GitHub Secrets. |
-| El inicio de sesión no está activado | Diego | Crear la aplicación OAuth en GitHub, guardar `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET` y `ALLOWED_EMAILS`, subir el paquete 04 y publicar. Pasos en `docs/10`. Hasta entonces la plataforma publicada permanece cerrada. |
-| Andrés y la cuenta de la empresa no tienen usuario de GitHub | Cada uno | Abrir un usuario gratuito con el correo que está en la lista y verificarlo. |
+| El acceso no está abierto todavía | Diego | En Cloudflare: confirmar «One-time PIN», crear la política con los tres correos, proteger el Worker `control` y copiar la etiqueta AUD. En GitHub: guardar `TEAM_DOMAIN` y `POLICY_AUD`, subir el paquete 05 y publicar. Pasos en `docs/10`. Hasta entonces la plataforma publicada permanece cerrada. |
 
 ## Fuentes por MCP
 
@@ -118,8 +122,8 @@ Verificado el 24 de diciembre de 2026 en las páginas oficiales de cada servicio
 Orden acordado con Diego el 24 de diciembre, tras la compra de DropKiller, y ajustado el 25.
 
 1. En la configuración de GitHub de Diego, activar la privacidad del correo: el primer cambio dejó su correo personal visible en el historial público, y cada subida manual lo repite.
-2. Diego activa el inicio de sesión: aplicación OAuth, tres secretos, paquete 04 y primera entrada real (`docs/10`).
-3. Andrés y la cuenta de la empresa abren su usuario de GitHub y entran.
+2. Diego termina la configuración de Access, sube el paquete 05 y hace la primera entrada real (`docs/10`).
+3. Andrés y la cuenta de la empresa entran con su correo.
 4. Diego conecta DropKiller a Claude como conector personalizado. Claude recorre las herramientas y anota campos, historia disponible y consumo de consultas.
 5. Los socios recorren la plataforma y anotan ajustes (F1-13).
 6. Primera selección semanal con datos reales de DropKiller, pasada por las compuertas, el POS y el DCS, con la verificación del Top 10 en Dropi.
@@ -147,3 +151,5 @@ Orden acordado con Diego el 24 de diciembre, tras la compra de DropKiller, y aju
 - **25 dic 2026, paquete de cambios 03.** Worker `control` cerrado por defecto, con validación de Cloudflare Access y lista de correos; rutas `/api/me` y `/api/estado`; despliegue desde GitHub Actions con creación de la base y migraciones; la web muestra la sesión; acciones de GitHub actualizadas a la versión 6, porque los ejecutores ya no traen Node 20; `docs/10` con el despliegue y el acceso; `docs/09` con los secretos de acceso. Probado en Node y en local; el despliegue real queda por confirmar.
 - **25 dic 2026.** Paquete 03 comprobado en GitHub y primer despliegue real confirmado: la plataforma está publicada y cerrada. Diego decidió que todo sea gratis y sin tarjeta, y que se entre con GitHub.
 - **25 dic 2026, paquete de cambios 04.** Inicio de sesión con GitHub dentro del Worker, en reemplazo de Cloudflare Access: intercambio con `state` y PKCE, sesión de siete días en cookie firmada, llave de sesiones generada por el despliegue, páginas de entrada y botón de cierre. `docs/10` reescrito; `docs/09` con los secretos nuevos. Probado en Node y en local; la entrada con GitHub real queda por confirmar.
+- **25 dic 2026, noche.** Diego activó Zero Trust Free con su tarjeta débito; cobro de cero. Se vuelve a Cloudflare Access como inicio de sesión.
+- **25 dic 2026, paquete de cambios 05.** El Worker valida de nuevo la sesión de Cloudflare Access; se retira el inicio de sesión con GitHub. `/api/me` entrega la dirección de salida de Access y la web la usa en «Cerrar sesión». `docs/10` reescrito con los pasos de Access, lo que mantiene el costo en cero y la historia de las tres variantes. La entrada con Access real queda por confirmar.

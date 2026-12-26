@@ -39,10 +39,12 @@ export default function Layout() {
         </nav>
         <div className="border-t border-white/10 px-5 py-3 text-xs text-[#8ea0c8]">
           {sesion.estado === "abierta" && (
-            <form method="post" action="/auth/logout" className="mb-1">
+            <div className="mb-1">
               <p className="truncate text-[#c9d6f0]" title={sesion.correo}>Sesión: {sesion.correo}</p>
-              <button type="submit" className="mt-1 rounded-md border border-white/25 px-2 py-1 text-[#c9d6f0] hover:bg-profundo hover:text-white">Cerrar sesión</button>
-            </form>
+              {sesion.salir && (
+                <a href={sesion.salir} className="mt-1 inline-block rounded-md border border-white/25 px-2 py-1 text-[#c9d6f0] hover:bg-profundo hover:text-white">Cerrar sesión</a>
+              )}
+            </div>
           )}
           {sesion.estado === "local" && <p className="text-[#c9d6f0]">Copia local, sin sesión</p>}
           <p>Versión de prueba. Uso privado de los socios.</p>

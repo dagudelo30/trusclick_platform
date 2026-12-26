@@ -58,19 +58,19 @@ python db/check_migrations.py                 # 16 tablas en una base vacía
 
 cd apps/web
 npm run typecheck
-npm test                                      # 19 casos: la metodología en pantalla da lo mismo que en Python
+npm test                                      # 20 casos: la metodología en pantalla da lo mismo que en Python
 npm run build
 
 cd ../api
 npm ci
 npm run typecheck
-npm test                                      # 52 casos: quién entra, inicio de sesión, rutas y despliegue
+npm test                                      # 35 casos: quién entra, rutas y despliegue
 npm run empaquetar                            # arma el Worker sin publicarlo
 ```
 
 ## Publicación
 
-La plataforma se publica sola en Cloudflare cuando cambia la rama principal, y queda cerrada hasta que se active el inicio de sesión con GitHub. Todo es gratuito y sin tarjeta. Cómo funciona, cómo se abre para las tres cuentas y qué hacer si falla: [`docs/10-despliegue-y-acceso.md`](docs/10-despliegue-y-acceso.md).
+La plataforma se publica sola en Cloudflare cuando cambia la rama principal. El inicio de sesión lo hace Cloudflare Access, con un código al correo, y el costo es cero. Cómo funciona, cómo se abre para las tres cuentas y qué hacer si falla: [`docs/10-despliegue-y-acceso.md`](docs/10-despliegue-y-acceso.md).
 
 ## Documentación
 
@@ -94,7 +94,7 @@ La plataforma se publica sola en Cloudflare cuando cambia la rama principal, y q
 El código y la metodología están a la vista. Lo que nunca debe entrar aquí:
 
 - Secretos, tokens y contraseñas. Van en GitHub Secrets y en los secretos del Worker.
-- Correos de quienes tienen acceso. Van en el secreto `ALLOWED_EMAILS`.
+- Correos de quienes tienen acceso. Van en la política de Cloudflare Access y en el secreto `ALLOWED_EMAILS`.
 - Datos capturados, selecciones semanales y resultados de pruebas. Viven en el lago de datos y en la base.
 
 Todos los derechos reservados. Publicar el código no concede licencia para usarlo.

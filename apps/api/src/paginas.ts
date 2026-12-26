@@ -1,14 +1,15 @@
-// Lo que ve quien todavía no está dentro. Páginas mínimas, sin recursos externos y sin detalles de
-// configuración: el motivo exacto queda en el registro del Worker, no en la pantalla.
+// Lo que ve quien no puede entrar. Páginas mínimas, sin recursos externos y sin detalles de configuración:
+// el motivo exacto queda en el registro del Worker, no en la pantalla.
 import type { Acceso } from "./acceso";
 
-export type Pantalla = "sin_configurar" | "entrada" | "no_autorizado" | "fallo";
+export type Pantalla = Exclude<Acceso, { estado: "permitido" }>["estado"];
 
 interface Contenido {
   codigo: number;
   titulo: string;
   detalle: string;
-  accion?: { texto: string; destino: string };
+  /** Texto del botón que cierra la sesión de Access para entrar con otro correo. */
+  salir?: string;
 }
 
 const CONTENIDO: Record<Pantalla, Contenido> = {
@@ -17,23 +18,22 @@ const CONTENIDO: Record<Pantalla, Contenido> = {
     titulo: "Acceso sin configurar",
     detalle: "La plataforma está publicada pero todavía no tiene activo el inicio de sesión. Hasta entonces permanece cerrada.",
   },
-  entrada: {
-    codigo: 401,
-    titulo: "Plataforma privada",
-    detalle: "Solo entran las cuentas autorizadas de Trusclick. La identidad la comprueba GitHub; aquí no se guarda ninguna contraseña.",
-    accion: { texto: "Entrar con GitHub", destino: "/auth/login" },
+  sin_sesion: {
+    codigo: 403,
+    titulo: "Hace falta iniciar sesión",
+    detalle: "Esta dirección solo abre pasando por el inicio de sesión de Trusclick, y esta solicitud llegó sin él.",
+  },
+  sesion_invalida: {
+    codigo: 403,
+    titulo: "La sesión no es válida",
+    detalle: "La sesión venció o no corresponde a esta plataforma.",
+    salir: "Volver a entrar",
   },
   no_autorizado: {
     codigo: 403,
     titulo: "Esta cuenta no tiene acceso",
-    detalle: "Iniciaste sesión en GitHub, pero ninguno de los correos verificados de esa cuenta está entre los autorizados.",
-    accion: { texto: "Probar con otra cuenta", destino: "/auth/login?otra=1" },
-  },
-  fallo: {
-    codigo: 400,
-    titulo: "El inicio de sesión no se completó",
-    detalle: "GitHub no confirmó la entrada o el intento tardó demasiado. No se abrió ninguna sesión.",
-    accion: { texto: "Intentar de nuevo", destino: "/auth/login" },
+    detalle: "Iniciaste sesión, pero tu correo no está entre las cuentas autorizadas de Trusclick.",
+    salir: "Entrar con otro correo",
   },
 };
 
@@ -45,7 +45,7 @@ const CABECERAS = {
   "referrer-policy": "no-referrer",
 };
 
-const html = ({ titulo, detalle, accion }: Contenido) => `<!doctype html>
+const html = ({ titulo, detalle, salir }: Contenido, salida: string | null) => `<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -68,36 +68,32 @@ const html = ({ titulo, detalle, accion }: Contenido) => `<!doctype html>
   <p class="marca">Trusclick</p>
   <h1>${titulo}</h1>
   <p>${detalle}</p>
-  ${accion ? `<a class="accion" href="${accion.destino}">${accion.texto}</a>` : ""}
+  ${salir && salida ? `<a class="accion" href="${salida}">${salir}</a>` : ""}
 </main>
 </body>
 </html>`;
 
 /** Página o JSON, según quién pregunte: la API responde en JSON; todo lo demás, con la página. */
-export function responder(pantalla: Pantalla, request: Request, cabecerasExtra: Record<string, string> = {}): Response {
+export function responder(pantalla: Pantalla, request: Request, salida: string | null = null): Response {
   const contenido = CONTENIDO[pantalla];
   const ruta = new URL(request.url).pathname;
   if (ruta === "/api" || ruta.startsWith("/api/")) {
-    return Response.json({ error: contenido.titulo, estado: pantalla }, { status: contenido.codigo, headers: { ...CABECERAS, ...cabecerasExtra } });
+    return Response.json({ error: contenido.titulo, estado: pantalla }, { status: contenido.codigo, headers: CABECERAS });
   }
-  return new Response(html(contenido), {
+  return new Response(html(contenido, salida), {
     status: contenido.codigo,
     headers: {
       ...CABECERAS,
-      ...cabecerasExtra,
       "content-type": "text/html; charset=utf-8",
       "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
     },
   });
 }
 
-export function pantallaDe(acceso: Exclude<Acceso, { estado: "permitido" }>): Pantalla {
-  if (acceso.estado === "sin_configurar") return "sin_configurar";
-  if (acceso.estado === "no_autorizado") return "no_autorizado";
-  return "entrada";
-}
-
-/** Deja constancia del motivo en el registro, sin correos, permisos ni sesiones. */
-export function anotar(mensaje: string): void {
-  console.warn(mensaje);
+/** Deja constancia del motivo en el registro, sin correos ni sesiones. */
+export function anotar(acceso: Exclude<Acceso, { estado: "permitido" }>): void {
+  if (acceso.estado === "sin_configurar") console.warn(`Acceso sin configurar. Faltan o no son válidos: ${acceso.faltan.join(", ")}`);
+  else if (acceso.estado === "sin_sesion") console.warn("Solicitud sin sesión de Access: ¿está Access delante del Worker?");
+  else if (acceso.estado === "sesion_invalida") console.warn(`Sesión rechazada: ${acceso.motivo}`);
+  else console.warn("Sesión válida de un correo que no está en ALLOWED_EMAILS");
 }

@@ -22,7 +22,7 @@ Las sesiones de Claude no escriben en GitHub; los socios lo decidieron así. El 
 
 1. **Al empezar**, descarga el repositorio público y trabaja sobre esa copia. Si la sesión anterior entregó un paquete, comprueba primero que lo que está en GitHub coincide con lo entregado.
 2. **Al terminar**, entrega a Diego un paquete numerado, `trusclick_platform-cambios-NN.zip`, con solo los archivos nuevos o cambiados, cada uno en su ruta. El número sigue al último de la bitácora de `docs/00-estado-y-decisiones.md`.
-3. **Diego lo sube** desde la página del repositorio, con «Add file → Upload files», arrastrando el contenido del paquete descomprimido. Subir no borra nada: si hay que eliminar o mover un archivo, díselo aparte, con la ruta exacta.
+3. **Diego lo sube** desde la página del repositorio, con «Add file → Upload files», arrastrando el contenido del paquete descomprimido. Subir no borra nada: si hay que eliminar o mover un archivo, díselo aparte, con la ruta exacta. Si dejar el archivo viejo rompería las pruebas o la compilación, el paquete lo reemplaza por una nota de dos líneas que no estorba (como `apps/api/src/github.ts` en el paquete 05) y el borrado queda como limpieza opcional.
 4. Anota el paquete en la bitácora, con una línea que diga qué trae.
 
 No le pidas a Diego que conecte GitHub a Claude ni que entregue tokens de GitHub.
@@ -51,7 +51,7 @@ npm run dev                         # http://localhost:8787, con .dev.vars (ver 
 ## Reglas
 
 - **Nunca** escribas en el repositorio secretos, tokens, correos de acceso, datos capturados, selecciones semanales ni resultados de pruebas. Los secretos van en GitHub Secrets y en los secretos del Worker; los datos, en el lago y en D1.
-- **Todo gratis y sin tarjeta.** No contrates ni actives servicios de pago, y no propongas registrar un medio de pago en ningún servicio, aunque el plan cueste cero: los socios ya dijeron que no (Cloudflare Zero Trust y R2 quedaron descartados por eso). La única fuente de pago es DropKiller, que contrató Diego.
+- **Todo gratis.** No contrates ni actives servicios de pago. En Cloudflare hay una tarjeta débito de Diego registrada, porque Zero Trust Free la exige; eso no autoriza a contratar nada: ni subir de plan, ni Workers Paid, ni R2, ni dominios. No propongas registrar medios de pago en otros servicios. La única fuente de pago es DropKiller, que contrató Diego.
 - **Sin scraping autenticado.** Solo API con token propio, descargas oficiales, captura manual dentro de la plataforma o proveedores de pago autorizados.
 - **El logo no se modifica.** Está en `apps/web/public/brand/` con su fondo oscuro. No se recorta, no se le quita el fondo, no se le aplican filtros. La marca es «Trusclick», no «TrustClick».
 - **Ventas reales y estimadas no se mezclan.** Lo que sale de la caída de stock se llama «ventas estimadas» en código, base y pantalla. Toda cifra lleva su tipo de evidencia: medido, estimado, manual, inferido o sintético.
@@ -60,7 +60,7 @@ npm run dev                         # http://localhost:8787, con .dev.vars (ver 
 - **Si cambias una fórmula, cambia su caso dorado y su documento en el mismo cambio.** `pipelines/tests/test_metodologia.py` y `docs/02` deben decir lo mismo que el código.
 - **La metodología existe dos veces y deben dar lo mismo:** `pipelines/trusclick/` para los procesos y `apps/web/src/lib/metodologia.ts` para la pantalla. Una fórmula se cambia en las dos, con los mismos valores esperados en `test_metodologia.py` y en `metodologia.test.ts`. El redondeo es el convencional: el medio peso sube.
 - **`apps/web/src/data/config.generated.json` no se edita.** Sale de `config/*.yaml` con `python -m trusclick.exportar_config`; la integración continua falla si está desactualizado.
-- **La plataforma publicada está cerrada por defecto y así se queda.** `apps/api/src/acceso.ts` exige acceso configurado, sesión firmada vigente y correo en `ALLOWED_EMAILS`; la sesión se obtiene con GitHub (`github.ts`). No agregues rutas que se salten esa comprobación, ni atajos que funcionen fuera de `localhost`, ni un sistema propio de contraseñas. Todo cambio ahí lleva su prueba.
+- **La plataforma publicada está cerrada por defecto y así se queda.** Cloudflare Access va delante, y aun así `apps/api/src/acceso.ts` exige acceso configurado, sesión de Access válida y correo en `ALLOWED_EMAILS`. No agregues rutas que se salten esa comprobación, ni atajos que funcionen fuera de `localhost`, ni un sistema propio de contraseñas. Todo cambio ahí lleva su prueba.
 - **El registro de GitHub Actions es público.** Ningún paso ni script imprime valores de secretos, correos ni datos; solo nombres.
 - **Ni correos ni identificadores de cuenta en `wrangler.json`.** El despliegue arma una configuración temporal con lo que haga falta.
 - **No puedes probar contra la cuenta real de Cloudflare.** Lo que sí: pruebas en Node, `npm run empaquetar`, y `wrangler dev` con la base local. Dilo así al entregar; el primer despliegue real lo confirma Diego en la pestaña Actions.

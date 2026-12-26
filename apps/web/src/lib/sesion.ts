@@ -2,14 +2,15 @@
 // En el computador, sin API, la aplicación funciona igual y lo dice: «copia local».
 import { useEffect, useState } from "react";
 
-export type Sesion = { estado: "cargando" } | { estado: "local" } | { estado: "abierta"; correo: string };
+export type Sesion = { estado: "cargando" } | { estado: "local" } | { estado: "abierta"; correo: string; salir: string | null };
 
 /** Solo cuenta como sesión una respuesta correcta, en JSON y con un correo. Todo lo demás es copia local. */
 export function interpretarSesion(correcta: boolean, tipo: string | null, cuerpo: unknown): Sesion {
-  const correo = typeof cuerpo === "object" && cuerpo !== null ? (cuerpo as { correo?: unknown }).correo : undefined;
-  return correcta && (tipo ?? "").includes("application/json") && typeof correo === "string" && correo.includes("@")
-    ? { estado: "abierta", correo }
-    : { estado: "local" };
+  const datos = typeof cuerpo === "object" && cuerpo !== null ? (cuerpo as { correo?: unknown; salir?: unknown }) : {};
+  if (!correcta || !(tipo ?? "").includes("application/json") || typeof datos.correo !== "string" || !datos.correo.includes("@")) return { estado: "local" };
+  // Solo se acepta como salida una dirección de Cloudflare Access; cualquier otra cosa se ignora.
+  const salir = typeof datos.salir === "string" && /^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com\/cdn-cgi\/access\/logout$/.test(datos.salir) ? datos.salir : null;
+  return { estado: "abierta", correo: datos.correo, salir };
 }
 
 export function useSesion(): Sesion {
