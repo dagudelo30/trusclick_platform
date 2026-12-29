@@ -1,5 +1,5 @@
 # Productos de hoy: qué se le pide cada mañana a DropKiller y cómo se escogen los cinco.
-# La explicación está en docs/02, sección 3.15. La hora está en apps/api/wrangler.json.
+# La explicación está en docs/02, sección 3.15, y desde cero en docs/11. La hora está en apps/api/wrangler.json.
 
 consulta:                        # filtros que aplica DropKiller sobre el catálogo de Dropi Colombia
   ventas_7d_minimas: 30          # ventas ESTIMADAS por caída de stock
@@ -29,7 +29,8 @@ orden:
     - {nombre: precio alto, hasta: 1000000, cupos: 1}
   # Probabilidad de vender 100 unidades o más en los 30 días siguientes, según las ventas de 7 días y los días
   # con venta. Regresión logística con 272 observaciones de 58 productos del catálogo de Dropi en DropKiller,
-  # entre marzo y noviembre de 2026. No usa resultados de los socios.
+  # entre abril y noviembre de 2026. No usa resultados de los socios. Solo 30 de esas observaciones eran de
+  # productos que ya vendían 30 o más en 7 días: sirve para ordenar, no como probabilidad exacta.
   sigue_vendiendo: {base: -5.66, ventas_7d: 0.92, dias_con_venta: 0.66}
 
 categorias_excluidas: [moda-ropa, sex-shop, defensa-personal]

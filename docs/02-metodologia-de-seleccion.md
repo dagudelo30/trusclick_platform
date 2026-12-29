@@ -246,7 +246,7 @@ Si el puntaje no le gana a una regla simple, se usa la regla simple. Lo dice la 
 
 ### 3.15 Productos de hoy: los cinco de cada día
 
-> Vigente desde el 29 de diciembre de 2026. Es lo que hoy propone la plataforma. El POS de 24 indicadores (sección 3.6) sigue en el plan, pero no se construye hasta que demuestre que ordena mejor que esto.
+> Vigente desde el 29 de diciembre de 2026. Es lo que hoy propone la plataforma. La misma explicación, desde cero y sin tecnicismos, está en [`docs/11`](11-como-se-escogen-los-productos.md). El POS de 24 indicadores (sección 3.6) sigue en el plan, pero no se construye hasta que demuestre que ordena mejor que esto.
 
 Los números y las palabras están en `config/seleccion_diaria.yaml`. El código es uno solo, `apps/web/src/lib/seleccion.ts`: el Worker lo usa al capturar y la pantalla al mostrar.
 
@@ -261,6 +261,8 @@ Los números y las palabras están en `config/seleccion_diaria.yaml`. El código
 `Probabilidad = 1 ÷ (1 + e^−(−5,66 + 0,92 · ln(1 + ventas 7 d) + 0,66 · ln(1 + días con venta)))`
 
 Es la probabilidad de vender 100 unidades o más en los 30 días siguientes, entre todos los que venden el producto. Sale de una regresión logística con 272 observaciones de 58 productos del catálogo, sin resultados de los socios. **No es la probabilidad de que le funcione a Trusclick.** Con 150 ventas en 7 días y 25 días con venta da 75 %.
+
+Qué tanto se le puede creer: al predecir cada producto sin haberlo usado en el ajuste, entre los que ya vendían 30 o más en 7 días ordenó bien el 79 % de las parejas (AUC 0,79). Pero son solo 30 observaciones de 22 productos. Sirve para ordenar; el porcentaje exacto no está probado, sobre todo por encima de 75 %.
 
 **5. Los cinco.** Con un margen fijo, lo caro siempre deja más pesos por venta y llenaría la lista. Por eso los cupos se reparten: dos de menos de 100.000, dos de 100.000 a 200.000 y uno de más de 200.000. Máximo dos por categoría, y el mismo producto con varios proveedores cuenta una vez. Se muestran del que más seguro sigue vendiendo al que menos.
 

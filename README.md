@@ -59,7 +59,7 @@ python db/check_migrations.py                 # 20 tablas en una base vacía
 
 cd apps/web
 npm run typecheck
-npm test                                      # 45 casos: la metodología en pantalla da lo mismo que en Python
+npm test                                      # 46 casos: la metodología en pantalla da lo mismo que en Python
 npm run build
 
 cd ../api
@@ -88,6 +88,7 @@ La plataforma se publica sola en Cloudflare cuando cambia la rama principal. El 
 | [`docs/08-referencias.md`](docs/08-referencias.md) | Fuentes consultadas |
 | [`docs/09-cuentas-y-secretos.md`](docs/09-cuentas-y-secretos.md) | Qué cuentas hacen falta y con qué nombre se guarda cada secreto |
 | [`docs/10-despliegue-y-acceso.md`](docs/10-despliegue-y-acceso.md) | Cómo se publica, cómo se abre el acceso y qué hacer cuando falla |
+| [`docs/11-como-se-escogen-los-productos.md`](docs/11-como-se-escogen-los-productos.md) | **La selección explicada desde cero**, para quien nunca ha trabajado en comercio electrónico |
 | [`docs/plan-maestro/index.html`](docs/plan-maestro/index.html) | El plan en una sola página, con diagramas y wireframes |
 
 ## Este repositorio es público

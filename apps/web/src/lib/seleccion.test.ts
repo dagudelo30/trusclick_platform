@@ -104,5 +104,30 @@ describe("los cinco del día", () => {
     expect(escoger([p], { ...SUPUESTOS, cpa: 40_000 }).top).toHaveLength(0);
   });
 
+  it("el ejemplo de docs/11 sigue siendo cierto", () => {
+    const ejemplo = ([
+      // nombre, categoría, costo, sugerido, ventas 7 d, días con venta → precio, utilidad, puntaje
+      ["Proyector portátil", "tecnologia", 190_000, 320_000, 60, 20, 292_990, 58_711, 31_281],
+      ["Cámara de seguridad", "tecnologia", 120_000, 190_000, 80, 21, 205_990, 41_711, 25_201],
+      ["Aspiradora de mano", "aseo-limpieza", 60_000, 95_000, 260, 27, 130_990, 26_711, 22_438],
+      ["Masajeador de cuello", "salud-bienestar", 68_000, 130_000, 150, 24, 140_990, 28_711, 21_434],
+      ["Juego de sartenes", "cocina", 85_000, 140_000, 95, 22, 161_990, 32_711, 21_184],
+      ["Organizador giratorio", "hogar-deco", 35_000, 75_000, 210, 26, 99_990, 20_711, 16_740],
+      ["Lámpara de lectura", "tecnologia", 22_000, 60_000, 320, 28, 82_990, 16_711, 14_483],
+      ["Soporte para celular", "automotriz", 20_000, 65_000, 110, 19, 80_990, 16_711, 10_979],
+      ["Cepillo quitapelos", "mascotas", 18_000, 35_000, 900, 30, 77_990, 15_711, 0],
+    ] as const);
+    const s = escoger(ejemplo.map(([nombre, categoria, costo, sugerido, ventas_7d, dias_venta]) => candidato({ nombre, categoria, costo, sugerido, ventas_7d, dias_venta })), SUPUESTOS);
+    expect(s.top.map((p) => p.nombre)).toEqual(["Lámpara de lectura", "Aspiradora de mano", "Organizador giratorio", "Masajeador de cuello", "Proyector portátil"]);
+    expect(s.caros).toBe(1);
+    for (const p of [...s.top, ...s.siguientes]) {
+      const [, , , , , , precio, queda, puntaje] = ejemplo.find((e) => e[0] === p.nombre)!;
+      expect([p.precio, Math.round(p.utilidad), Math.round(p.puntaje)], p.nombre).toEqual([precio, queda, puntaje]);
+      expect(typeof filtrar(crudo({ name: p.nombre, categorySlug: p.categoria })), p.nombre).toBe("object");
+    }
+    expect(filtrar(crudo({ name: "Faja moldeadora" }))).toBe("lleva_tallas");
+    expect(filtrar(crudo({ name: "Armario de tela de tres puertas" }))).toBe("voluminoso");
+  });
+
   it("sin candidatos no falla", () => expect(escoger([], SUPUESTOS)).toEqual({ top: [], siguientes: [], elegibles: 0, caros: 0, repetidos: 0 }));
 });
