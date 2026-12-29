@@ -1,7 +1,7 @@
 {
   "aviso": "Archivo generado desde config/*.yaml. No editar: correr python -m trusclick.exportar_config",
   "parametros": {
-    "version_metodologia": "0.2",
+    "version_metodologia": "0.3",
     "pos": {
       "pesos": {
         "traccion": 15,
@@ -47,15 +47,15 @@
       "permanencia_robusta": 0.7
     },
     "calculadora": {
-      "k": 0.85,
-      "d": 0.75,
-      "flete_ida": 15000,
-      "flete_retorno": 15000,
-      "comision": 0.02,
-      "merma": 0,
-      "impuestos": 0,
-      "holgura_objetivo": 1.5,
-      "cpa_esperado_por_defecto": 20000
+      "flete": 20000,
+      "efectividad": 0.85,
+      "costos_admin": 0,
+      "fulfillment": 2000,
+      "cpa": 15000,
+      "cancelaciones": 0.2,
+      "margen": 0.2,
+      "recargo_comparacion": 0.35,
+      "terminacion_precio": 990
     },
     "prueba": {
       "umbral_matar": 0.1,

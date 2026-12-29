@@ -4,6 +4,8 @@
 
 ## 7. Roadmap y backlog por fases
 
+> **Orden vigente desde el 29 de diciembre de 2026:** primero el módulo que encuentra productos y su calculadora. Los pasos están en [00-estado-y-decisiones.md](00-estado-y-decisiones.md), «Próximos pasos». Lo que necesita ventas propias (Product Testing, Sales y Logistics Intelligence) queda para después.
+
 Las semanas se cuentan desde la aprobación. Si aprueban antes del 4 de enero de 2027, la semana 1 empieza ese lunes. Asumí que Diego lleva datos y tecnología y Andrés lo comercial; corrijan los responsables si el reparto es otro.
 
 *Calendario: Fase 0 hasta el 3 de enero; Fase 1 en las semanas 1 y 2 (4 al 17 de enero); captura diaria desde la semana 1 sin interrupción; Fase 2 en las semanas 3 a 6 (18 de enero al 14 de febrero); Fase 3 en las semanas 7 a 12 (15 de febrero al 28 de marzo); Fase 4 desde la semana 13 (29 de marzo). Hitos: plataforma navegable en la semana 2, primeras pruebas con reglas de 7 días en la semana 4, primer Top con reglas de 30 días en la semana 6, informe de validación en la semana 12.*
@@ -60,7 +62,7 @@ Esfuerzo: S es hasta un día, M dos o tres días, L cuatro o cinco. Incluye la r
 
 - Hay al menos 30 días seguidos de serie diaria para los productos en seguimiento, en todas las categorías.
 - Las diez estrategias corren desde configuración y cada una tiene pruebas automáticas con casos revisados por Andrés.
-- La calculadora reproduce los valores de referencia: 25.500 y 15.938.
+- La calculadora reproduce la hoja de Andrés: con un costo de 60.000 da un precio sugerido de 130.349.
 - Ningún concepto con DCS menor de 40 aparece como recomendado, y toda cifra muestra su tipo de evidencia.
 - Existe un informe que compara la estimación por stock con la referencia externa en 50 productos.
 - El ranking de una semana pasada se puede recalcular y da el mismo resultado.

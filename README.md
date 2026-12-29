@@ -2,7 +2,7 @@
 
 Plataforma privada de inteligencia comercial para e-commerce y dropshipping contraentrega en Colombia, con Estados Unidos como radar de tendencias. Cada semana propone de tres a cinco productos para probar, con su evidencia, su rentabilidad esperada y su riesgo, y aprende de los resultados.
 
-**Estado:** Fase 1 en curso. Hay plan, configuración, motor de la metodología con pruebas, esquema de la base, la aplicación web con los doce módulos sobre datos sintéticos rotulados y el Worker que la publica en Cloudflare, cerrada por defecto. Todavía no tiene conectores de datos.
+**Estado:** Fase 1 en curso. Hay plan, configuración, motor de la metodología con pruebas, esquema de la base, la aplicación web con los doce módulos sobre datos sintéticos rotulados y el Worker que la publica en Cloudflare, cerrada por defecto. La calculadora de precios ya funciona con cifras propias. Todavía no tiene conectores de datos.
 
 ## Qué hay
 
@@ -51,20 +51,20 @@ Todo lo que se ve son datos sintéticos, y así lo dice la etiqueta naranja del 
 
 ```bash
 pip install -e "pipelines[dev]"
-pytest pipelines                              # 25 casos de la metodología
+pytest pipelines                              # 26 casos de la metodología
 ruff check pipelines
 python -m trusclick.exportar_config --check   # la web usa la misma configuración que config/
 python db/check_migrations.py                 # 16 tablas en una base vacía
 
 cd apps/web
 npm run typecheck
-npm test                                      # 20 casos: la metodología en pantalla da lo mismo que en Python
+npm test                                      # 28 casos: la metodología en pantalla da lo mismo que en Python
 npm run build
 
 cd ../api
 npm ci
 npm run typecheck
-npm test                                      # 35 casos: quién entra, rutas y despliegue
+npm test                                      # 40 casos: quién entra, rutas, valores guardados y despliegue
 npm run empaquetar                            # arma el Worker sin publicarlo
 ```
 

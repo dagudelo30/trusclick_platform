@@ -86,7 +86,7 @@ Todas las rutas viven bajo `/api`, exigen la sesión de Access y devuelven JSON 
 
 - **Tres ambientes.** Local, con Wrangler y una base SQLite sembrada con datos sintéticos. Vista previa, una URL por cada cambio propuesto. Producción, que se actualiza sola al fusionar en la rama principal.
 - **Migraciones.** Archivos SQL numerados, aplicados por el flujo de despliegue antes de publicar. Nunca se edita una migración ya aplicada.
-- **Pruebas automáticas.** Casos dorados para las fórmulas: la calculadora debe devolver 25.500 y 15.938 con el ejemplo de la metodología, y la regla de matar o escalar debe reproducir su tabla. Pruebas de contrato por conector, pruebas de componentes y una prueba de humo que recorre los doce módulos.
+- **Pruebas automáticas.** Casos dorados para las fórmulas: la calculadora debe devolver un precio sugerido de 130.349 para un costo de 60.000, y la regla de matar o escalar debe reproducir su tabla. Pruebas de contrato por conector, pruebas de componentes y una prueba de humo que recorre los doce módulos.
 - **Conexión con Cloudflare.** Hay dos caminos gratuitos: GitHub Actions despliega con Wrangler y un token guardado en los secretos, o Cloudflare se conecta al repositorio y construye en cada cambio. Uso el primero, porque deja pruebas y despliegue en un mismo flujo.
 - **Secretos.** Tokens de Dropi, Mercado Libre, Meta, Hugging Face y Cloudflare en GitHub Secrets y en los secretos del Worker. El archivo local de variables está excluido del repositorio y gitleaks revisa cada cambio.
 - **Documentación.** README con puesta en marcha, un manual de operación para cuando falle una corrida y un registro corto de decisiones de arquitectura.
@@ -98,11 +98,11 @@ Lo que existe hoy en `apps/api`. Donde difiera de las secciones anteriores, vale
 - **Un Worker, `control`.** Recibe todas las solicitudes, también las de archivos estáticos (`assets.run_worker_first`), y decide primero si quien pide puede entrar. Después entrega la aplicación web o atiende la API. Está escrito con Hono 5.
 - **Cloudflare Access delante.** Hace el inicio de sesión con un código al correo y solo deja pasar a los correos de su política. El Worker valida la sesión que Access firma (`jose`, llaves públicas del equipo) y repite la comprobación del correo contra `ALLOWED_EMAILS`.
 - **Cerrado por defecto.** Tres condiciones a la vez: acceso configurado, sesión de Access válida para esta aplicación y correo en la lista. El detalle y las pantallas están en `docs/10-despliegue-y-acceso.md`.
-- **API.** Dos rutas: `GET /api/me`, con el correo de la sesión y la dirección para cerrarla, y `GET /api/estado`, que comprueba que la base responde y tiene el esquema. Las demás rutas de 4.5 se agregan cuando haya datos que servir.
+- **API.** Tres grupos: `GET` y `PUT /api/calculadora`, que leen y guardan los valores por defecto de la calculadora en la tabla `parametros`; `GET /api/me`, con el correo de la sesión y la dirección para cerrarla, y `GET /api/estado`, que comprueba que la base responde y tiene el esquema. Las demás rutas de 4.5 se agregan cuando haya datos que servir.
 - **Base.** D1 `trusclick`, con el esquema de `db/migrations`. El despliegue la crea si no existe y aplica las migraciones antes de publicar.
 - **Despliegue.** `.github/workflows/deploy.yml` llama a `apps/api/scripts/desplegar.mjs` en cada cambio de la rama principal.
 - **Ambientes.** Dos por ahora: el computador, con Wrangler y una base local, y producción. Las vistas previas por cambio están desactivadas.
-- **Pruebas.** 35 casos en `apps/api`: cada forma de quedarse fuera, cada ruta y las piezas del despliegue. Corren en Node, con sesiones firmadas por llaves locales con la misma forma que las de Access.
+- **Pruebas.** 40 casos en `apps/api`: cada forma de quedarse fuera, cada ruta y las piezas del despliegue. Corren en Node, con sesiones firmadas por llaves locales con la misma forma que las de Access.
 
 ## 5. Autenticación y seguridad
 

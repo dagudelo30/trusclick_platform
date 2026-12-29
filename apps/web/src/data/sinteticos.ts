@@ -3,7 +3,7 @@
 // metodología real (lib/metodologia.ts) sobre estos datos inventados.
 import config from "./config.generated.json";
 import {
-  CPA_ESPERADO, ESTRATEGIAS, cpaMaximo, dcs, evaluarEstrategia, lecturaDcs, pos, precioSugerido,
+  ESTRATEGIAS, SUPUESTOS, cpaMaximo, dcs, evaluarEstrategia, lecturaDcs, pos, precioSugerido,
   type LecturaDcs, type ResultadoEstrategia, type ResultadoPos,
 } from "../lib/metodologia";
 
@@ -15,7 +15,7 @@ interface Base {
   costo: number; precio: number; stock: number; ventas7d: number; ventas30d: number;
   diasConVenta30d: number; diasConVenta7d: number; proveedoresDropi: number;
   anunciantesCo: number | null; persistenciaDias: number | null; copias: number | null;
-  diasParaTemporada?: number; claridad: number | null; marcas: string[]; compuertaFalla?: string;
+  diasParaTemporada?: number; claridad: number | null; marcas: string[];
   // puntaje 0–100 de cada dimensión; null = sin datos
   dim: [number | null, number | null, number | null, number | null, number | null, number | null, number | null, number | null];
   evidencia: { diasHistoria: number; frescura: number; familias: number; calidad: number };
@@ -30,7 +30,7 @@ const BASE: Base[] = [
   { id: "masajeador-cervical", nombre: "Masajeador cervical recargable", categoria: "bienestar", proveedor: "Bodega Andina", edadDias: 35, costo: 61000, precio: 149900, stock: 410, ventas7d: 44, ventas30d: 150, diasConVenta30d: 14, diasConVenta7d: 4, proveedoresDropi: 2, anunciantesCo: null, persistenciaDias: null, copias: null, claridad: 4, marcas: ["fragil_liquido_o_bateria"], dim: [60, 62, null, null, 78, 55, 80, 58], evidencia: { diasHistoria: 30, frescura: 60, familias: 1, calidad: 65 } },
   { id: "lampara-atardecer", nombre: "Lámpara proyector de atardecer", categoria: "hogar", proveedor: "Importadora Luz", edadDias: 6, costo: 21000, precio: 69900, stock: 380, ventas7d: 47, ventas30d: 47, diasConVenta30d: 6, diasConVenta7d: 6, proveedoresDropi: 1, anunciantesCo: 3, persistenciaDias: 5, copias: 3, claridad: 3, marcas: [], dim: [66, 95, 86, 40, 58, 82, 70, 60], evidencia: { diasHistoria: 6, frescura: 100, familias: 2, calidad: 70 } },
   { id: "serum-vitamina-c", nombre: "Sérum facial con vitamina C", categoria: "belleza", proveedor: "BellaPro", edadDias: 210, costo: 16000, precio: 64900, stock: 3400, ventas7d: 260, ventas30d: 1180, diasConVenta30d: 29, diasConVenta7d: 7, proveedoresDropi: 4, anunciantesCo: 24, persistenciaDias: 45, copias: 9, claridad: 4, marcas: ["registro_sanitario_sin_verificar", "politica_publicitaria"], dim: [96, 50, 22, 95, 70, 60, 72, 98], evidencia: { diasHistoria: 30, frescura: 100, familias: 4, calidad: 80 } },
-  { id: "mini-selladora", nombre: "Mini selladora de bolsas", categoria: "cocina", proveedor: "Distribuciones Sol", edadDias: 300, costo: 9000, precio: 34900, stock: 5200, ventas7d: 310, ventas30d: 1300, diasConVenta30d: 30, diasConVenta7d: 7, proveedoresDropi: 6, anunciantesCo: 31, persistenciaDias: 60, copias: 12, claridad: 4, marcas: [], compuertaFalla: "G5 Economía: el CPA máximo no alcanza el CPA esperado", dim: [95, 40, 8, 96, 60, 40, 0, 99], evidencia: { diasHistoria: 30, frescura: 100, familias: 4, calidad: 80 } },
+  { id: "mini-selladora", nombre: "Mini selladora de bolsas", categoria: "cocina", proveedor: "Distribuciones Sol", edadDias: 300, costo: 9000, precio: 34900, stock: 5200, ventas7d: 310, ventas30d: 1300, diasConVenta30d: 30, diasConVenta7d: 7, proveedoresDropi: 6, anunciantesCo: 31, persistenciaDias: 60, copias: 12, claridad: 4, marcas: [], dim: [95, 40, 8, 96, 60, 40, 0, 99], evidencia: { diasHistoria: 30, frescura: 100, familias: 4, calidad: 80 } },
   { id: "soporte-celular", nombre: "Soporte magnético de celular para carro", categoria: "tecnologia", proveedor: "TecnoImport", edadDias: 90, costo: 14000, precio: 49900, stock: 1800, ventas7d: 75, ventas30d: 300, diasConVenta30d: 24, diasConVenta7d: 6, proveedoresDropi: 3, anunciantesCo: 14, persistenciaDias: 22, copias: 5, claridad: 3, marcas: [], dim: [72, 48, 44, 78, 55, 50, 40, 88], evidencia: { diasHistoria: 30, frescura: 80, familias: 3, calidad: 74 } },
   { id: "faja-lumbar", nombre: "Faja lumbar con soporte", categoria: "salud", proveedor: "OrtoMayor", edadDias: 55, costo: 33000, precio: 99900, stock: 760, ventas7d: 105, ventas30d: 330, diasConVenta30d: 22, diasConVenta7d: 7, proveedoresDropi: 2, anunciantesCo: 8, persistenciaDias: 17, copias: 4, claridad: 5, marcas: ["registro_sanitario_sin_verificar"], dim: [88, 76, 62, 70, 82, 58, 84, 80], evidencia: { diasHistoria: 30, frescura: 100, familias: 3, calidad: 76 } },
   { id: "guantes-exfoliantes", nombre: "Guantes exfoliantes corporales, pack de 3", categoria: "cuidado_personal", proveedor: "BellaPro", edadDias: 400, costo: 7000, precio: 39900, stock: 4100, ventas7d: 150, ventas30d: 640, diasConVenta30d: 28, diasConVenta7d: 7, proveedoresDropi: 5, anunciantesCo: 9, persistenciaDias: 26, copias: 3, claridad: 3, marcas: [], dim: [86, 45, 55, 80, 66, 45, 38, 97], evidencia: { diasHistoria: 30, frescura: 100, familias: 3, calidad: 76 } },
@@ -39,6 +39,7 @@ const BASE: Base[] = [
 ];
 
 export interface Concepto extends Base {
+  compuertaFalla?: string;
   cpaMax: number;
   precioSugerido: number;
   dimensiones: Record<string, number | null>;
@@ -74,7 +75,7 @@ function analizar(b: Base): Concepto {
   const penalizaciones = b.marcas.map((m) => (config.parametros.pos.penalizaciones as Record<string, number>)[m] ?? 0);
   const puntaje = pos(dimensiones, penalizaciones);
   const confianza = dcs({ cobertura: puntaje.cobertura, ...b.evidencia });
-  const sugerido = precioSugerido(b.costo, CPA_ESPERADO);
+  const sugerido = precioSugerido(b.costo);
   const indicadores: Record<string, unknown> = {
     ventas_7d: b.ventas7d, ventas_30d: b.ventas30d, stock: b.stock, costo: b.costo, categoria: b.categoria,
     proporcion_7d_30d: b.ventas7d / b.ventas30d, dias_con_venta_30d: b.diasConVenta30d, dias_con_venta_7d: b.diasConVenta7d,
@@ -83,10 +84,12 @@ function analizar(b: Base): Concepto {
   };
   const estrategias = ESTRATEGIAS.map((e) => evaluarEstrategia(e, indicadores));
   const ancho = 3 + (100 - confianza) / 6; // banda más ancha cuanto menor es la confianza
+  const cpaMax = cpaMaximo(b.precio, b.costo);
   return {
     ...b, dimensiones, puntaje, dcs: confianza, lectura: lecturaDcs(confianza), estrategias,
     califica: estrategias.filter((e) => e.estado === "califica").map((e) => e.id),
-    cpaMax: cpaMaximo(b.precio, b.costo), precioSugerido: sugerido,
+    compuertaFalla: cpaMax <= SUPUESTOS.cpa ? "G5 Economía: el CPA máximo no alcanza el CPA esperado" : undefined,
+    cpaMax, precioSugerido: sugerido,
     banda: [Math.max(0, Math.round(puntaje.pos - ancho)), Math.min(100, Math.round(puntaje.pos + ancho))],
     serieStock: serieStock(b),
   };

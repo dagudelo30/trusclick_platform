@@ -17,44 +17,60 @@ ESTRATEGIAS = estrategias.cargar(CONFIG / "strategies.yaml")
 
 # ---------- Calculadora ----------
 
-def test_cpa_maximo_reproduce_el_ejemplo_de_la_metodologia():
-    sin_comision = {"k": 0.85, "flete_ida": 15_000, "flete_retorno": 15_000, "comision": 0.0}
-    assert calc.cpa_maximo(90_000, 30_000, calc.Supuestos(d=0.80, **sin_comision)) == pytest.approx(25_500)
-    assert calc.cpa_maximo(90_000, 30_000, calc.Supuestos(d=0.65, **sin_comision)) == pytest.approx(15_937.5)
+def test_los_valores_por_defecto_son_los_de_la_configuracion():
+    c = PARAMETROS["calculadora"]
+    assert calc.POR_DEFECTO == calc.Supuestos(**{k: v for k, v in c.items() if k not in ("recargo_comparacion", "terminacion_precio")})
 
 
-@pytest.mark.parametrize("costo, precio, esperado", [
-    (30_000, 90_000, (14_943, 21_165, 27_387)),    # regla 3x
-    (45_000, 119_900, (22_845, 30_283, 37_720)),   # ejemplo del plan v4
-    (52_000, 120_000, (19_032, 25_883, 32_734)),   # regla 7; el valor exacto es 25.882,5
-    (116_000, 200_000, (26_988, 35_063, 43_138)),  # regla 8; el valor exacto es 35.062,5
+def test_la_calculadora_reproduce_la_hoja_de_andres():
+    # costo de 60.000 con los valores por defecto, columna por columna
+    assert calc.flete_con_devoluciones() == pytest.approx(23_529.41, abs=0.01)
+    assert calc.cpa_costeado() == pytest.approx(18_750)
+    assert calc.costos_totales(60_000) == pytest.approx(104_279.41, abs=0.01)
+    assert calc.precio_sugerido(60_000) == pytest.approx(130_349.26, abs=0.01)
+    assert calc.precio_comparacion(calc.precio_sugerido(60_000)) == pytest.approx(175_971.51, abs=0.01)
+    # con otros valores: flete 26.000, sin fulfillment y 25 % de cancelaciones
+    assert calc.precio_sugerido(170_000, calc.Supuestos(flete=26_000, fulfillment=0, cancelaciones=0.25)) == pytest.approx(275_735.29, abs=0.01)
+
+
+@pytest.mark.parametrize("precio, utilidad, margen, cpa_max", [
+    (130_990, 26_711, 0.2039, 36_368),
+    (109_990, 5_711, 0.0519, 19_568),
+    (99_990, -4_289, -0.0429, 11_568),
 ])
-def test_tabla_del_multiplicador(costo, precio, esperado):
-    # redondeo convencional (medio hacia arriba), igual que en pantalla; round() de Python redondea al par
-    obtenido = tuple(math.floor(calc.cpa_maximo(precio, costo, calc.Supuestos(d=d)) + 0.5) for d in (0.65, 0.75, 0.85))
-    assert obtenido == esperado
+def test_al_mover_el_precio_cambian_utilidad_margen_y_cpa_maximo(precio, utilidad, margen, cpa_max):
+    assert math.floor(calc.utilidad(precio, 60_000) + 0.5) == utilidad
+    assert calc.margen(precio, 60_000) == pytest.approx(margen, abs=5e-5)
+    assert math.floor(calc.cpa_maximo(precio, 60_000) + 0.5) == cpa_max
 
 
-def test_el_multiplicador_no_decide():
-    regla_3x = calc.cpa_maximo(90_000, 30_000)      # 3,00 veces el costo
-    regla_8 = calc.cpa_maximo(200_000, 116_000)     # 1,72 veces el costo
-    assert regla_8 > regla_3x
+def test_en_el_precio_sugerido_queda_el_margen_y_en_el_cpa_maximo_la_utilidad_es_cero():
+    for costo in (12_000, 52_000, 116_000):
+        precio = calc.precio_sugerido(costo)
+        assert calc.margen(precio, costo) == pytest.approx(0.20)
+        tope = calc.cpa_maximo(precio, costo)
+        assert calc.utilidad(precio, costo, calc.Supuestos(cpa=tope)) == pytest.approx(0, abs=1e-6)
 
 
-def test_precio_sugerido_es_el_inverso_del_cpa_maximo():
-    for costo, redondeado in ((52_000, 126_600), (116_000, 191_900)):
-        precio = calc.precio_sugerido(costo, cpa_esperado=20_000, holgura=1.5)
-        assert round(precio, -2) == redondeado
-        assert calc.holgura_cpa(precio, costo, 20_000) == pytest.approx(1.5)
+def test_las_reglas_7_y_8_salen_de_esta_calculadora():
+    # sus umbrales de precio son 120.000 y 200.000
+    assert calc.precio_sugerido(52_000) == pytest.approx(120_349, abs=1)
+    assert calc.precio_sugerido(116_000) == pytest.approx(200_349, abs=1)
 
 
-def test_roas_y_supuestos_invalidos():
-    assert calc.roas_equilibrio(90_000, 30_000) == pytest.approx(4.25, abs=0.005)
-    assert calc.roas_equilibrio(40_000, 39_000) is None  # no hay CPA que lo haga rentable
-    with pytest.raises(ValueError):
-        calc.Supuestos(d=0)
-    with pytest.raises(ValueError):
-        calc.Supuestos(comision=1)
+def test_un_paquete_paga_un_solo_flete_y_una_sola_pauta():
+    assert calc.costos_totales(60_000, unidades=2) - calc.costos_totales(60_000) == pytest.approx(60_000)
+    assert [round(calc.precio_sugerido(60_000, unidades=u)) for u in (1, 2, 3)] == [130_349, 205_349, 280_349]
+
+
+def test_precio_comercial_roas_y_valores_invalidos():
+    assert [calc.precio_comercial(p) for p in (130_349, 130_990, 130_991)] == [130_990, 130_990, 131_990]
+    assert calc.roas_equilibrio(130_990, 60_000) == pytest.approx(3.60, abs=0.005)
+    assert calc.roas_equilibrio(80_000, 60_000) is None  # no hay CPA que lo haga rentable
+    assert calc.holgura_cpa(130_990, 60_000) == pytest.approx(2.42, abs=0.005)
+    for malo in ({"efectividad": 0}, {"cancelaciones": 1}, {"margen": 1}, {"flete": -1}):
+        with pytest.raises(ValueError):
+            calc.Supuestos(**malo)
 
 
 # ---------- Matar, seguir o escalar ----------

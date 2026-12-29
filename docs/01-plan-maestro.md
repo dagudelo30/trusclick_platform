@@ -29,7 +29,7 @@ Los socios respondieron después de leer la versión 0.1. Lo que no comentaron s
 | D6 | Categorías | Resuelta | **Todas.** No se cierra el nicho. Cambia la forma de capturar (sección 2). |
 | D7 | Salud, belleza y bienestar | Sigue la recomendación | Permitidas con compuerta regulatoria y marca de riesgo. |
 | D8 | Anuncios de Colombia y México | Sigue la recomendación | Captura manual asistida dentro de la plataforma. |
-| D9 | Calculadora | Resuelta | Se empieza con la fórmula de la sección 3.10 y se mejora por pasos. |
+| D9 | Calculadora | Resuelta | La de Andrés, con sus valores por defecto y editables (sección 3.10). Cambió el 29 de diciembre. |
 | D10 | Presupuesto semanal de pauta para pruebas | Pendiente | Lo fijan ustedes antes de la primera prueba. |
 
 Dos aclaraciones de los socios cambian supuestos de la versión 0.1: las diez reglas de Andrés son empíricas y no tienen una herramienta ni un cálculo detrás, y su calculadora no tiene nada particular que haya que conservar.

@@ -1,34 +1,48 @@
 // Los mismos casos dorados de pipelines/tests/test_metodologia.py: la web y Python deben dar lo mismo.
 import { describe, expect, it } from "vitest";
 import {
-  ESTRATEGIAS, PESOS_POS, SUPUESTOS, cpaMaximo, dcs, decidir, evaluarEstrategia, lecturaDcs, pos, precioSugerido,
-  probabilidadRentable, roasEquilibrio,
+  ESTRATEGIAS, PESOS_POS, SUPUESTOS, costosTotales, cpaCosteado, cpaMaximo, dcs, decidir, evaluarEstrategia, fleteConDevoluciones,
+  lecturaDcs, margenDe, pos, precioComercial, precioComparacion, precioSugerido, probabilidadRentable, roasEquilibrio, utilidad,
 } from "./metodologia";
 
 describe("calculadora", () => {
-  it("reproduce el ejemplo de la metodología", () => {
-    const sinComision = { ...SUPUESTOS, comision: 0 };
-    expect(cpaMaximo(90_000, 30_000, { ...sinComision, d: 0.8 })).toBeCloseTo(25_500, 6);
-    expect(cpaMaximo(90_000, 30_000, { ...sinComision, d: 0.65 })).toBeCloseTo(15_937.5, 6);
+  it("reproduce la hoja de Andrés, columna por columna", () => {
+    expect(fleteConDevoluciones()).toBeCloseTo(23_529.41, 2);
+    expect(cpaCosteado()).toBeCloseTo(18_750, 6);
+    expect(costosTotales(60_000)).toBeCloseTo(104_279.41, 2);
+    expect(precioSugerido(60_000)).toBeCloseTo(130_349.26, 2);
+    expect(precioComparacion(precioSugerido(60_000))).toBeCloseTo(175_971.51, 2);
+    expect(precioSugerido(170_000, { ...SUPUESTOS, flete: 26_000, fulfillment: 0, cancelaciones: 0.25 })).toBeCloseTo(275_735.29, 2);
   });
 
-  it("reproduce la tabla del multiplicador", () => {
-    const casos: [number, number, number[]][] = [
-      [30_000, 90_000, [14_943, 21_165, 27_387]],
-      [45_000, 119_900, [22_845, 30_283, 37_720]],
-      [52_000, 120_000, [19_032, 25_883, 32_734]], // 25.882,5 exactos
-      [116_000, 200_000, [26_988, 35_063, 43_138]], // 35.062,5 exactos
-    ];
-    for (const [costo, precio, esperado] of casos) {
-      expect([0.65, 0.75, 0.85].map((d) => Math.round(cpaMaximo(precio, costo, { ...SUPUESTOS, d })))).toEqual(esperado);
+  it.each([[130_990, 26_711, 0.2039, 36_368], [109_990, 5_711, 0.0519, 19_568], [99_990, -4_289, -0.0429, 11_568]])(
+    "a %i cambian la utilidad, el margen y el CPA máximo", (precio, esperada, margen, maximo) => {
+      expect(Math.round(utilidad(precio, 60_000))).toBe(esperada);
+      expect(margenDe(precio, 60_000)).toBeCloseTo(margen, 4);
+      expect(Math.round(cpaMaximo(precio, 60_000))).toBe(maximo);
+    });
+
+  it("en el precio sugerido queda el margen, y en el CPA máximo la utilidad es cero", () => {
+    for (const costo of [12_000, 52_000, 116_000]) {
+      const precio = precioSugerido(costo);
+      expect(margenDe(precio, costo)).toBeCloseTo(0.2, 10);
+      expect(utilidad(precio, costo, { ...SUPUESTOS, cpa: cpaMaximo(precio, costo) })).toBeCloseTo(0, 6);
     }
   });
 
-  it("calcula el precio sugerido y el ROAS de equilibrio", () => {
-    expect(Math.round(precioSugerido(52_000, 20_000, 1.5) / 100) * 100).toBe(126_600);
-    expect(Math.round(precioSugerido(116_000, 20_000, 1.5) / 100) * 100).toBe(191_900);
-    expect(roasEquilibrio(90_000, 30_000)).toBeCloseTo(4.25, 2);
-    expect(roasEquilibrio(40_000, 39_000)).toBeNull();
+  it("de ella salen los umbrales de las reglas 7 y 8", () => {
+    expect(Math.round(precioSugerido(52_000))).toBe(120_349);
+    expect(Math.round(precioSugerido(116_000))).toBe(200_349);
+  });
+
+  it("un paquete paga un solo flete y una sola pauta", () => {
+    expect([1, 2, 3].map((u) => Math.round(precioSugerido(60_000, SUPUESTOS, u)))).toEqual([130_349, 205_349, 280_349]);
+  });
+
+  it("precio comercial y ROAS de equilibrio", () => {
+    expect([130_349, 130_990, 130_991].map((p) => precioComercial(p))).toEqual([130_990, 130_990, 131_990]);
+    expect(roasEquilibrio(130_990, 60_000)).toBeCloseTo(3.6, 2);
+    expect(roasEquilibrio(80_000, 60_000)).toBeNull();
   });
 });
 

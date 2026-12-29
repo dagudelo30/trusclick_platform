@@ -52,7 +52,7 @@ Tres notas sobre las reglas:
 
 - En la regla 1, vender en 7 días el 30 % de lo vendido en 30 es acelerar: a ritmo constante esa proporción es 23 %.
 - En la regla 3, el «puntaje de ganador» es una métrica propia de una herramienta de pago. Se reemplaza por el índice de persistencia creativa: mediana de días activo por el logaritmo de las copias.
-- En las reglas 7 y 8, el «precio de calculadora» pasa a ser el precio sugerido por nuestra calculadora (sección 3.10). Con un CPA esperado de 20.000 pesos, que es un supuesto, un costo de 52.000 da un precio sugerido de 126.600 y uno de 116.000 da 191.900: cerca de los 120.000 y 200.000 que Andrés fijó por experiencia.
+- En las reglas 7 y 8, el «precio de calculadora» es el precio sugerido de la sección 3.10. Con los valores por defecto, un costo de 52.000 da 120.349 y uno de 116.000 da 200.349, los umbrales de esas reglas.
 
 ### 3.5 Indicadores
 
@@ -149,40 +149,53 @@ Además, cada POS se publica con una banda de incertidumbre entre los percentile
 
 ### 3.10 Calculadora de rentabilidad
 
-Una sola fórmula reemplaza la regla 3x, el margen neto ajustado del plan v4 y el CPA máximo de la metodología. Todo se mide **por pedido recibido**, que es la unidad que reporta el administrador de anuncios.
+> Desde el 29 de diciembre de 2026 (versión 0.3) la plataforma usa la calculadora de Andrés. Reemplaza la fórmula por pedido recibido de la versión 0.2, que queda en el historial.
 
-`CPAmáx = k · [ d · (P · (1 − com) − C) − Fida − (1 − d) · (Fret + m) ]`
+Suma lo que cuesta una venta y despeja el precio que deja el margen buscado:
 
-`Utilidad por pedido recibido = CPAmáx − CPA   ·   ROAS de equilibrio = P ÷ CPAmáx`
+`Costo de la venta = C + F ÷ e + A + L + CPA ÷ (1 − x)`
 
-| Parámetro | Significado | Valor inicial | De dónde sale |
-|---|---|---|---|
-| P, C | Precio de venta y costo del proveedor | Por producto | Dropi y decisión de precio |
-| k | Pedidos que se despachan sobre pedidos recibidos | 0,85 | Ejemplo de la metodología |
-| d | Despachos que se entregan | 0,75 | Referencias del sector: 70 a 85 % cuando se confirma el pedido |
-| Fida, Fret | Flete de ida y de devolución | 15.000 y 15.000 | Ejemplo de la metodología; se reemplaza por la cotización de Dropi |
-| com | Comisión de recaudo | 2 % | Referencia del sector: 1 a 3 % |
-| m | Merma por devolución | 0 | Por definir |
-| Impuestos | — | 0 | Pendiente de la figura legal |
+`Precio sugerido = Costo de la venta ÷ (1 − m)   ·   Precio tachado = Precio × 1,35`
 
-Todos son supuestos de arranque. La plataforma los reemplaza por las tasas reales de cada producto y ciudad en cuanto haya pedidos propios.
+Con un precio de venta *P* cualquiera:
 
-**Precio sugerido.** Es el precio mínimo con que el CPA máximo supera al CPA esperado de la categoría por una holgura *h*, que empieza en 1,5. Sale de despejar el precio en la fórmula anterior:
+`Utilidad = P − Costo de la venta   ·   Margen = Utilidad ÷ P`
 
-`Psug = [ ( h · CPAesp ÷ k + Fida + (1 − d) · (Fret + m) ) ÷ d + C ] ÷ (1 − com)`
+`CPAmáx = (P − C − F ÷ e − A − L) · (1 − x)   ·   ROAS de equilibrio = P ÷ CPAmáx`
 
-**Comprobación.** Con el ejemplo de la metodología (precio 90.000, costo 30.000, fletes de 15.000, k = 0,85, sin comisión) la fórmula da 25.500 con 80 % de entrega y 15.938 con 65 %, los mismos valores del documento.
+| Parámetro | Significado | Valor por defecto |
+|---|---|---|
+| C | Precio del proveedor | Por producto |
+| F | Flete base de un envío | 20.000 |
+| e | Entregas efectivas | 85 % |
+| A | Costos administrativos | 0 |
+| L | Fulfillment | 2.000 |
+| CPA | Costo por compra del administrador de anuncios | 15.000 |
+| x | Cancelaciones antes de despachar | 20 % |
+| m | Margen buscado sobre el precio | 20 % |
 
-**Por qué el multiplicador no decide.** Con los valores iniciales de la tabla:
+**Valores por defecto.** Los de la tabla están en `config/parameters.yaml`. Desde Profit Calculator se cambian para un producto o se guardan para todos: los socios los comparten, y cada versión queda en la tabla `parametros` con su autor y su fecha.
 
-| Caso | Costo | Precio | Multiplicador | CPA máx. con 65 % de entrega | con 75 % | con 85 % | ROAS de equilibrio (75 %) |
+**Precio de vitrina.** El sugerido se sube al siguiente precio que termina en 990.
+
+**Paquetes.** Un paquete de varias unidades paga un solo flete, un solo fulfillment y una sola pauta: el costo es el mismo, con *C* multiplicado por las unidades.
+
+**Comprobación.** Con un costo de 60.000 y los valores por defecto: flete con devoluciones 23.529, pauta con cancelaciones 18.750, costo de la venta 104.279, precio sugerido 130.349 y tachado 175.972. Vendiendo a 130.990 quedan 26.711 (20,4 %) y el CPA máximo es 36.368.
+
+**De aquí salen las reglas 7 y 8.** Un costo de 52.000 da un precio sugerido de 120.349, y uno de 116.000 da 200.349: los umbrales de 120.000 y 200.000 de esas reglas.
+
+**Lo que la fórmula no cobra.** La pauta de los pedidos que se devuelven, ni un flete de regreso aparte. Si la entrega real es baja, la utilidad real es menor que la que muestra. Se deja así porque es la calculadora de los socios; con pedidos propios se compara contra lo que de verdad quedó.
+
+**Por qué el multiplicador no decide.** Con los valores por defecto:
+
+| Caso | Costo | Precio | Multiplicador | Utilidad | Margen | CPA máx. | ROAS de equilibrio |
 |---|---|---|---|---|---|---|---|
-| Regla 3x | 30.000 | 90.000 | 3,00 | 14.943 | 21.165 | 27.387 | 4,25 |
-| Ejemplo del plan v4 | 45.000 | 119.900 | 2,66 | 22.845 | 30.283 | 37.720 | 3,96 |
-| Regla 7 de Andrés | 52.000 | 120.000 | 2,31 | 19.032 | 25.883 | 32.734 | 4,64 |
-| Regla 8 de Andrés | 116.000 | 200.000 | 1,72 | 26.988 | 35.063 | 43.138 | 5,70 |
+| Regla 3x | 30.000 | 90.000 | 3,00 | 15.721 | 17,5 % | 27.576 | 3,26 |
+| Ejemplo del plan v4 | 45.000 | 119.900 | 2,66 | 30.621 | 25,5 % | 39.496 | 3,04 |
+| Regla 7 de Andrés | 52.000 | 120.000 | 2,31 | 23.721 | 19,8 % | 33.976 | 3,53 |
+| Regla 8 de Andrés | 116.000 | 200.000 | 1,72 | 39.721 | 19,9 % | 46.776 | 4,28 |
 
-El producto con el multiplicador más bajo es el que más pauta resiste por pedido, y el que cumple la regla 3x es el que menos. Diez puntos de tasa de entrega mueven el CPA máximo entre 6.200 y 8.100 pesos por pedido: la entrega pesa tanto como el precio.
+El producto con el multiplicador más bajo es el que más pauta resiste, y el que cumple la regla 3x es el que menos.
 
 ### 3.11 Prueba con pauta: matar, seguir o escalar
 
@@ -203,7 +216,7 @@ Se escala por pasos, porque los pedidos llegan primero y las entregas se conocen
 - Pesos: 1.000 simulaciones que mueven cada peso hasta 50 %. Se reporta en qué porcentaje cada producto sigue en el Top.
 - Umbrales: cada umbral de estrategia se mueve 20 % arriba y abajo. Se reporta cuántos candidatos entran o salen.
 - Estructura: se recalcula quitando una dimensión a la vez y con media geométrica en lugar de suma. Si el orden cambia mucho, el ranking se marca como frágil.
-- Supuestos de la calculadora: la tasa de entrega se mueve entre 65 y 85 %.
+- Valores de la calculadora: la entrega se mueve entre 55 y 85 %.
 
 **Validación:**
 

@@ -1,6 +1,6 @@
 # Trusclick · Estado y decisiones
 
-Actualizado: 25 de diciembre de 2026.
+Actualizado: 29 de diciembre de 2026.
 
 Este archivo es lo primero que lee quien retome el trabajo, sea una persona o una sesión de Claude, y lo último que se actualiza al terminar cada sesión. Si contradice a otro documento, prevalece este.
 
@@ -14,12 +14,17 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 
 | Fecha | Decisión | Detalle |
 |---|---|---|
+| 29 dic 2026 | La calculadora es la de Andrés | Su fórmula y sus valores por defecto (`docs/02`, sección 3.10), todos editables. Los valores que se guardan los comparten los socios. |
+| 29 dic 2026 | Primero, encontrar productos | El siguiente trabajo es el módulo que propone cada día cinco productos de Dropi y tres nuevos, con la calculadora al lado. Pauta, pedidos y logística esperan a que haya ventas. |
+| 29 dic 2026 | Se empieza con datos nuevos | Ningún resultado anterior de los socios entra en los cálculos ni en la base. |
+| 29 dic 2026 | Tres nuevos, uno por fuente | Recién creado en Dropi Colombia, fuerte en México y fuerte en TikTok Shop de Estados Unidos. Las tres salen de DropKiller. Cada uno dice si ya está en Dropi Colombia o si hay que conseguir proveedor. |
+| 29 dic 2026 | Amazon y precios de Mercado Libre, a mano | Ninguno tiene una API gratuita que sirva. La plataforma abre la búsqueda y la persona anota el precio. |
 | 24 dic 2026 | Nombre y logo | Trusclick. El logo del kit se usa en la plataforma sin modificar: sin recortes, filtros ni fondo transparente. |
 | 24 dic 2026 | Repositorio público | Para trabajar en conjunto con sesiones de Claude. Nunca entran secretos, correos de acceso, datos capturados, selecciones semanales ni resultados de pruebas. Se puede pasar a privado en cualquier momento. |
 | 24 dic 2026 | El repositorio empieza en la cuenta personal de Diego | Después se transfiere a la cuenta oficial de Trusclick. Para que el traspaso no rompa nada, ni el código ni la documentación escriben el nombre del dueño del repositorio. Tras transferir: comprobar que los secretos siguen cargados y no reutilizar el nombre en la cuenta anterior. |
 | 24 dic 2026 | Claude no se conecta al repositorio | Las sesiones de Claude leen el repositorio público, preparan los cambios y entregan un paquete numerado con los archivos nuevos o cambiados. Diego los sube a GitHub. Al empezar cada sesión se comprueba que lo subido coincide con lo entregado. El detalle está en `CLAUDE.md`. |
 | 24 dic 2026 | Todas las categorías | No se cierra el nicho. La captura de Dropi va por niveles: barrido completo, seguimiento diario de productos con movimiento y detalle bajo demanda (`docs/03`). |
-| 24 dic 2026 | Calculadora propia | Se empieza con la fórmula unificada de `docs/02`, sección 3.10, y se mejora por pasos. La de Andrés no tiene nada que conservar. |
+| 24 dic 2026 | Calculadora propia | Reemplazada el 29 de diciembre por la de Andrés. |
 | 24 dic 2026 | Las diez reglas son empíricas | No hay herramienta ni cálculo detrás. Sus umbrales entran como hipótesis de partida en `config/strategies.yaml` y se recalibran con resultados. |
 | 24 dic 2026 | Tres cuentas con acceso | Diego, Andrés y la cuenta de la empresa. Los correos van en la política de Access y en el secreto `ALLOWED_EMAILS`; no se escriben en el repositorio. |
 | 24 dic 2026 | DropKiller Advanced, primera fuente de pago | Lo contrató Diego. Entrega ventas, stock y precio diarios del catálogo de Dropi y anuncios de Meta y TikTok. Se usa por su MCP oficial, con inicio de sesión: no hay token que guardar. Detalle en «Fuentes por MCP». |
@@ -46,7 +51,7 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 **Hecho**
 
 - Plan maestro, versión 0.2, con las fuentes verificadas el 23 de diciembre de 2026.
-- Motor de la metodología en Python, con 25 casos de prueba que pasan: calculadora (CPA máximo, precio sugerido, ROAS de equilibrio), regla de matar, seguir o escalar, ventas estimadas por caída de stock, POS, DCS y evaluador de estrategias.
+- Motor de la metodología en Python, con 26 casos de prueba que pasan: calculadora de Andrés (costo de la venta, precio sugerido, utilidad, margen, CPA máximo, paquetes), regla de matar, seguir o escalar, ventas estimadas por caída de stock, POS, DCS y evaluador de estrategias.
 - Las diez estrategias y los parámetros como configuración (`config/`).
 - Esquema inicial de la base, 16 tablas, validado en SQLite (`db/migrations/0001_init.sql`).
 - Logo, favicons e íconos del kit copiados a `apps/web/public/`, sin modificar.
@@ -54,15 +59,16 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 - Aplicación web en `apps/web` (React, TypeScript, Tailwind, Vite): los doce módulos navegables en computador y en celular, el logo, los cuatro filtros globales y datos sintéticos rotulados. Corre en el computador de quien la abra y, desde el paquete 03, se publica en Cloudflare.
   - Funcionan de verdad, con las fórmulas de `docs/02`: Profit Calculator, la regla de matar, seguir o escalar de Product Testing, y el POS, el DCS y las estrategias de cada ficha de producto.
   - Settings muestra las diez estrategias y los parámetros tal como están en `config/`, solo para leer.
-  - La aplicación web tiene 20 casos de prueba. Doce son la metodología, con los mismos valores esperados que en Python.
+  - La aplicación web tiene 28 casos de prueba. Los de la metodología tienen los mismos valores esperados que en Python.
+  - Profit Calculator mueve el precio con una barra y muestra utilidad, margen, CPA máximo, precio tachado y paquetes de dos y tres unidades. Se abre desde la ficha de un producto con su costo puesto (`/profit-calculator?costo=…&nombre=…`).
 - Integración continua: metodología en Python, aplicación web (tipos, pruebas y compilación), Worker (tipos, pruebas y empaquetado sin publicar), configuración de la web al día y migraciones, en cada cambio.
 - Paquete 02 subido por Diego y comprobado: lo que está en GitHub es idéntico a lo entregado, archivo por archivo.
 - Cuenta de Cloudflare creada con el correo de la empresa. Diego confirmó el 25 de diciembre que los secretos `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` están en GitHub. El token guardado es el segundo que se generó ese día; el primero se anuló.
-- Worker `control` en `apps/api`: decide quién entra, sirve la aplicación web y dos rutas de API (`/api/me`, `/api/estado`). Su flujo de despliegue crea la base D1 `trusclick`, aplica las migraciones y publica.
+- Worker `control` en `apps/api`: decide quién entra, sirve la aplicación web y las rutas de API `/api/me`, `/api/estado` y `/api/calculadora`. Su flujo de despliegue crea la base D1 `trusclick`, aplica las migraciones y publica.
   - **Primer despliegue real confirmado por Diego el 25 de diciembre** (paquete 03): flujo en verde y la dirección mostrando «Acceso sin configurar». La base existe y tiene el esquema.
 - Zero Trust Free activo en la cuenta de Cloudflare desde el 25 de diciembre, con cobro de cero.
 - El Worker valida la sesión de Cloudflare Access (paquete 05): firma, aplicación, vigencia y correo en la lista.
-  - Probado: 35 casos en Node, con sesiones firmadas por llaves locales, y corrido en el computador con Wrangler, cerrado y abierto.
+  - Probado: 40 casos en Node, con sesiones firmadas por llaves locales, y corrido en el computador con Wrangler, cerrado y abierto.
   - **Sin probar contra Access real.** Falta que Diego proteja el Worker y guarde `TEAM_DOMAIN` y `POLICY_AUD`. La primera entrada real es la prueba.
 - La aplicación web muestra en la barra lateral la cuenta con la sesión abierta y el enlace «Cerrar sesión», o «copia local» cuando corre en el computador.
 
@@ -119,16 +125,17 @@ Verificado el 24 de diciembre de 2026 en las páginas oficiales de cada servicio
 
 ## Próximos pasos, en orden
 
-Orden acordado con Diego el 24 de diciembre, tras la compra de DropKiller, y ajustado el 25.
+Orden acordado con Diego el 29 de diciembre.
 
-1. En la configuración de GitHub de Diego, activar la privacidad del correo: el primer cambio dejó su correo personal visible en el historial público, y cada subida manual lo repite.
-2. Diego termina la configuración de Access, sube el paquete 05 y hace la primera entrada real (`docs/10`).
-3. Andrés y la cuenta de la empresa entran con su correo.
-4. Diego conecta DropKiller a Claude como conector personalizado. Claude recorre las herramientas y anota campos, historia disponible y consumo de consultas.
-5. Los socios recorren la plataforma y anotan ajustes (F1-13).
-6. Primera selección semanal con datos reales de DropKiller, pasada por las compuertas, el POS y el DCS, con la verificación del Top 10 en Dropi.
-7. Proceso diario propio para DropKiller: autorización única, permiso de renovación cifrado en Cloudflare, tablas y rutas de datos.
-8. Tendencias de Mercado Libre (F1-10).
+0. Terminar la configuración de Access y hacer la primera entrada real (`docs/10`). Activar también la privacidad del correo en GitHub: cada subida manual deja el correo personal visible en el historial público.
+1. **Hecho en el paquete 06.** La calculadora de Andrés. Falta que Andrés la revise.
+2. Conexión automática con DropKiller: autorización única y permiso de renovación cifrado en D1. Hay que comprobar varios días seguidos que se renueva solo; si no, cambia el diseño de los pasos 3 a 5.
+3. Proceso diario, a las 5:10 a. m. en GitHub Actions: captura, filtros y Top 5 de Dropi, guardado en D1. El registro público solo muestra conteos.
+4. Pantalla «Productos de hoy»: elegir, descartar y abrir la calculadora. Lo que se elige o se descarta sale de la lista y entra el siguiente.
+5. Los tres nuevos: Colombia, México y Estados Unidos.
+6. Tendencias de Mercado Libre (F1-10).
+
+El POS de 24 indicadores no se construye todavía: la lista se ordena con la utilidad de la calculadora y las ventas recientes. Se agrega solo si demuestra que ordena mejor.
 
 ## Reglas que no se negocian
 
@@ -153,3 +160,4 @@ Orden acordado con Diego el 24 de diciembre, tras la compra de DropKiller, y aju
 - **25 dic 2026, paquete de cambios 04.** Inicio de sesión con GitHub dentro del Worker, en reemplazo de Cloudflare Access: intercambio con `state` y PKCE, sesión de siete días en cookie firmada, llave de sesiones generada por el despliegue, páginas de entrada y botón de cierre. `docs/10` reescrito; `docs/09` con los secretos nuevos. Probado en Node y en local; la entrada con GitHub real queda por confirmar.
 - **25 dic 2026, noche.** Diego activó Zero Trust Free con su tarjeta débito; cobro de cero. Se vuelve a Cloudflare Access como inicio de sesión.
 - **25 dic 2026, paquete de cambios 05.** El Worker valida de nuevo la sesión de Cloudflare Access; se retira el inicio de sesión con GitHub. `/api/me` entrega la dirección de salida de Access y la web la usa en «Cerrar sesión». `docs/10` reescrito con los pasos de Access, lo que mantiene el costo en cero y la historia de las tres variantes. La entrada con Access real queda por confirmar.
+- **29 dic 2026, paquete de cambios 06.** Profit Calculator con la fórmula de Andrés, en Python y en pantalla, con sus casos dorados; valores por defecto que se mueven con barra o se escriben, compartidos (`GET` y `PUT /api/calculadora`, tabla `parametros`, sin migración nueva); precio con barra, precios alternativos, paquetes y efecto de la entrega; enlace desde la ficha de producto y búsqueda en Mercado Libre; la compuerta de economía de los datos sintéticos se calcula en lugar de escribirse a mano; versión 0.3 de la metodología; orden de trabajo nuevo. Probado en Node y con el Worker y la base en local; falta verlo en la plataforma publicada.

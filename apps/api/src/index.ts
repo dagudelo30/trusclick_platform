@@ -2,6 +2,7 @@
 // pasa primero por la comprobación de acceso (assets.run_worker_first en wrangler.json).
 import { Hono } from "hono";
 import { decidirAcceso, direccionDeSalida, type Opciones } from "./acceso";
+import { guardarValores, leerValores, validar } from "./calculadora";
 import { anotar, responder } from "./paginas";
 import type { Env, Variables } from "./tipos";
 
@@ -37,6 +38,27 @@ export function crearApp(opciones: Opciones = {}) {
       return c.json({ ok: true, version: c.env.VERSION ?? "local", tablas: fila?.n ?? 0 }, 200, { "cache-control": "no-store" });
     } catch {
       return c.json({ ok: false, error: "La base de datos no respondió" }, 503, { "cache-control": "no-store" });
+    }
+  });
+
+  // Valores por defecto de la calculadora, compartidos entre los socios.
+  const SIN_CACHE = { "cache-control": "no-store" };
+  app.get("/api/calculadora", async (c) => {
+    try {
+      return c.json(await leerValores(c.env), 200, SIN_CACHE);
+    } catch {
+      return c.json({ error: "La base de datos no respondió" }, 503, SIN_CACHE);
+    }
+  });
+  app.put("/api/calculadora", async (c) => {
+    // Exigir JSON impide que otra página web envíe este formulario con la sesión del socio.
+    if (!(c.req.header("content-type") ?? "").toLowerCase().startsWith("application/json")) return c.json({ error: "El contenido debe ser JSON" }, 415, SIN_CACHE);
+    const valores = validar(await c.req.json().catch(() => null));
+    if (!valores) return c.json({ error: "Hay un valor que falta o está fuera de rango" }, 400, SIN_CACHE);
+    try {
+      return c.json(await guardarValores(c.env, valores, c.get("correo")), 200, SIN_CACHE);
+    } catch {
+      return c.json({ error: "La base de datos no respondió" }, 503, SIN_CACHE);
     }
   });
 

@@ -36,7 +36,9 @@ export default function ProductDetail() {
         <div>
           <Link to="/product-intelligence" className="text-sm font-medium text-marca underline-offset-2 hover:underline">Todos los conceptos</Link>
           <h2 className="mt-1 font-display text-xl font-semibold text-tinta">{c.nombre}</h2>
-          <p className="text-sm text-tenue">{nombreCategoria(c.categoria)}, de {c.proveedor}. Costo {cop(c.costo)}, precio {cop(c.precio)}.</p>
+          <p className="text-sm text-tenue">{nombreCategoria(c.categoria)}, de {c.proveedor}. Costo {cop(c.costo)}, precio {cop(c.precio)}.{" "}
+            <Link className="font-medium text-marca underline-offset-2 hover:underline" to={`/profit-calculator?${new URLSearchParams({ costo: String(c.costo), nombre: c.nombre })}`}>Abrir en la calculadora</Link>
+          </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {c.compuertaFalla ? <Estado tono="riesgo">No pasa las compuertas</Estado> : <Estado tono="ok">Pasa las compuertas</Estado>}

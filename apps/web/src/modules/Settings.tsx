@@ -1,19 +1,18 @@
 import { Barras } from "../components/charts";
 import { Estado, Panel } from "../components/ui";
-import config from "../data/config.generated.json";
 import { DIMENSION, condicionLegible } from "../lib/etiquetas";
-import { cop } from "../lib/formato";
+import { cop, pct } from "../lib/formato";
 import { ESTRATEGIAS, PESOS_POS } from "../lib/metodologia";
+import { useValores } from "../lib/valores";
 
-const c = config.parametros.calculadora;
-const SUPUESTOS: [string, string][] = [
-  ["Pedidos que se despachan", String(c.k)], ["Despachos que se entregan", String(c.d)], ["Flete de ida", cop(c.flete_ida)],
-  ["Flete de devolución", cop(c.flete_retorno)], ["Comisión de recaudo", String(c.comision)], ["CPA esperado por defecto", cop(c.cpa_esperado_por_defecto)],
-  ["Holgura objetivo", String(c.holgura_objetivo)],
-];
 const CUENTAS = [["Diego", "Propietario"], ["Andrés", "Propietario"], ["Cuenta de la empresa", "Propietario"]];
 
 export default function Settings() {
+  const { valores: v } = useValores();
+  const calculadora: [string, string][] = [
+    ["Flete base", cop(v.flete)], ["Entregas efectivas", pct(v.efectividad)], ["CPA del administrador", cop(v.cpa)], ["Cancelaciones", pct(v.cancelaciones)],
+    ["Fulfillment", cop(v.fulfillment)], ["Costos administrativos", cop(v.costosAdmin)], ["Margen buscado", pct(v.margen)],
+  ];
   return (
     <>
       <Panel titulo="Las diez estrategias" ayuda="Estas reglas son las reales, leídas de la configuración del repositorio. Son empíricas: se recalibran con los resultados de las pruebas. La edición desde aquí llega en la Fase 2.">
@@ -35,9 +34,9 @@ export default function Settings() {
         <Panel titulo="Pesos del puntaje de oportunidad" ayuda="Cuatro bloques de 25 puntos. Pesos iguales por bloque mientras no haya resultados propios.">
           <Barras max={25} formato={(n) => `${n} puntos`} items={Object.entries(PESOS_POS).map(([d, peso]) => ({ etiqueta: DIMENSION[d] ?? d, valor: peso }))} />
         </Panel>
-        <Panel titulo="Supuestos de la calculadora" ayuda="Valores de arranque. Se reemplazan por las tasas reales en cuanto haya pedidos propios.">
+        <Panel titulo="Valores de la calculadora" ayuda="Los valores por defecto que usa cada producto. Se cambian desde Profit Calculator.">
           <dl className="cifras grid grid-cols-[1fr_auto] gap-x-6 gap-y-1.5 text-sm">
-            {SUPUESTOS.map(([nombre, valor]) => (<div key={nombre} className="contents"><dt className="text-tenue">{nombre}</dt><dd className="text-right text-tinta">{valor}</dd></div>))}
+            {calculadora.map(([nombre, valor]) => (<div key={nombre} className="contents"><dt className="text-tenue">{nombre}</dt><dd className="text-right text-tinta">{valor}</dd></div>))}
           </dl>
         </Panel>
       </div>

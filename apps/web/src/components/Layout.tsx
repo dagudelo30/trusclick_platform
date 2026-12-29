@@ -62,9 +62,9 @@ export default function Layout() {
               <h1 className="font-display text-lg leading-tight font-semibold">{modulo.nombre}</h1>
               <p className="text-[13px] text-[#c9d6f0]">{modulo.pregunta}</p>
             </div>
-            {ES_SINTETICO && <Evidencia tipo="sintetico" />}
+            {ES_SINTETICO && !modulo.propio && <Evidencia tipo="sintetico" />}
           </div>
-          <form className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" aria-label="Filtros" onSubmit={(e) => e.preventDefault()}>
+          {!modulo.propio && <form className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" aria-label="Filtros" onSubmit={(e) => e.preventDefault()}>
             <label className="flex flex-col gap-0.5 text-[13px] text-[#c9d6f0] sm:flex-row sm:items-center sm:gap-1.5">País
               <select id="filtro-pais" className={SELECTOR} value={filtros.pais} onChange={(e) => cambiar({ pais: e.target.value })}>
                 <option value="CO">Colombia</option>
@@ -90,7 +90,7 @@ export default function Layout() {
                 <option value="90d">Últimos 90 días</option>
               </select>
             </label>
-          </form>
+          </form>}
         </header>
         <main className="mx-auto w-full max-w-[1200px] flex-1 space-y-4 px-4 py-5 sm:px-6">
           <Outlet />

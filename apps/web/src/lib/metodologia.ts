@@ -3,39 +3,56 @@
 import config from "../data/config.generated.json";
 
 export interface Supuestos {
-  k: number; // pedidos que se despachan sobre pedidos recibidos
-  d: number; // despachos que se entregan
-  fleteIda: number;
-  fleteRetorno: number;
-  comision: number; // fracción del precio
-  merma: number;
+  flete: number;
+  efectividad: number; // envíos que se entregan, como fracción
+  costosAdmin: number;
+  fulfillment: number;
+  cpa: number; // costo por compra en el administrador de anuncios
+  cancelaciones: number; // pedidos que se cancelan antes de despachar, como fracción
+  margen: number; // utilidad sobre el precio de venta, como fracción
 }
 
 const c = config.parametros.calculadora;
+/** Los valores por defecto del repositorio. Los socios pueden guardar otros: ver lib/valores.ts. */
 export const SUPUESTOS: Supuestos = {
-  k: c.k, d: c.d, fleteIda: c.flete_ida, fleteRetorno: c.flete_retorno, comision: c.comision, merma: c.merma,
+  flete: c.flete, efectividad: c.efectividad, costosAdmin: c.costos_admin, fulfillment: c.fulfillment,
+  cpa: c.cpa, cancelaciones: c.cancelaciones, margen: c.margen,
 };
-export const HOLGURA_OBJETIVO = c.holgura_objetivo;
-export const CPA_ESPERADO = c.cpa_esperado_por_defecto;
 export const PESOS_POS: Record<string, number> = config.parametros.pos.pesos;
 export const PESOS_DCS: Record<string, number> = config.parametros.dcs.pesos;
 
-// ---------- Calculadora (por pedido recibido) ----------
+// ---------- Calculadora de Andrés (por venta) ----------
 
-export function cpaMaximo(precio: number, costo: number, s: Supuestos = SUPUESTOS): number {
-  const entregado = s.d * (precio * (1 - s.comision) - costo);
-  const devuelto = (1 - s.d) * (s.fleteRetorno + s.merma);
-  return s.k * (entregado - s.fleteIda - devuelto);
+export const fleteConDevoluciones = (s: Supuestos = SUPUESTOS): number => s.flete / s.efectividad;
+export const cpaCosteado = (s: Supuestos = SUPUESTOS): number => s.cpa / (1 - s.cancelaciones);
+
+/** Costo de una venta. Un paquete de varias unidades paga un solo flete y una sola pauta. */
+export function costosTotales(costo: number, s: Supuestos = SUPUESTOS, unidades = 1): number {
+  return unidades * costo + fleteConDevoluciones(s) + s.costosAdmin + s.fulfillment + cpaCosteado(s);
+}
+
+/** Precio que deja el margen buscado. */
+export function precioSugerido(costo: number, s: Supuestos = SUPUESTOS, unidades = 1): number {
+  return costosTotales(costo, s, unidades) / (1 - s.margen);
+}
+
+export const precioComparacion = (sugerido: number, recargo: number = c.recargo_comparacion): number => sugerido * (1 + recargo);
+
+/** El precio más cercano hacia arriba que termina en 990: 130.349 pasa a 130.990. */
+export const precioComercial = (precio: number, terminacion: number = c.terminacion_precio): number =>
+  Math.ceil((precio - terminacion) / 1000) * 1000 + terminacion;
+
+export const utilidad = (precio: number, costo: number, s: Supuestos = SUPUESTOS, unidades = 1): number => precio - costosTotales(costo, s, unidades);
+export const margenDe = (precio: number, costo: number, s: Supuestos = SUPUESTOS, unidades = 1): number => utilidad(precio, costo, s, unidades) / precio;
+
+/** CPA del administrador de anuncios con el que la utilidad queda en cero. Puede ser negativo. */
+export function cpaMaximo(precio: number, costo: number, s: Supuestos = SUPUESTOS, unidades = 1): number {
+  return (precio - (costosTotales(costo, s, unidades) - cpaCosteado(s))) * (1 - s.cancelaciones);
 }
 
 export function roasEquilibrio(precio: number, costo: number, s: Supuestos = SUPUESTOS): number | null {
   const maximo = cpaMaximo(precio, costo, s);
   return maximo > 0 ? precio / maximo : null;
-}
-
-export function precioSugerido(costo: number, cpaEsperado: number, holgura = HOLGURA_OBJETIVO, s: Supuestos = SUPUESTOS): number {
-  const porDespacho = (holgura * cpaEsperado) / s.k + s.fleteIda + (1 - s.d) * (s.fleteRetorno + s.merma);
-  return (porDespacho / s.d + costo) / (1 - s.comision);
 }
 
 // ---------- Matar, seguir o escalar ----------

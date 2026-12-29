@@ -4,6 +4,7 @@ export interface Modulo {
   nombre: string;
   pregunta: string; // lo que el módulo responde
   datosReales: string; // fase en que deja de usar datos sintéticos
+  propio?: boolean; // ya funciona con lo que escribe la persona: sin aviso de datos sintéticos ni filtros
 }
 
 export const MODULOS: Modulo[] = [
@@ -12,7 +13,7 @@ export const MODULOS: Modulo[] = [
   { ruta: "/trend-radar", nombre: "Trend Radar", pregunta: "¿Qué sube aquí y afuera?", datosReales: "Fases 2 y 3" },
   { ruta: "/problem-intelligence", nombre: "Problem Intelligence", pregunta: "¿De qué se queja la gente y qué lo resuelve?", datosReales: "Fase 3" },
   { ruta: "/competitor-intelligence", nombre: "Competitor Intelligence", pregunta: "¿Quién lo vende y cómo lo pauta?", datosReales: "Fases 2 y 3" },
-  { ruta: "/profit-calculator", nombre: "Profit Calculator", pregunta: "¿Cuánto puedo pagar por pedido?", datosReales: "Ya funciona con tus cifras" },
+  { ruta: "/profit-calculator", nombre: "Profit Calculator", pregunta: "¿A cómo lo vendo y cuánto me queda?", datosReales: "ya funciona con tus cifras", propio: true },
   { ruta: "/marketing-intelligence", nombre: "Marketing Intelligence", pregunta: "¿Con qué ángulo y qué creativo?", datosReales: "Fase 3" },
   { ruta: "/product-testing", nombre: "Product Testing", pregunta: "¿Mato, sigo o escalo?", datosReales: "Fase 3" },
   { ruta: "/sales-intelligence", nombre: "Sales Intelligence", pregunta: "¿Qué se vende y cuánto deja?", datosReales: "Fases 3 y 4" },

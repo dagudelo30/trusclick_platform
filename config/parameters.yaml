@@ -1,6 +1,6 @@
 # Parámetros globales de la metodología. Todo lo que aquí aparece se puede cambiar desde
 # Settings; estos son los valores por defecto y quedan en el historial del repositorio.
-version_metodologia: "0.2"
+version_metodologia: "0.3"
 
 pos:
   # Cuatro bloques de 25. Pesos iguales por bloque mientras no haya resultados propios.
@@ -35,16 +35,16 @@ seleccion:
   simulaciones_robustez: 1000
   permanencia_robusta: 0.70
 
-calculadora:                  # supuestos de arranque; se reemplazan con datos propios
-  k: 0.85
-  d: 0.75
-  flete_ida: 15000
-  flete_retorno: 15000
-  comision: 0.02
-  merma: 0
-  impuestos: 0                # pendiente de la figura legal
-  holgura_objetivo: 1.5
-  cpa_esperado_por_defecto: 20000   # supuesto; Andrés lo fija por categoría (tarea F0-6)
+calculadora:                  # la calculadora de Andrés; estos son los valores por defecto y se cambian desde la pantalla
+  flete: 20000                # flete de un envío
+  efectividad: 0.85           # envíos que se entregan; el flete se divide por este número
+  costos_admin: 0
+  fulfillment: 2000
+  cpa: 15000                  # costo por compra que muestra el administrador de anuncios
+  cancelaciones: 0.20         # pedidos que se cancelan antes de despachar
+  margen: 0.20                # utilidad sobre el precio de venta
+  recargo_comparacion: 0.35   # precio tachado: precio sugerido más este recargo
+  terminacion_precio: 990     # los precios de venta terminan así
 
 prueba:
   umbral_matar: 0.10
