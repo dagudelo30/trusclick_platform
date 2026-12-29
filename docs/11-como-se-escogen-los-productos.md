@@ -250,6 +250,24 @@ Debajo de cada producto hay dos botones:
 
 En los dos casos el producto sale de los cinco y entra el siguiente, así que arriba solo queda lo que nadie ha decidido. Las decisiones las ven todos los socios y se pueden deshacer. Elegir no compra nada ni lanza anuncios: solo guarda la decisión.
 
+### La otra vista: Qué se mueve
+
+Los cinco son una recomendación. **Qué se mueve** es una vitrina: muestra lo que está pasando, sin filtros y sin escoger por ti. Sirve para tener ideas y para ver lo que el método deja por fuera.
+
+- **Recién llegados.** Productos que aparecieron en Dropi hace 30 días o menos y ya se venden.
+- **Más vendidos.** Lo que más se vendió en los últimos 7 días, nuevo o no.
+- **Países.** Colombia, Ecuador, Chile, México, Guatemala y Estados Unidos. Se puede ver uno, varios o todos. Estados Unidos sale de TikTok Shop, la tienda dentro de TikTok, que no dice cuándo apareció cada producto; por eso solo está en «Más vendidos», y uno que apenas despega puede faltar.
+
+Cada producto trae avisos que orientan, pero no lo sacan de la lista:
+
+| Lo que dice | Qué significa |
+|---|---|
+| **También se mueve en…** | Un producto parecido se vende en esos países. Es buena señal: no depende de un solo mercado |
+| **Ya está en Dropi Colombia** | Hay un proveedor aquí. Si no aparece, quizá haya que conseguirlo, o quizá aquí tiene otro nombre |
+| **Una etiqueta de alerta** | El motivo por el que no entraría a los cinco: ropa, suplementos, posible réplica |
+
+**Cuidado con tres cosas.** Que algo se venda en otro país no asegura que funcione aquí. Las cantidades de un país no se comparan con las de otro: Estados Unidos es un mercado mucho más grande. Y lo de otros países muestra el precio en la moneda de allá, así que hay que buscar cuánto costaría en Colombia.
+
 ## 8. Lo que tiene que hacer la persona
 
 La plataforma pasa de 1.400 productos a cinco. Pasar de cinco a «este lo pruebo» es trabajo de una persona, porque hay cosas que los datos no muestran:
@@ -288,7 +306,7 @@ Y falta un paso: un pedido no es una venta hasta que el cliente recibe y paga. L
 
 Todavía no hay resultados propios que demuestren que esta lista escoge mejor que una persona con experiencia. Es una forma ordenada de empezar. A medida que haya pruebas, los números de este documento se corrigen con lo que de verdad pasó.
 
-**Lo que viene.** Tres productos nuevos al día: uno recién llegado a Dropi Colombia, uno que se venda fuerte en México y uno en Estados Unidos.
+**Lo que viene.** Las tendencias de búsqueda de Mercado Libre.
 
 ## 11. Glosario
 
@@ -316,6 +334,7 @@ Todavía no hay resultados propios que demuestren que esta lista escoge mejor qu
 | Para cambiar… | Dónde |
 |---|---|
 | Envío, anuncios, entregas, cancelaciones y ganancia buscada | En la pantalla **Profit Calculator**, con «Guardar como valores por defecto» |
+| Países, días para contar como recién llegado y cuántos productos se traen en «Qué se mueve» | En [`config/exploracion.yaml`](../config/exploracion.yaml) |
 | Ventas mínimas, inventario, tope de 1,6, cupos, días de descarte, motivos y palabras que descartan | En [`config/seleccion_diaria.yaml`](../config/seleccion_diaria.yaml) |
 
 Cada cambio en ese archivo queda en el historial del repositorio con su fecha y su motivo. Si cambia un número, este documento también se actualiza.

@@ -195,3 +195,29 @@ export function Campo({ id, etiqueta, children }: { id: string; etiqueta: string
 }
 
 export const ENTRADA = "cifras w-full rounded-md border border-linea bg-white px-2.5 py-1.5 text-sm text-tinta focus:border-marca";
+
+export const PRINCIPAL = "rounded-md bg-marca px-4 py-2 text-sm font-medium text-white hover:bg-profundo disabled:opacity-50";
+export const SECUNDARIO = "rounded-md border border-linea px-3 py-2 text-sm font-medium text-tinta hover:bg-fondo disabled:opacity-50";
+export const ENLACE = "font-medium text-marca underline-offset-2 hover:underline";
+
+export function Afuera({ a, children }: { a: string; children: string }) {
+  return <a className={ENLACE} href={a} target="_blank" rel="noreferrer">{children}</a>;
+}
+
+export function Foto({ url }: { url: string | null }) {
+  const [rota, setRota] = useState(false);
+  if (!url || rota) return <div aria-hidden="true" className="flex size-20 shrink-0 items-center justify-center rounded-lg bg-fondo text-xs text-tenue sm:size-24">Sin foto</div>;
+  return <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-20 shrink-0 rounded-lg bg-fondo object-cover sm:size-24" onError={() => setRota(true)} />;
+}
+
+/** Dos o tres opciones de las que solo una está activa. */
+export function Opciones<T extends string>({ etiqueta, opciones, valor, alCambiar }: { etiqueta: string; opciones: readonly (readonly [T, string])[]; valor: T; alCambiar: (v: T) => void }) {
+  return (
+    <div role="group" aria-label={etiqueta} className="flex w-full gap-1 rounded-lg border border-linea bg-superficie p-1 sm:w-fit">
+      {opciones.map(([v, texto]) => (
+        <button key={v} type="button" aria-pressed={v === valor} onClick={() => alCambiar(v)}
+          className={`flex-1 rounded-md px-4 py-1.5 text-sm font-medium whitespace-nowrap ${v === valor ? "bg-marca text-white" : "text-tinta hover:bg-fondo"}`}>{texto}</button>
+      ))}
+    </div>
+  );
+}

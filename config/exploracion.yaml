@@ -1,0 +1,17 @@
+# «Qué se mueve»: productos por país SIN filtros, para mirar qué se está vendiendo. No escoge ni descarta nada.
+# Todo sale de DropKiller con la misma conexión. Trece consultas al día.
+
+dias_recientes: 30               # «recién llegado» es lo que apareció en el catálogo hace estos días o menos
+ventas_7d_minimas: 5             # solo para no traer lo que nadie compra; ventas ESTIMADAS por caída de stock
+por_pagina: 200                  # los más vendidos de cada consulta
+tiktok_paginas: 3                # de 100 productos. TikTok Shop los entrega por ventas de siempre
+conservar_dias: 30
+
+# Países con movimiento suficiente en Dropi (29 dic 2026: Ecuador 396, Chile 300, México 244 y Guatemala 178
+# productos con 50 ventas o más en 7 días). Panamá, Paraguay, Argentina, Costa Rica y Perú tenían menos de 35.
+paises:
+  - {codigo: CO, nombre: Colombia, moneda: COP, dropi: app.dropi.co}
+  - {codigo: EC, nombre: Ecuador, moneda: USD, dropi: app.dropi.ec}
+  - {codigo: CL, nombre: Chile, moneda: CLP, dropi: app.dropi.cl}
+  - {codigo: MX, nombre: México, moneda: MXN, dropi: app.dropi.mx}
+  - {codigo: GT, nombre: Guatemala, moneda: GTQ, dropi: app.dropi.gt}

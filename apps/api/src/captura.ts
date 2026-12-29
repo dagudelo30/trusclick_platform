@@ -40,6 +40,7 @@ export async function avanzar(env: Env, buscar?: Buscar): Promise<Corrida> {
       ...(corrida.cursor ? { cursor: corrida.cursor } : {}),
     }));
 
+    const todos = data.flatMap((p) => (typeof p.externalId === "string" && typeof p.name === "string" ? [[p.externalId, p.name, p.familyId ?? null, p.salePrice ?? null, p.soldUnitsLast7Days ?? null]] : []));
     const descartes = JSON.parse(corrida.descartes) as Record<string, number>;
     const pasan: Candidato[] = [];
     for (const producto of data) {
@@ -57,9 +58,13 @@ export async function avanzar(env: Env, buscar?: Buscar): Promise<Corrida> {
          FROM (SELECT value AS v FROM json_each(?2)) WHERE true
          ON CONFLICT (fecha, id) DO NOTHING`,
       ).bind(fecha, JSON.stringify(pasan)),
+      env.DB.prepare(
+        `INSERT INTO catalogo_colombia (fecha, id, nombre, familia, costo, ventas_7d)
+         SELECT ?1, v ->> 0, v ->> 1, v ->> 2, v ->> 3, v ->> 4 FROM (SELECT value AS v FROM json_each(?2)) WHERE true ON CONFLICT (fecha, id) DO NOTHING`,
+      ).bind(fecha, JSON.stringify(todos)),
       env.DB.prepare("UPDATE corridas SET estado = ?, paginas = paginas + 1, cursor = ?, total = ?, revisados = revisados + ?, descartes = ?, error = NULL, fin = ?, ocupada_hasta = 0 WHERE fecha = ?")
         .bind(fin ? "lista" : "en_curso", cursor, typeof pagination.total === "number" ? pagination.total : null, data.length, JSON.stringify(descartes), fin, fecha),
-      ...(fin ? [env.DB.prepare("INSERT INTO ejecuciones (fuente, inicio, fin, estado, filas, mensaje) VALUES ('dropkiller', ?, ?, 'ok', ?, ?)")
+      ...(fin ? [env.DB.prepare("DELETE FROM catalogo_colombia WHERE fecha < ?").bind(fecha), env.DB.prepare("INSERT INTO ejecuciones (fuente, inicio, fin, estado, filas, mensaje) VALUES ('dropkiller', ?, ?, 'ok', ?, ?)")
         .bind(corrida.inicio, fin, corrida.revisados + data.length, JSON.stringify({ tipo: "captura", paginas: corrida.paginas + 1 }))] : []),
     ]);
   } catch (error) {

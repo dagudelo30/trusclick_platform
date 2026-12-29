@@ -5,7 +5,7 @@ import { createHash, randomUUID } from "node:crypto";
 
 export function crearFalso(base = "https://app.dropkiller.com") {
   const autoriza = base.startsWith("http://") ? base : "https://clerk.ejemplo.test";
-  const caso = { caido: false, perderRespuesta: 0, sinRegistro: false, sinPkce: false, sinRenovacion: false, sinPlan: false, sse: true, anulada: false, margen: false, catalogo: [] };
+  const caso = { caido: false, perderRespuesta: 0, sinRegistro: false, sinPkce: false, sinRenovacion: false, sinPlan: false, sse: true, anulada: false, margen: false, catalogo: [], otros: {}, tiktok: [], rotos: [] };
   const visto = { registros: [], renovaciones: 0, llamadas: [], consultas: [], sinEncabezado: 0, revocados: 0 };
   const clientes = new Map();
   const codigos = new Map();
@@ -60,13 +60,21 @@ export function crearFalso(base = "https://app.dropkiller.com") {
     visto.llamadas.push(m.params?.name ?? m.method);
     const cuenta = { data: { email: "duena@ejemplo.test", plan: caso.sinPlan ? "FREE" : "ADVANCED", mcpAccess: !caso.sinPlan, clerkUserId: "user_inventado", monthlyQuota: { mes: "2027-01", cupos: [{ alcance: "individual", usados: 412, tope: 10_000 }] } } };
     const pagina = () => {
-      const { limit = 50, cursor } = m.params.arguments;
+      const { limit = 50, cursor, countryCode, createdAfter } = m.params.arguments;
       visto.consultas.push(m.params.arguments);
+      if (caso.rotos.includes(countryCode)) return { data: "roto" };
+      const delPais = countryCode === "CO" ? caso.catalogo : (caso.otros[countryCode] ?? []);
+      const todos = createdAfter ? delPais.filter((p) => p.createdAt >= createdAfter) : delPais;
       const desde = Number(cursor ?? 0);
-      const hasNext = desde + limit < caso.catalogo.length;
-      return { data: caso.catalogo.slice(desde, desde + limit), pagination: { limit, total: caso.catalogo.length, hasNext, nextCursor: hasNext ? String(desde + limit) : null } };
+      const hasNext = desde + limit < todos.length;
+      return { data: todos.slice(desde, desde + limit), pagination: { limit, total: todos.length, hasNext, nextCursor: hasNext ? String(desde + limit) : null } };
     };
-    const respuesta = m.params?.name === "search_products" ? pagina() : cuenta;
+    const tiktok = () => {
+      const { limit, page } = m.params.arguments;
+      visto.consultas.push(m.params.arguments);
+      return { data: caso.tiktok.slice(page * limit, (page + 1) * limit), pagination: { total: caso.tiktok.length, page, limit } };
+    };
+    const respuesta = m.params?.name === "search_products" ? pagina() : m.params?.name === "search_tiktok_products" ? tiktok() : cuenta;
     const result = m.method === "initialize"
       ? { protocolVersion: "2025-06-18", capabilities: {}, serverInfo: { name: "falso", version: "0" } }
       : { content: [{ type: "text", text: JSON.stringify(respuesta) }] };

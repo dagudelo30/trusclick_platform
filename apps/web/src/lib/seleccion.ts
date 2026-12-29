@@ -31,6 +31,14 @@ const SALUD_PERMITIDO = patron(c.salud_permitido);
 const numero = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : null);
 const cadena = (x: unknown): string | null => (typeof x === "string" && x.trim() ? x.trim() : null);
 
+/** Lo que se sabe de un producto solo por su nombre y su categoría. Aquí descarta; en «Qué se mueve» solo avisa. */
+export function avisoDe(nombre: string, categoria: string): Motivo | null {
+  const n = normalizar(nombre);
+  if (c.categorias_excluidas.includes(categoria)) return "categoria";
+  for (const [motivo, palabras] of PATRONES) if (palabras.test(n)) return motivo;
+  return categoria === "salud-bienestar" && !SALUD_PERMITIDO.test(n) ? "salud" : null;
+}
+
 /** Un producto tal como lo entrega DropKiller: queda como candidato o sale con su motivo. */
 export function filtrar(p: Record<string, unknown>): Candidato | Motivo {
   const [id, uuid, nombre] = [cadena(p.externalId), cadena(p.id), cadena(p.name)];
@@ -39,11 +47,9 @@ export function filtrar(p: Record<string, unknown>): Candidato | Motivo {
   if (!id || !uuid || !nombre || !costo || sugerido === null || stock === null || v7 === null || v30 === null || dias === null) return "datos_incompletos";
 
   const categoria = cadena(p.categorySlug) ?? "otros";
-  const n = normalizar(nombre);
-  if (c.categorias_excluidas.includes(categoria)) return "categoria";
-  for (const [motivo, palabras] of PATRONES) if (palabras.test(n)) return motivo;
-  if (n.length < 5) return "nombre_vago";
-  if (categoria === "salud-bienestar" && !SALUD_PERMITIDO.test(n)) return "salud";
+  const aviso = avisoDe(nombre, categoria);
+  if (aviso) return aviso;
+  if (normalizar(nombre).length < 5) return "nombre_vago";
   if (p.suspectedSalesAdjustment === true || p.salesConfidence === "low") return "ventas_dudosas";
   if (dias < c.filtros.dias_con_venta_minimos) return "pocos_dias";
   if (stock < v7 * c.filtros.semanas_de_stock || (typeof p.stockStatus === "string" && p.stockStatus !== "ok")) return "sin_stock";

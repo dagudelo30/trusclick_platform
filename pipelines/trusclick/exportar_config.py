@@ -27,6 +27,7 @@ def generar() -> str:
         "estrategias": leer("strategies.yaml")["estrategias"],
         "categorias": leer("categories.yaml"),
         "seleccion_diaria": leer("seleccion_diaria.yaml"),
+        "exploracion": leer("exploracion.yaml"),
     }
     return json.dumps(datos, ensure_ascii=False, indent=2) + "\n"
 

@@ -761,5 +761,44 @@
         "producto masivo"
       ]
     }
+  },
+  "exploracion": {
+    "dias_recientes": 30,
+    "ventas_7d_minimas": 5,
+    "por_pagina": 200,
+    "tiktok_paginas": 3,
+    "conservar_dias": 30,
+    "paises": [
+      {
+        "codigo": "CO",
+        "nombre": "Colombia",
+        "moneda": "COP",
+        "dropi": "app.dropi.co"
+      },
+      {
+        "codigo": "EC",
+        "nombre": "Ecuador",
+        "moneda": "USD",
+        "dropi": "app.dropi.ec"
+      },
+      {
+        "codigo": "CL",
+        "nombre": "Chile",
+        "moneda": "CLP",
+        "dropi": "app.dropi.cl"
+      },
+      {
+        "codigo": "MX",
+        "nombre": "México",
+        "moneda": "MXN",
+        "dropi": "app.dropi.mx"
+      },
+      {
+        "codigo": "GT",
+        "nombre": "Guatemala",
+        "moneda": "GTQ",
+        "dropi": "app.dropi.gt"
+      }
+    ]
   }
 }

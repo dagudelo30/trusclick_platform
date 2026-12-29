@@ -1,46 +1,24 @@
 // Los cinco productos del día: cuánto cuestan, a cómo venderlos y cuánto queda con la calculadora de los socios.
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { ErrorBloque, Esqueleto, Estado, Evidencia, Panel, Tabla, Vacio, type Columna } from "../components/ui";
+import { Link, useSearchParams } from "react-router-dom";
+import QueSeMueve from "../components/QueSeMueve";
+import { Afuera, ENLACE, ErrorBloque, Esqueleto, Estado, Evidencia, Foto, Opciones, Panel, PRINCIPAL, SECUNDARIO, Tabla, Vacio, type Columna } from "../components/ui";
 import config from "../data/config.generated.json";
 import { FALTA_CONECTAR, fechaCorta, mensajeDe } from "../lib/conexion";
-import { cop, dec1, num, pct } from "../lib/formato";
+import { cop, num, pct } from "../lib/formato";
 import { useProductos, type Corrida, type Datos, type Decision, type Pedido } from "../lib/productos";
 import { escoger, evaluar, type Escogido } from "../lib/seleccion";
 import type { Supuestos } from "../lib/metodologia";
+import { CATEGORIAS, MOTIVOS } from "../lib/textos";
 import { useValores } from "../lib/valores";
 
 const c = config.seleccion_diaria;
-const PRINCIPAL = "rounded-md bg-marca px-4 py-2 text-sm font-medium text-white hover:bg-profundo disabled:opacity-50";
-const SECUNDARIO = "rounded-md border border-linea px-3 py-2 text-sm font-medium text-tinta hover:bg-fondo disabled:opacity-50";
-const ENLACE = "font-medium text-marca underline-offset-2 hover:underline";
-
-const CATEGORIAS: Record<string, string> = {
-  "salud-bienestar": "Salud y bienestar", belleza: "Belleza", tecnologia: "Tecnología", "hogar-deco": "Hogar", cocina: "Cocina", "aseo-limpieza": "Aseo y limpieza",
-  herramientas: "Herramientas", "ninos-bebes": "Niños y bebés", mascotas: "Mascotas", "deportes-outdoor": "Deportes", automotriz: "Vehículos", otros: "Otros",
-};
-const MOTIVOS: Record<string, string> = {
-  categoria: "Ropa, sex shop o defensa personal", salud: "Suplementos y remedios", salud_o_riesgo: "Salud o política de Meta", marca_o_replica: "Marca o réplica", lleva_tallas: "Lleva tallas",
-  voluminoso: "Muy grande para el flete base", liquido_pesado: "Líquido pesado", temporada_pasada: "Temporada que ya pasó", nombre_vago: "El nombre no dice qué es", pocos_dias: `Vendió menos de ${c.filtros.dias_con_venta_minimos} días de 30`,
-  sin_stock: `Stock para menos de ${c.filtros.semanas_de_stock} semanas`, sin_precio: "El proveedor no da un precio de referencia", ventas_dudosas: "Ventas dudosas", datos_incompletos: "Datos incompletos",
-  caros: `Habría que venderlo a más de ${dec1(c.orden.sobreprecio_maximo)} veces lo que sugiere el proveedor`, repetidos: "El mismo producto con otro proveedor",
-};
 
 const nombreDe = (p: Escogido) => p.nombre.charAt(0).toUpperCase() + p.nombre.slice(1);
 const enCalculadora = (p: Escogido) => `/profit-calculator?${new URLSearchParams({ costo: String(p.costo), nombre: nombreDe(p) })}`;
 const enMercadoLibre = (p: Escogido) => `https://listado.mercadolibre.com.co/${encodeURIComponent(p.nombre.toLowerCase().replace(/\s+/g, "-"))}`;
 const enDropi = (p: Escogido) => `https://app.dropi.co/dashboard/search?search=${encodeURIComponent(p.id)}&search_type=id`;
 const enDropkiller = (p: Escogido) => `https://app.dropkiller.com/dashboard/products/${encodeURIComponent(p.uuid)}`;
-
-function Afuera({ a, children }: { a: string; children: string }) {
-  return <a className={ENLACE} href={a} target="_blank" rel="noreferrer">{children}</a>;
-}
-
-function Foto({ url }: { url: string | null }) {
-  const [rota, setRota] = useState(false);
-  if (!url || rota) return <div aria-hidden="true" className="flex size-20 shrink-0 items-center justify-center rounded-lg bg-fondo text-xs text-tenue sm:size-24">Sin foto</div>;
-  return <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-20 shrink-0 rounded-lg bg-fondo object-cover sm:size-24" onError={() => setRota(true)} />;
-}
 
 function Dato({ etiqueta, valor, nota }: { etiqueta: string; valor: string; nota: string }) {
   return (
@@ -246,7 +224,7 @@ function progreso(a: Corrida | "empezando"): string {
   return `Revisados ${num(a.revisados)} de ${num(a.total)} productos…`;
 }
 
-export default function ProductosDeHoy() {
+function LosCinco() {
   const { vista, avance, fallo, traer, cargar, enviar } = useProductos();
   if (vista.tipo === "cargando") return <Esqueleto filas={6} />;
   if (vista.tipo === "local") return <Vacio titulo="Esto se ve en la plataforma publicada">En esta copia local no hay base de datos de donde leer los productos.</Vacio>;
@@ -269,6 +247,19 @@ export default function ProductosDeHoy() {
         </Panel>
       )}
       <Lista datos={datos} enviar={enviar} />
+    </>
+  );
+}
+
+const VISTAS = [["cinco", "Los cinco de hoy"], ["mueve", "Qué se mueve"]] as const;
+
+export default function ProductosDeHoy() {
+  const [direccion, setDireccion] = useSearchParams();
+  const mueve = direccion.get("ver") === "mueve";
+  return (
+    <>
+      <Opciones etiqueta="Qué ver" opciones={VISTAS} valor={mueve ? "mueve" : "cinco"} alCambiar={(v) => setDireccion(v === "mueve" ? { ver: v } : {})} />
+      {mueve ? <QueSeMueve /> : <LosCinco />}
     </>
   );
 }

@@ -2,7 +2,7 @@
 
 Plataforma privada de inteligencia comercial para e-commerce y dropshipping contraentrega en Colombia, con Estados Unidos como radar de tendencias. Cada semana propone de tres a cinco productos para probar, con su evidencia, su rentabilidad esperada y su riesgo, y aprende de los resultados.
 
-**Estado:** Fase 1 en curso. Hay plan, configuración, motor de la metodología con pruebas, esquema de la base, la aplicación web con los doce módulos sobre datos sintéticos rotulados y el Worker que la publica en Cloudflare, cerrada por defecto. La calculadora de precios ya funciona con cifras propias. Cada mañana trae el catálogo de Dropi por DropKiller y propone cinco productos.
+**Estado:** Fase 1 en curso. Hay plan, configuración, motor de la metodología con pruebas, esquema de la base, la aplicación web con los doce módulos sobre datos sintéticos rotulados y el Worker que la publica en Cloudflare, cerrada por defecto. La calculadora de precios ya funciona con cifras propias. Cada mañana trae el catálogo de Dropi por DropKiller y propone cinco productos; al lado muestra lo que se mueve en seis países.
 
 ## Qué hay
 
@@ -22,6 +22,7 @@ Plataforma privada de inteligencia comercial para e-commerce y dropshipping cont
 │  ├─ strategies.yaml    las diez estrategias de selección, con sus umbrales
 │  ├─ parameters.yaml    pesos del POS y del DCS, supuestos de la calculadora, regla de pruebas
 │  ├─ seleccion_diaria.yaml  qué se revisa cada mañana y cómo se escogen los cinco
+│  ├─ exploracion.yaml   qué países se miran en «Qué se mueve» y cuántos productos de cada uno
 │  └─ categories.yaml    grupos de categoría y reglas regulatorias
 ├─ db/
 │  ├─ migrations/        esquema de Cloudflare D1, en SQL numerado
@@ -55,17 +56,17 @@ pip install -e "pipelines[dev]"
 pytest pipelines                              # 26 casos de la metodología
 ruff check pipelines
 python -m trusclick.exportar_config --check   # la web usa la misma configuración que config/
-python db/check_migrations.py                 # 21 tablas en una base vacía
+python db/check_migrations.py                 # 24 tablas en una base vacía
 
 cd apps/web
 npm run typecheck
-npm test                                      # 48 casos: la metodología en pantalla da lo mismo que en Python
+npm test                                      # 53 casos: la metodología en pantalla da lo mismo que en Python
 npm run build
 
 cd ../api
 npm ci
 npm run typecheck
-npm test                                      # 81 casos: quién entra, rutas, conexión con DropKiller, captura diaria, decisiones y despliegue
+npm test                                      # 92 casos: quién entra, rutas, conexión con DropKiller, captura diaria, países, decisiones y despliegue
 npm run empaquetar                            # arma el Worker sin publicarlo
 ```
 

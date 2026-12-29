@@ -272,4 +272,9 @@ Dos publicaciones son el mismo producto si se llaman igual, o si DropKiller las 
 
 **Lo que esta lista no sabe.** Cuánta competencia hay con pauta, a cómo está de verdad en la calle, y qué CPA va a tener. Lo primero y lo segundo los mira la persona antes de elegir; lo tercero solo lo dice la prueba.
 
-Falta agregar los tres nuevos: Colombia, México y Estados Unidos.
+**Qué se mueve.** Al lado de los cinco hay una vista para mirar, sin filtros ni puntaje (`config/exploracion.yaml`). Trae, por país, hasta 200 productos aparecidos en los últimos 30 días y hasta 200 de los más vendidos, desde 5 ventas estimadas en 7 días: Colombia, Ecuador, Chile, México y Guatemala por Dropi, y los 300 con más ventas acumuladas de TikTok Shop en Estados Unidos, ordenados por los últimos 7 días. TikTok Shop no dice cuándo apareció cada uno ni deja pedir los que más crecen: uno que apenas despega puede faltar.
+
+- Los filtros de arriba no sacan nada: solo ponen una etiqueta.
+- Los países se turnan por puesto, porque sus ventas no son comparables: en TikTok Shop se cuentan por decenas de miles.
+- Para decir que un producto está en otro país o en Dropi Colombia se exige la misma familia de DropKiller y la mitad de las palabras. Se le escapan los que tienen otro nombre, y no se compara con Estados Unidos, que está en inglés.
+- Vender en otro país es una pista, no una prueba: ningún dato propio dice todavía cuánto anticipa lo que pasa en Colombia.

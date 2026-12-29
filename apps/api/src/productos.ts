@@ -2,6 +2,7 @@
 import { Hono, type Context } from "hono";
 import { avanzar, hoyEnColombia, leerCorrida, type Corrida } from "./captura";
 import { decidir, deshacer, leerDecisiones, validarPedido } from "./decisiones";
+import { avanzarExploracion, CLAVES, leerExplorados, resumenExploracion } from "./explorar";
 import { ErrorConexion, type Buscar } from "./oauth";
 import type { Env, Variables } from "./tipos";
 
@@ -37,13 +38,23 @@ export function rutasDeProductos(buscar?: Buscar) {
   });
 
   // Trae una página más de hoy. La pantalla lo llama hasta que la lista queda completa.
-  rutas.post("/avanzar", async (c) => {
+  const paso = (accion: (env: Env) => Promise<unknown>) => async (c: Contexto) => {
     try {
-      return c.json(publica(await avanzar(c.env, buscar)), 200, SIN_CACHE);
+      return c.json(await accion(c.env), 200, SIN_CACHE);
     } catch (error) {
       console.warn(`Captura: ${error instanceof Error ? error.message : "error interno"}`);
       return c.json({ codigo: error instanceof ErrorConexion ? error.codigo : "base" }, error instanceof ErrorConexion && error.codigo !== "base" ? 502 : 503, SIN_CACHE);
     }
+  };
+  rutas.post("/avanzar", paso(async (env) => publica(await avanzar(env, buscar))));
+
+  // «Qué se mueve»: qué hay, los productos de una consulta y un paso más de la captura.
+  rutas.get("/explorar", paso(resumenExploracion));
+  rutas.post("/explorar/avanzar", paso((env) => avanzarExploracion(env, buscar, true)));
+  rutas.get("/explorar/:fecha/:clave", async (c) => {
+    const { fecha, clave } = c.req.param();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !CLAVES.includes(clave)) return c.json({ codigo: "no_existe" }, 404, SIN_CACHE);
+    return paso((env) => leerExplorados(env, fecha, clave))(c);
   });
 
   // Las dos responden con todas las decisiones vigentes, para que la pantalla quede al día también con lo del otro socio.

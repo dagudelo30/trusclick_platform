@@ -23,7 +23,7 @@ Sola. Cada vez que llega a GitHub un cambio en `apps/`, `config/` o `db/migratio
 2. Revisa tipos y pruebas del Worker.
 3. Busca la base `trusclick` y la crea si no existe.
 4. Aplica las migraciones pendientes.
-5. Publica el Worker, con sus tareas diarias: la revisión de DropKiller a las 5:10 a. m. y la lista de productos desde las 5:12. Si GitHub tiene los tres secretos de acceso, se los entrega. Si el Worker no tiene `LLAVE_CONEXIONES`, crea una y se la entrega sin mostrarla.
+5. Publica el Worker, con sus tareas diarias: la revisión de DropKiller a las 5:10 a. m. y los productos desde las 5:12: primero los cinco de Colombia y después lo que se mueve en cada país. Si GitHub tiene los tres secretos de acceso, se los entrega. Si el Worker no tiene `LLAVE_CONEXIONES`, crea una y se la entrega sin mostrarla.
 
 Para publicar sin cambiar nada: pestaña **Actions → Despliegue → Run workflow**.
 

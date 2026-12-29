@@ -19,6 +19,6 @@
       "migrations_dir": "../../db/migrations"
     }
   ],
-  "triggers": { "crons": ["10 10 * * *", "12-31 10 * * *"] },
+  "triggers": { "crons": ["10 10 * * *", "12-49 10 * * *"] },
   "observability": { "enabled": true }
 }
