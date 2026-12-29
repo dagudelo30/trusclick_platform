@@ -1,6 +1,7 @@
 // Piezas del despliegue que no tocan la red: se prueban solas en scripts/despliegue.test.mjs.
 
 export const BASE = "trusclick";
+export const LLAVE = "LLAVE_CONEXIONES";
 export const SECRETOS_DE_ACCESO = ["TEAM_DOMAIN", "POLICY_AUD", "ALLOWED_EMAILS"];
 
 /** Wrangler puede escribir avisos (con corchetes propios) antes o después del JSON; nos quedamos con la lista. */
@@ -45,4 +46,18 @@ export function secretosDeAcceso(entorno) {
     else faltan.push(nombre);
   }
   return { presentes, faltan };
+}
+
+/**
+ * ¿Hay que crear la llave que cifra las conexiones? Solo si se sabe con certeza que el Worker no la tiene:
+ * reemplazarla dejaría ilegibles los permisos guardados y habría que conectar de nuevo.
+ * «salida» es la lista de secretos del Worker (solo nombres), o null si no se pudo consultar.
+ */
+export function faltaLlave(salida) {
+  if (salida === null) return false;
+  try {
+    return !extraerLista(salida).some((s) => s && s.name === LLAVE);
+  } catch {
+    return false;
+  }
 }

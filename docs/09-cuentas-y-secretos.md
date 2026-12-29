@@ -39,7 +39,18 @@ Si al escribir el conector de Mercado Libre resulta que la API exige la autoriza
 
 ## Permisos que se autorizan en el navegador
 
-DropKiller y Dropi no entregan token ni clave: se autoriza una vez iniciando sesión en su página, y el servicio devuelve un permiso que se renueva solo. Hoy ese permiso lo guarda Claude cuando Diego conecta el conector en su cuenta. Cuando exista el proceso diario propio, su permiso de renovación se guardará cifrado en Cloudflare, no en GitHub, porque puede cambiar en cada uso. Ese diseño se anota aquí cuando esté construido.
+DropKiller y Dropi no entregan token ni clave: se autoriza una vez iniciando sesión en su página, y el servicio devuelve un permiso que se renueva solo. Claude guarda su propio permiso cuando se conecta el conector; el de la plataforma es otro, aparte.
+
+**DropKiller en la plataforma** (Data Center → «Conectar DropKiller»):
+
+- La autoriza la persona dueña de la cuenta de DropKiller, desde su propia sesión en la plataforma. La contraseña se escribe solo en la página de DropKiller.
+- El permiso se guarda en D1, cifrado con `LLAVE_CONEXIONES`. Ni la base sola ni la llave sola sirven para usarlo. No pasa por GitHub ni aparece en la pantalla o en los registros.
+- El permiso de renovación cambia en cada uso, y usar uno viejo puede anular la conexión. Por eso lo renueva solo el Worker, de a uno por vez.
+- Cada mañana, a las 5:10, el Worker lo renueva y consulta la cuenta con `whoami`, que no gasta cupo. El resultado queda en Data Center. De la cuenta se guardan el plan y el consumo; no el correo ni sus identificadores.
+- La plataforma solo consulta: el código no deja guardar productos, seguir anunciantes ni pedir investigaciones con créditos.
+- «Desconectar» borra el permiso y le avisa a DropKiller. También se puede quitar desde la cuenta de DropKiller.
+
+`LLAVE_CONEXIONES` es un secreto del Worker que crea el despliegue, al azar y una sola vez. No está en GitHub, nadie tiene que copiarla y no se debe cambiar a mano: si se cambia o se borra, solo hay que conectar DropKiller de nuevo.
 
 ## Lo que no es secreto pero hay que crear
 

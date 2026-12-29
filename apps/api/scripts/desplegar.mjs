@@ -6,17 +6,20 @@
 //   3. Publica el Worker con la aplicación web ya compilada.
 //   4. Si GitHub tiene los tres secretos de acceso, los entrega al Worker. Si falta alguno, la plataforma
 //      queda publicada y cerrada.
+//   5. Si el Worker no tiene la llave que cifra las conexiones, crea una al azar y se la entrega. No la
+//      muestra ni la guarda en otra parte, y nunca reemplaza una que ya exista.
 //
 // Con --simular no toca la cuenta: arma la configuración y empaqueta el Worker, para comprobar que compila.
 //
 // Nunca imprime valores de secretos ni de correos, solo sus nombres: el registro de GitHub Actions es público.
 import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BASE, configuracionDeDespliegue, extraerLista, identificadorDe, secretosDeAcceso } from "./despliegue.mjs";
+import { BASE, configuracionDeDespliegue, extraerLista, faltaLlave, identificadorDe, LLAVE, secretosDeAcceso } from "./despliegue.mjs";
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CONFIGURACION = join(RAIZ, "wrangler.despliegue.json");
@@ -32,13 +35,14 @@ function fallar(mensaje) {
   process.exit(1);
 }
 
-function wrangler(argumentos, { capturar = false, carpeta = RAIZ } = {}) {
+function wrangler(argumentos, { capturar = false, carpeta = RAIZ, tolerar = false } = {}) {
   const resultado = spawnSync(process.execPath, [WRANGLER, ...argumentos], {
     cwd: carpeta,
     env: { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "true" },
     encoding: "utf8",
-    stdio: capturar ? ["ignore", "pipe", "inherit"] : "inherit",
+    stdio: capturar ? ["ignore", "pipe", tolerar ? "ignore" : "inherit"] : "inherit",
   });
+  if (resultado.status !== 0 && tolerar) return null;
   if (resultado.status !== 0) fallar(`Falló: wrangler ${argumentos.slice(0, 3).join(" ")}`);
   return resultado.stdout ?? "";
 }
@@ -85,9 +89,17 @@ try {
     wrangler(["d1", "migrations", "apply", BASE, "--remote", "--config", CONFIGURACION]);
 
     const { presentes, faltan } = secretosDeAcceso(process.env);
+    const secretos = { ...presentes };
+    const guardados = wrangler(["secret", "list", "--config", CONFIGURACION, "--format", "json"], { capturar: true, tolerar: true });
+    if (faltaLlave(guardados)) {
+      secretos[LLAVE] = randomBytes(32).toString("base64url");
+      console.log(`\n→ El Worker no tenía ${LLAVE}. Se crea una.`);
+    } else if (guardados === null) {
+      console.log(`\n→ No se pudo consultar si el Worker ya tiene ${LLAVE}. No se toca; si falta, el próximo despliegue la crea.`);
+    }
     const argumentos = ["deploy", "--config", CONFIGURACION];
-    if (Object.keys(presentes).length > 0) {
-      writeFileSync(SECRETOS, JSON.stringify(presentes), { mode: 0o600 });
+    if (Object.keys(secretos).length > 0) {
+      writeFileSync(SECRETOS, JSON.stringify(secretos), { mode: 0o600 });
       argumentos.push("--secrets-file", SECRETOS);
     }
 

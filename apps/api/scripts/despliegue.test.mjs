@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { configuracionDeDespliegue, extraerLista, identificadorDe, secretosDeAcceso } from "./despliegue.mjs";
+import { configuracionDeDespliegue, extraerLista, faltaLlave, identificadorDe, secretosDeAcceso } from "./despliegue.mjs";
 
 const CONFIGURACION = {
   name: "control",
@@ -52,5 +52,18 @@ describe("secretos de acceso", () => {
 
   it("con los tres no falta nada", () => {
     expect(secretosDeAcceso({ TEAM_DOMAIN: "a", POLICY_AUD: "b", ALLOWED_EMAILS: "socio@ejemplo.test" }).faltan).toEqual([]);
+  });
+});
+
+describe("llave de las conexiones", () => {
+  it("se crea solo cuando es seguro que falta", () => {
+    expect(faltaLlave('[{ "name": "TEAM_DOMAIN", "type": "secret_text" }]')).toBe(true);
+    expect(faltaLlave("[]")).toBe(true);
+    expect(faltaLlave('▲ [WARNING] aviso\n[{ "name": "LLAVE_CONEXIONES", "type": "secret_text" }]')).toBe(false);
+  });
+
+  it("ante la duda no se toca", () => {
+    expect(faltaLlave(null)).toBe(false);
+    expect(faltaLlave("respuesta rara")).toBe(false);
   });
 });

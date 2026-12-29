@@ -3,6 +3,9 @@
 import { Hono } from "hono";
 import { decidirAcceso, direccionDeSalida, type Opciones } from "./acceso";
 import { guardarValores, leerValores, validar } from "./calculadora";
+import { rutasDeConexiones } from "./conexiones";
+import { revisar } from "./dropkiller";
+import type { Buscar } from "./oauth";
 import { anotar, responder } from "./paginas";
 import type { Env, Variables } from "./tipos";
 
@@ -10,7 +13,7 @@ const TABLAS_PROPIAS = `
   SELECT count(*) AS n FROM sqlite_master
   WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name <> 'd1_migrations'`;
 
-export function crearApp(opciones: Opciones = {}) {
+export function crearApp(opciones: Opciones & { buscar?: Buscar } = {}) {
   const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 
   // Nada se atiende sin pasar por aquí.
@@ -62,6 +65,8 @@ export function crearApp(opciones: Opciones = {}) {
     }
   });
 
+  app.route("/api/conexiones/dropkiller", rutasDeConexiones(opciones.buscar));
+
   app.all("/api/*", (c) => c.json({ error: "Esa ruta de la API no existe" }, 404));
 
   // Todo lo demás es la aplicación web. Las rutas internas (por ejemplo /trend-radar) reciben index.html.
@@ -78,4 +83,12 @@ export function crearApp(opciones: Opciones = {}) {
   return app;
 }
 
-export default crearApp();
+const app = crearApp();
+
+export default {
+  fetch: app.fetch,
+  // Una vez al día (triggers.crons en wrangler.json): renueva el permiso de DropKiller y anota si funcionó.
+  async scheduled(_evento, env) {
+    await revisar(env, "diaria");
+  },
+} satisfies ExportedHandler<Env>;

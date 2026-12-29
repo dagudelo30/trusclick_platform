@@ -21,8 +21,8 @@ Actualiza `docs/00-estado-y-decisiones.md`: estado, bloqueos, próximos pasos y 
 Las sesiones de Claude no escriben en GitHub; los socios lo decidieron así. El flujo es este:
 
 1. **Al empezar**, descarga el repositorio público y trabaja sobre esa copia. Si la sesión anterior entregó un paquete, comprueba primero que lo que está en GitHub coincide con lo entregado.
-2. **Al terminar**, entrega a Diego un paquete numerado, `trusclick_platform-cambios-NN.zip`, con solo los archivos nuevos o cambiados, cada uno en su ruta. El número sigue al último de la bitácora de `docs/00-estado-y-decisiones.md`.
-3. **Diego lo sube** desde la página del repositorio, con «Add file → Upload files», arrastrando el contenido del paquete descomprimido. Subir no borra nada: si hay que eliminar o mover un archivo, díselo aparte, con la ruta exacta. Si dejar el archivo viejo rompería las pruebas o la compilación, el paquete lo reemplaza por una nota de dos líneas que no estorba (como `apps/api/src/github.ts` en el paquete 05) y el borrado queda como limpieza opcional.
+2. **Al terminar**, entrega a Diego un paquete numerado, `trusclick_platform-completo-NN.zip`, con **el repositorio completo**, cada archivo en su ruta y sin carpeta contenedora. Va completo porque el paquete 06, que traía solo los cambios, borró 17 archivos al reemplazar carpetas. El número sigue al último de la bitácora de `docs/00-estado-y-decisiones.md`.
+3. **Diego lo sube con git desde su computador**: descomprime el paquete encima de su copia (`unzip -o paquete.zip -d .`), hace commit y push. Eso no borra nada: si hay que eliminar o mover un archivo, díselo aparte, con la ruta exacta. Si dejar el archivo viejo rompería las pruebas o la compilación, el paquete lo reemplaza por una nota de dos líneas que no estorba (como `apps/api/src/github.ts` en el paquete 05) y el borrado queda como limpieza opcional.
 4. Anota el paquete en la bitácora, con una línea que diga qué trae.
 
 No le pidas a Diego que conecte GitHub a Claude ni que entregue tokens de GitHub.
@@ -64,6 +64,7 @@ npm run dev                         # http://localhost:8787, con .dev.vars (ver 
 - **El registro de GitHub Actions es público.** Ningún paso ni script imprime valores de secretos, correos ni datos; solo nombres.
 - **Ni correos ni identificadores de cuenta en `wrangler.json`.** El despliegue arma una configuración temporal con lo que haga falta.
 - **No puedes probar contra la cuenta real de Cloudflare.** Lo que sí: pruebas en Node, `npm run empaquetar`, y `wrangler dev` con la base local. Dilo así al entregar; el primer despliegue real lo confirma Diego en la pestaña Actions.
+- **El permiso de DropKiller lo renueva solo el Worker** (`apps/api/src/dropkiller.ts`). Cambia en cada uso, y usar uno viejo puede anular la conexión: ningún otro proceso lo lee ni lo renueva. La lista `PERMITIDAS` deja solo consultas; no agregues herramientas que guarden, sigan anunciantes o gasten créditos.
 - **Los secretos se llaman como dice `docs/09-cuentas-y-secretos.md`.** No inventes otro nombre ni pidas el valor: basta con que Diego confirme que lo guardó.
 - **Todo dato sintético sale de `apps/web/src/data/sinteticos.ts`** y la interfaz lo rotula mientras `ES_SINTETICO` sea verdadero. Cuando un módulo reciba datos reales, su parte sintética se retira; no se mezclan en una misma tabla.
 - Las migraciones aplicadas no se editan. Cada cambio de esquema es un archivo nuevo en `db/migrations/`.

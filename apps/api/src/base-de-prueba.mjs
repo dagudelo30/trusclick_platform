@@ -11,6 +11,8 @@ export function baseReal() {
   const preparar = (sql, datos = []) => ({
     bind: (...nuevos) => preparar(sql, nuevos),
     first: async () => base.prepare(sql).get(...datos) ?? null,
+    all: async () => ({ results: base.prepare(sql).all(...datos) }),
+    run: async () => void base.prepare(sql).run(...datos),
   });
   return { prepare: (sql) => preparar(sql) };
 }

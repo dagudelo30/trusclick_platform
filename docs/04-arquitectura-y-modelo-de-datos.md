@@ -64,6 +64,7 @@ Esquema unificado para D1. Conserva los nombres del plan v4 y agrega las tablas 
 | `pedidos_logistica` | Pedidos propios con geocodificación, transportadora y desenlace (esquema del plan v4) | 4 |
 | `clientes_pii` | Nombre, teléfono y dirección, separados del resto y fuera del lago | 4 |
 | `usuarios`, `roles`, `auditoria` | Quién puede hacer qué y quién cambió qué | 1 |
+| `conexiones`, `autorizaciones` | Permisos de servicios que se autorizan en el navegador, cifrados; y las autorizaciones a medio camino | 1 |
 | `fuentes`, `ejecuciones`, `calidad_datos` | Estado, frescura y resultado de cada conector y de cada control de calidad | 1 |
 
 ### 4.5 API interna
@@ -98,11 +99,12 @@ Lo que existe hoy en `apps/api`. Donde difiera de las secciones anteriores, vale
 - **Un Worker, `control`.** Recibe todas las solicitudes, también las de archivos estáticos (`assets.run_worker_first`), y decide primero si quien pide puede entrar. Después entrega la aplicación web o atiende la API. Está escrito con Hono 5.
 - **Cloudflare Access delante.** Hace el inicio de sesión con un código al correo y solo deja pasar a los correos de su política. El Worker valida la sesión que Access firma (`jose`, llaves públicas del equipo) y repite la comprobación del correo contra `ALLOWED_EMAILS`.
 - **Cerrado por defecto.** Tres condiciones a la vez: acceso configurado, sesión de Access válida para esta aplicación y correo en la lista. El detalle y las pantallas están en `docs/10-despliegue-y-acceso.md`.
-- **API.** Tres grupos: `GET` y `PUT /api/calculadora`, que leen y guardan los valores por defecto de la calculadora en la tabla `parametros`; `GET /api/me`, con el correo de la sesión y la dirección para cerrarla, y `GET /api/estado`, que comprueba que la base responde y tiene el esquema. Las demás rutas de 4.5 se agregan cuando haya datos que servir.
+- **Conexión con DropKiller.** `oauth.ts` autoriza según la especificación de MCP, `mcp.ts` hace las consultas, `dropkiller.ts` guarda, renueva y revisa, y `conexiones.ts` tiene las rutas: `GET /api/conexiones/dropkiller`, `POST …/conectar`, `…/revisar` y `…/desconectar`, y `GET …/regreso`, a donde vuelve la persona después de aprobar. Un disparador diario (`triggers.crons`, 10:10 UTC) renueva el permiso y anota el resultado en `ejecuciones`. Cómo se protege: `docs/09`.
+- **API.** Además de la conexión, tres grupos: `GET` y `PUT /api/calculadora`, que leen y guardan los valores por defecto de la calculadora en la tabla `parametros`; `GET /api/me`, con el correo de la sesión y la dirección para cerrarla, y `GET /api/estado`, que comprueba que la base responde y tiene el esquema. Las demás rutas de 4.5 se agregan cuando haya datos que servir.
 - **Base.** D1 `trusclick`, con el esquema de `db/migrations`. El despliegue la crea si no existe y aplica las migraciones antes de publicar.
 - **Despliegue.** `.github/workflows/deploy.yml` llama a `apps/api/scripts/desplegar.mjs` en cada cambio de la rama principal.
 - **Ambientes.** Dos por ahora: el computador, con Wrangler y una base local, y producción. Las vistas previas por cambio están desactivadas.
-- **Pruebas.** 40 casos en `apps/api`: cada forma de quedarse fuera, cada ruta y las piezas del despliegue. Corren en Node, con sesiones firmadas por llaves locales con la misma forma que las de Access.
+- **Pruebas.** 63 casos en `apps/api`: cada forma de quedarse fuera, cada ruta, la conexión con un DropKiller simulado y las piezas del despliegue. Corren en Node, con sesiones firmadas por llaves locales con la misma forma que las de Access.
 
 ## 5. Autenticación y seguridad
 

@@ -23,7 +23,7 @@ Sola. Cada vez que llega a GitHub un cambio en `apps/`, `config/` o `db/migratio
 2. Revisa tipos y pruebas del Worker.
 3. Busca la base `trusclick` y la crea si no existe.
 4. Aplica las migraciones pendientes.
-5. Publica el Worker. Si GitHub tiene los tres secretos de acceso, se los entrega.
+5. Publica el Worker, con su revisión diaria de las 5:10 a. m. Si GitHub tiene los tres secretos de acceso, se los entrega. Si el Worker no tiene `LLAVE_CONEXIONES`, crea una y se la entrega sin mostrarla.
 
 Para publicar sin cambiar nada: pestaña **Actions → Despliegue → Run workflow**.
 
@@ -124,6 +124,8 @@ npm run dev                                     # http://localhost:8787
 | El código nunca llega | «One-time PIN» no está activo, o el correo no está en la política | Paso 2 y paso 3. Revisar también el correo no deseado |
 | «La sesión no es válida» para todos | `POLICY_AUD` o `TEAM_DOMAIN` no corresponden | Copiar de nuevo la etiqueta AUD y el nombre de equipo, y publicar |
 | «Esta cuenta no tiene acceso» | El correo está en la política pero no en `ALLOWED_EMAILS`, o está mal escrito | Corregir el secreto y publicar |
+| Data Center dice «Falta la llave que cifra el permiso» | El despliegue no pudo consultar los secretos del Worker | Lanzar Despliegue otra vez. Si sigue, revisar los permisos del token |
+| Data Center dice «Hay que conectar de nuevo» | DropKiller anuló el permiso, o se cambió la llave | «Conectar de nuevo», desde la sesión de quien tiene la cuenta |
 | «Hace falta iniciar sesión» | Se quitó la protección de Access del Worker | Repetir el paso 4 |
 
 **Volver a la versión anterior:** Cloudflare → Workers & Pages → `control` → Deployments, y reactivar la anterior. Luego corregir el cambio en GitHub, porque el siguiente despliegue vuelve a publicar lo que haya en la rama principal. Una migración ya aplicada no se deshace sola: se corrige con una migración nueva.

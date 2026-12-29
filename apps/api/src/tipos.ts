@@ -8,6 +8,10 @@ export interface Env {
   POLICY_AUD?: string;
   /** Correos con permiso de entrar, separados por coma. Nunca se escriben en el repositorio. */
   ALLOWED_EMAILS?: string;
+  /** Cifra los permisos guardados en la base. La crea el despliegue, una sola vez; nadie necesita verla. */
+  LLAVE_CONEXIONES?: string;
+  /** Un DropKiller simulado para probar en el computador. Solo se acepta una dirección http de localhost. */
+  DROPKILLER_LOCAL?: string;
   /** Sesión simulada. Solo se atiende en localhost. */
   DEV_EMAIL?: string;
   /** Cambio desplegado; lo pone el proceso de despliegue. */

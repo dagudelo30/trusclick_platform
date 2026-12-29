@@ -18,7 +18,7 @@ export const MODULOS: Modulo[] = [
   { ruta: "/product-testing", nombre: "Product Testing", pregunta: "¿Mato, sigo o escalo?", datosReales: "Fase 3" },
   { ruta: "/sales-intelligence", nombre: "Sales Intelligence", pregunta: "¿Qué se vende y cuánto deja?", datosReales: "Fases 3 y 4" },
   { ruta: "/logistics-intelligence", nombre: "Logistics Intelligence", pregunta: "¿Dónde se pierden los pedidos?", datosReales: "Fase 4" },
-  { ruta: "/data-center", nombre: "Data Center", pregunta: "¿Puedo confiar en los datos de hoy?", datosReales: "Fases 1 y 2" },
+  { ruta: "/data-center", nombre: "Data Center", pregunta: "¿Puedo confiar en los datos de hoy?", datosReales: "la conexión con DropKiller; lo demás, en Fases 1 y 2" },
   { ruta: "/settings", nombre: "Settings", pregunta: "¿Con qué reglas se calcula todo?", datosReales: "Reglas reales; edición en Fase 2" },
 ];
 
