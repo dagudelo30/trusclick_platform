@@ -37,6 +37,9 @@ const MENSAJES: Record<string, string> = {
 };
 export const mensajeDe = (codigo: string | null | undefined): string => MENSAJES[codigo ?? ""] ?? "Algo falló y no se sabe qué. Prueba de nuevo.";
 
+/** Los avisos de la conexión, escritos para quien está mirando los productos. */
+export const FALTA_CONECTAR = ["sin_llave", "sin_conectar", "permiso_vencido", "sin_renovacion", "sin_plan", "rechazada"];
+
 const FECHA = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 export function fechaCorta(iso: string | null): string {
   const fecha = new Date(iso ?? "");

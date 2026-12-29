@@ -5,8 +5,8 @@ import { createHash, randomUUID } from "node:crypto";
 
 export function crearFalso(base = "https://app.dropkiller.com") {
   const autoriza = base.startsWith("http://") ? base : "https://clerk.ejemplo.test";
-  const caso = { caido: false, perderRespuesta: 0, sinRegistro: false, sinPkce: false, sinRenovacion: false, sinPlan: false, sse: true, anulada: false, margen: false };
-  const visto = { registros: [], renovaciones: 0, llamadas: [], sinEncabezado: 0, revocados: 0 };
+  const caso = { caido: false, perderRespuesta: 0, sinRegistro: false, sinPkce: false, sinRenovacion: false, sinPlan: false, sse: true, anulada: false, margen: false, catalogo: [] };
+  const visto = { registros: [], renovaciones: 0, llamadas: [], consultas: [], sinEncabezado: 0, revocados: 0 };
   const clientes = new Map();
   const codigos = new Map();
   let acceso = null;
@@ -59,9 +59,17 @@ export function crearFalso(base = "https://app.dropkiller.com") {
     if (m.method !== "initialize" && solicitud.headers.get("mcp-session-id") !== "sesion-1") return json({ error: "sin sesión" }, 400);
     visto.llamadas.push(m.params?.name ?? m.method);
     const cuenta = { data: { email: "duena@ejemplo.test", plan: caso.sinPlan ? "FREE" : "ADVANCED", mcpAccess: !caso.sinPlan, clerkUserId: "user_inventado", monthlyQuota: { mes: "2027-01", cupos: [{ alcance: "individual", usados: 412, tope: 10_000 }] } } };
+    const pagina = () => {
+      const { limit = 50, cursor } = m.params.arguments;
+      visto.consultas.push(m.params.arguments);
+      const desde = Number(cursor ?? 0);
+      const hasNext = desde + limit < caso.catalogo.length;
+      return { data: caso.catalogo.slice(desde, desde + limit), pagination: { limit, total: caso.catalogo.length, hasNext, nextCursor: hasNext ? String(desde + limit) : null } };
+    };
+    const respuesta = m.params?.name === "search_products" ? pagina() : cuenta;
     const result = m.method === "initialize"
       ? { protocolVersion: "2025-06-18", capabilities: {}, serverInfo: { name: "falso", version: "0" } }
-      : { content: [{ type: "text", text: JSON.stringify(cuenta) }] };
+      : { content: [{ type: "text", text: JSON.stringify(respuesta) }] };
     const cuerpo = { jsonrpc: "2.0", id: m.id, result };
     if (!caso.sse) return json(cuerpo, 200, { "mcp-session-id": "sesion-1" });
     const flujo = `: hola\r\n\r\nevent: message\r\ndata: {"jsonrpc":"2.0","method":"notifications/message","params":{}}\r\n\r\nevent: message\r\ndata: ${JSON.stringify(cuerpo)}\r\n\r\n`;

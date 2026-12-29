@@ -23,7 +23,7 @@ Sola. Cada vez que llega a GitHub un cambio en `apps/`, `config/` o `db/migratio
 2. Revisa tipos y pruebas del Worker.
 3. Busca la base `trusclick` y la crea si no existe.
 4. Aplica las migraciones pendientes.
-5. Publica el Worker, con su revisión diaria de las 5:10 a. m. Si GitHub tiene los tres secretos de acceso, se los entrega. Si el Worker no tiene `LLAVE_CONEXIONES`, crea una y se la entrega sin mostrarla.
+5. Publica el Worker, con sus tareas diarias: la revisión de DropKiller a las 5:10 a. m. y la lista de productos desde las 5:12. Si GitHub tiene los tres secretos de acceso, se los entrega. Si el Worker no tiene `LLAVE_CONEXIONES`, crea una y se la entrega sin mostrarla.
 
 Para publicar sin cambiar nada: pestaña **Actions → Despliegue → Run workflow**.
 
@@ -124,6 +124,7 @@ npm run dev                                     # http://localhost:8787
 | El código nunca llega | «One-time PIN» no está activo, o el correo no está en la política | Paso 2 y paso 3. Revisar también el correo no deseado |
 | «La sesión no es válida» para todos | `POLICY_AUD` o `TEAM_DOMAIN` no corresponden | Copiar de nuevo la etiqueta AUD y el nombre de equipo, y publicar |
 | «Esta cuenta no tiene acceso» | El correo está en la política pero no en `ALLOWED_EMAILS`, o está mal escrito | Corregir el secreto y publicar |
+| «Productos de hoy» no tiene la lista del día | Falló la captura de la mañana | La pantalla dice por qué. «Traer los productos de hoy» retoma donde quedó |
 | Data Center dice «Falta la llave que cifra el permiso» | El despliegue no pudo consultar los secretos del Worker | Lanzar Despliegue otra vez. Si sigue, revisar los permisos del token |
 | Data Center dice «Hay que conectar de nuevo» | DropKiller anuló el permiso, o se cambió la llave | «Conectar de nuevo», desde la sesión de quien tiene la cuenta |
 | «Hace falta iniciar sesión» | Se quitó la protección de Access del Worker | Repetir el paso 4 |

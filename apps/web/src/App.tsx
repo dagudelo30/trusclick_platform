@@ -8,6 +8,7 @@ import MarketingIntelligence from "./modules/MarketingIntelligence";
 import ProblemIntelligence from "./modules/ProblemIntelligence";
 import ProductDetail from "./modules/ProductDetail";
 import ProductIntelligence from "./modules/ProductIntelligence";
+import ProductosDeHoy from "./modules/ProductosDeHoy";
 import ProductTesting from "./modules/ProductTesting";
 import ProfitCalculator from "./modules/ProfitCalculator";
 import SalesIntelligence from "./modules/SalesIntelligence";
@@ -19,6 +20,7 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
+        <Route path="productos-de-hoy" element={<ProductosDeHoy />} />
         <Route path="product-intelligence" element={<ProductIntelligence />} />
         <Route path="product-intelligence/:id" element={<ProductDetail />} />
         <Route path="trend-radar" element={<TrendRadar />} />

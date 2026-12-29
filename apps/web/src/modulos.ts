@@ -1,4 +1,4 @@
-// Los doce módulos de la plataforma. La barra lateral, las rutas y los encabezados salen de aquí.
+// Los módulos de la plataforma: «Productos de hoy» y los doce del plan. La barra lateral, las rutas y los encabezados salen de aquí.
 export interface Modulo {
   ruta: string;
   nombre: string;
@@ -8,6 +8,7 @@ export interface Modulo {
 }
 
 export const MODULOS: Modulo[] = [
+  { ruta: "/productos-de-hoy", nombre: "Productos de hoy", pregunta: "¿Qué pruebo hoy?", datosReales: "todo; las ventas son estimadas por caída de stock", propio: true },
   { ruta: "/", nombre: "Master Dashboard", pregunta: "¿Cómo va el negocio esta semana?", datosReales: "Fases 2 y 3" },
   { ruta: "/product-intelligence", nombre: "Product Intelligence", pregunta: "¿Qué vale la pena probar?", datosReales: "Fase 2" },
   { ruta: "/trend-radar", nombre: "Trend Radar", pregunta: "¿Qué sube aquí y afuera?", datosReales: "Fases 2 y 3" },

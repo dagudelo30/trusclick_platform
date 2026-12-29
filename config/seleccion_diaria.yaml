@@ -1,0 +1,51 @@
+# Productos de hoy: qué se le pide cada mañana a DropKiller y cómo se escogen los cinco.
+# La explicación está en docs/02, sección 3.15. La hora está en apps/api/wrangler.json.
+
+consulta:                        # filtros que aplica DropKiller sobre el catálogo de Dropi Colombia
+  ventas_7d_minimas: 30          # ventas ESTIMADAS por caída de stock
+  stock_minimo: 100
+  costo_minimo: 15000
+  costo_maximo: 320000
+  por_pagina: 200                # el máximo; cada página es una consulta del cupo mensual
+  paginas_maximas: 12
+
+filtros:
+  dias_con_venta_minimos: 7      # de los últimos 30
+  semanas_de_stock: 2            # el stock cubre al menos esta cantidad de semanas al ritmo actual
+  sugerido_informa_desde: 1.15   # si el proveedor sugiere menos que costo x 1,15, ese precio no dice nada
+
+orden:
+  # Hasta cuántas veces el precio que sugiere el proveedor se acepta que pida la calculadora.
+  # Por encima, el cliente lo consigue mucho más barato en otra parte. Hipótesis inicial.
+  sobreprecio_maximo: 1.6
+  tamano: 5
+  siguientes: 15
+  max_por_categoria: 2
+  # Con un margen fijo, lo caro siempre deja más pesos por venta y llenaría la lista. Los cinco se reparten por
+  # precio de venta: hasta cada tope, sus cupos. Si un rango no alcanza, lo completan los demás.
+  cupos_por_precio:
+    - {nombre: precio bajo, hasta: 100000, cupos: 2}
+    - {nombre: precio medio, hasta: 200000, cupos: 2}
+    - {nombre: precio alto, hasta: 1000000, cupos: 1}
+  # Probabilidad de vender 100 unidades o más en los 30 días siguientes, según las ventas de 7 días y los días
+  # con venta. Regresión logística con 272 observaciones de 58 productos del catálogo de Dropi en DropKiller,
+  # entre marzo y noviembre de 2026. No usa resultados de los socios.
+  sigue_vendiendo: {base: -5.66, ventas_7d: 0.92, dias_con_venta: 0.66}
+
+categorias_excluidas: [moda-ropa, sex-shop, defensa-personal]
+
+# Casi todo lo de salud son suplementos y remedios, que exigen INVIMA y que Meta suele rechazar.
+# De esa categoría solo pasa lo que lleve una de estas palabras.
+salud_permitido: [almohada*, cojin*, silla*, baston*, gafas, masaje*, corrector*, muñequera*, rodillera*, plantilla*, termo*, riel*, baranda*, soporte*, reposapies]
+
+avisar_invima: [belleza, salud-bienestar]
+
+# Palabras del nombre que descartan. Completas, salvo las que terminan en *, que valen como comienzo.
+palabras:
+  marca_o_replica: [jbl, "charge 6", "go 4", "xtreme 4", "tune 770", bose, dewal*, "de walt", makita, bosch, boch, brahma, velez, totto, nike, jordan, adidas, puma, converse, mcqueen, "on cloud", lacoste, "la coste", tommy, gucci, rolex, casio, invicta, poedagar, curren, skmei, cartier, apple, iphone, airpod*, samsung, xiaomi, zte, sony, playstation, xbox, nintendo, disney, stanley, dyson, harley, pandora, hermes, chanel, dior, zara, crocs, "new balance", reebok, skechers, "under armour", lego, barbie, medicub*, boombox, bombox, labubu, skullpanda, korven, milwaukee, rayban, "ray ban", oakley, wilson, tramontina, oster, ninja, kitchenaid, dolce, versace, prada, louis, calvin, levis, diesel, vans, fila, dw, columbia, "north face", nautica, melaxin, althea, perfume*, fragancia*, locion*, replica*, aaa, "1.1", clon]
+  salud_o_riesgo: [softg*, caps, cap, capsula*, gomas, gotas, suplement*, vitamin*, probiotic*, creatin*, collagen, colageno, magnesium, magnesio, turkesterone, shilajit, wormwood, "black seed", "uric acid", oregano, omega, detox, purge, hongos, invima, "x90", "x120", tensiom*, glucom*, oximet*, medic*, adelgaz*, "quema grasa", testoster*, minoxid*, retatrut*, semaglut*, acido, botox, hialuron*, peptid*, esteroid*, masturb*, vagina*, sexual, uro, intimo, intima, dildo, vibrador*, vape*, vaporizador, cigarr*, traumat*, taser, tabano, navaja*, "pistola traumatica", "gas pimienta"]
+  lleva_tallas: [tenis, zapatos, zapatilla*, bota, botas, calzado, sandalia*, tacon*, mocasin*, pantalon*, chaqueta*, enterizo*, conjunto*, vestido*, falda*, buso*, buzo*, camis*, jean*, blusa*, brasier*, brassier*, pijama*, legging*, leggin*, leggis, jogger*, faja*, boxer*, body, bodysuit, medias]
+  voluminoso: [armario*, estante*, zapatero*, escurridor*, carpa*, "casa castillo", guadan*, escalera*, corral, trampolin, colchoneta*, "colchon inflable", mesa, silla*, bicicleta*, caminadora*, hamaca, bafle*, cabina, kart, "carro paseador", "carro electrico", carrito, montable, cama, torre, hidrolavadora*, horno, "aire acondicionado", "ventilador de torre"]
+  liquido_pesado: [mancuerna*, fumigadora*, fungicida*, fertilizante*, galon, galones, caneca, pintura, cemento]
+  temporada_pasada: [navide*, navidad, halloween, pesebre, "papa noel", "santa claus", guirnalda*, villancic*]
+  nombre_vago: [privado, "producto masivo"]

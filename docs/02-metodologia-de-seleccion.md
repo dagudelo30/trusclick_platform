@@ -243,3 +243,27 @@ Si el puntaje no le gana a una regla simple, se usa la regla simple. Lo dice la 
 - **Puntajes compuestos de demanda y competencia.** Las herramientas de investigación para Amazon resumen la oportunidad en un número; el Opportunity Score de Jungle Scout, de 1 a 10, combina demanda, competencia y calidad de las publicaciones. Tomo la idea y le agrego lo que les falta para contraentrega: rentabilidad después de devoluciones y un puntaje de confianza aparte.
 - **Guía de indicadores compuestos de la OCDE y el JRC.** Es la referencia estándar para normalizar, ponderar y hacer análisis de sensibilidad de un índice. De ahí salen la normalización por rangos, la comparación de esquemas de pesos y la regla de reportar la robustez junto al resultado.
 - **Constancia antes que picos.** Dropkiller recomienda buscar ventas repartidas en varios días y desconfiar de las concentradas en uno solo, igual que las reglas de «ventas en N de 30 días» de Andrés. Su estudio de 1,1 millones de productos de contraentrega reporta que solo el 12,1 % del catálogo vendió algo en 30 días. Uso esa cifra como tasa base: sin evidencia, lo más probable es que un producto no venda.
+
+### 3.15 Productos de hoy: los cinco de cada día
+
+> Vigente desde el 29 de diciembre de 2026. Es lo que hoy propone la plataforma. El POS de 24 indicadores (sección 3.6) sigue en el plan, pero no se construye hasta que demuestre que ordena mejor que esto.
+
+Los números y las palabras están en `config/seleccion_diaria.yaml`. El código es uno solo, `apps/web/src/lib/seleccion.ts`: el Worker lo usa al capturar y la pantalla al mostrar.
+
+**1. Qué se revisa.** Cada mañana, los productos de Dropi Colombia que DropKiller ve con 30 ventas estimadas o más en 7 días, 100 unidades o más en stock y un costo entre 15.000 y 320.000. Son unos 1.400: ocho consultas al día, 240 al mes de las 10.000 del plan.
+
+**2. Qué sale, con su motivo a la vista.** Ropa, sex shop y defensa personal; suplementos y remedios; marcas y réplicas; lo que lleva tallas; lo voluminoso y los líquidos pesados, porque el flete base no alcanza; temporadas que ya pasaron; nombres que no dicen qué es; ventas en menos de 7 de los últimos 30 días; stock para menos de dos semanas; ventas que DropKiller marca como dudosas; y productos sin un precio sugerido que sirva de referencia. Los filtros por nombre se equivocan a veces, en los dos sentidos.
+
+**3. Que se pueda cobrar.** Con la calculadora de Andrés se obtiene el precio de venta. Si pasa de 1,6 veces lo que sugiere el proveedor, sale: el cliente lo consigue mucho más barato. Es una hipótesis inicial; el precio sugerido no reemplaza mirar Mercado Libre.
+
+**4. Orden.** `Puntaje = utilidad de la calculadora × probabilidad de que siga vendiendo`
+
+`Probabilidad = 1 ÷ (1 + e^−(−5,66 + 0,92 · ln(1 + ventas 7 d) + 0,66 · ln(1 + días con venta)))`
+
+Es la probabilidad de vender 100 unidades o más en los 30 días siguientes, entre todos los que venden el producto. Sale de una regresión logística con 272 observaciones de 58 productos del catálogo, sin resultados de los socios. **No es la probabilidad de que le funcione a Trusclick.** Con 150 ventas en 7 días y 25 días con venta da 75 %.
+
+**5. Los cinco.** Con un margen fijo, lo caro siempre deja más pesos por venta y llenaría la lista. Por eso los cupos se reparten: dos de menos de 100.000, dos de 100.000 a 200.000 y uno de más de 200.000. Máximo dos por categoría, y el mismo producto con varios proveedores cuenta una vez. Se muestran del que más seguro sigue vendiendo al que menos.
+
+**Lo que esta lista no sabe.** Cuánta competencia hay con pauta, a cómo está de verdad en la calle, y qué CPA va a tener. Lo primero y lo segundo los mira la persona antes de elegir; lo tercero solo lo dice la prueba.
+
+Falta agregar los tres nuevos (Colombia, México y Estados Unidos) y elegir o descartar desde la pantalla.

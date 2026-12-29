@@ -1,4 +1,4 @@
-// Estructura común: barra lateral con el logo y los doce módulos, encabezado en azul
+// Estructura común: barra lateral con el logo y los módulos, encabezado en azul
 // profundo con los filtros globales y el aviso de datos sintéticos, y el contenido.
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";

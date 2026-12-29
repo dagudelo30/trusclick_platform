@@ -2,7 +2,7 @@
 
 Plataforma privada de inteligencia comercial para e-commerce y dropshipping contraentrega en Colombia, con Estados Unidos como radar de tendencias. Cada semana propone de tres a cinco productos para probar, con su evidencia, su rentabilidad esperada y su riesgo, y aprende de los resultados.
 
-**Estado:** Fase 1 en curso. Hay plan, configuración, motor de la metodología con pruebas, esquema de la base, la aplicación web con los doce módulos sobre datos sintéticos rotulados y el Worker que la publica en Cloudflare, cerrada por defecto. La calculadora de precios ya funciona con cifras propias. La conexión con DropKiller está lista para autorizarse; todavía no trae productos.
+**Estado:** Fase 1 en curso. Hay plan, configuración, motor de la metodología con pruebas, esquema de la base, la aplicación web con los doce módulos sobre datos sintéticos rotulados y el Worker que la publica en Cloudflare, cerrada por defecto. La calculadora de precios ya funciona con cifras propias. Cada mañana trae el catálogo de Dropi por DropKiller y propone cinco productos.
 
 ## Qué hay
 
@@ -21,6 +21,7 @@ Plataforma privada de inteligencia comercial para e-commerce y dropshipping cont
 ├─ config/
 │  ├─ strategies.yaml    las diez estrategias de selección, con sus umbrales
 │  ├─ parameters.yaml    pesos del POS y del DCS, supuestos de la calculadora, regla de pruebas
+│  ├─ seleccion_diaria.yaml  qué se revisa cada mañana y cómo se escogen los cinco
 │  └─ categories.yaml    grupos de categoría y reglas regulatorias
 ├─ db/
 │  ├─ migrations/        esquema de Cloudflare D1, en SQL numerado
@@ -54,17 +55,17 @@ pip install -e "pipelines[dev]"
 pytest pipelines                              # 26 casos de la metodología
 ruff check pipelines
 python -m trusclick.exportar_config --check   # la web usa la misma configuración que config/
-python db/check_migrations.py                 # 18 tablas en una base vacía
+python db/check_migrations.py                 # 20 tablas en una base vacía
 
 cd apps/web
 npm run typecheck
-npm test                                      # 32 casos: la metodología en pantalla da lo mismo que en Python
+npm test                                      # 45 casos: la metodología en pantalla da lo mismo que en Python
 npm run build
 
 cd ../api
 npm ci
 npm run typecheck
-npm test                                      # 63 casos: quién entra, rutas, conexión con DropKiller y despliegue
+npm test                                      # 74 casos: quién entra, rutas, conexión con DropKiller, captura diaria y despliegue
 npm run empaquetar                            # arma el Worker sin publicarlo
 ```
 

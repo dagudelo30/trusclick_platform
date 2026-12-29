@@ -15,13 +15,16 @@ async function leerMensaje(r: Response, id: number): Promise<Mensaje> {
   if (!lector) throw new ErrorConexion("respuesta_inesperada");
   const texto = new TextDecoder();
   let pendiente = "";
+  let revisado = 0; // para no releer desde el principio con cada trozo: una página del catálogo pesa 300 KB
   for (;;) {
     const { done, value } = await lector.read().catch(() => { throw new ErrorConexion("sin_respuesta"); });
-    pendiente = (pendiente + texto.decode(value, { stream: !done })).replaceAll("\r\n", "\n");
+    // Los saltos \r\n se vuelven \n quitando cada \r: dentro de los datos, en JSON, un \r nunca va suelto.
+    pendiente += texto.decode(value, { stream: !done }).replaceAll("\r", "");
     if (done) pendiente += "\n\n";
-    for (let fin = pendiente.indexOf("\n\n"); fin !== -1; fin = pendiente.indexOf("\n\n")) {
+    for (let fin = pendiente.indexOf("\n\n", revisado); fin !== -1; fin = pendiente.indexOf("\n\n")) {
       const datos = pendiente.slice(0, fin).split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trimStart()).join("\n");
       pendiente = pendiente.slice(fin + 2);
+      revisado = 0;
       let mensaje: Mensaje | null = null;
       try {
         mensaje = datos ? (JSON.parse(datos) as Mensaje) : null;
@@ -33,6 +36,7 @@ async function leerMensaje(r: Response, id: number): Promise<Mensaje> {
         return mensaje;
       }
     }
+    revisado = Math.max(0, pendiente.length - 1);
     if (done) throw new ErrorConexion("respuesta_inesperada", "sin respuesta en el flujo");
   }
 }

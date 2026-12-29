@@ -5,6 +5,8 @@ import { decidirAcceso, direccionDeSalida, type Opciones } from "./acceso";
 import { guardarValores, leerValores, validar } from "./calculadora";
 import { rutasDeConexiones } from "./conexiones";
 import { revisar } from "./dropkiller";
+import { avanzar } from "./captura";
+import { rutasDeProductos } from "./productos";
 import type { Buscar } from "./oauth";
 import { anotar, responder } from "./paginas";
 import type { Env, Variables } from "./tipos";
@@ -67,6 +69,8 @@ export function crearApp(opciones: Opciones & { buscar?: Buscar } = {}) {
 
   app.route("/api/conexiones/dropkiller", rutasDeConexiones(opciones.buscar));
 
+  app.route("/api/productos", rutasDeProductos(opciones.buscar));
+
   app.all("/api/*", (c) => c.json({ error: "Esa ruta de la API no existe" }, 404));
 
   // Todo lo demás es la aplicación web. Las rutas internas (por ejemplo /trend-radar) reciben index.html.
@@ -87,8 +91,11 @@ const app = crearApp();
 
 export default {
   fetch: app.fetch,
-  // Una vez al día (triggers.crons en wrangler.json): renueva el permiso de DropKiller y anota si funcionó.
-  async scheduled(_evento, env) {
-    await revisar(env, "diaria");
+  // Los horarios están en wrangler.json (triggers.crons), en hora UTC: Colombia es cinco horas menos.
+  //   5:10 a. m.          renueva el permiso de DropKiller y anota si funcionó.
+  //   5:12 a 5:31 a. m.   cada minuto trae una página del catálogo; cuando la lista está completa, no hace nada.
+  async scheduled(evento, env) {
+    if (evento.cron === "10 10 * * *") await revisar(env, "diaria");
+    else await avanzar(env).catch((error: unknown) => console.warn(`Captura: ${error instanceof Error ? error.message : "error interno"}`));
   },
 } satisfies ExportedHandler<Env>;

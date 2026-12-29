@@ -15,6 +15,8 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 | Fecha | Decisión | Detalle |
 |---|---|---|
 | 29 dic 2026 | La calculadora es la de Andrés | Su fórmula y sus valores por defecto (`docs/02`, sección 3.10), todos editables. Los valores que se guardan los comparten los socios. |
+| 29 dic 2026 | La lista diaria corre en el Worker | No en GitHub Actions: una página por minuto, de 5:12 a 5:31 a. m., cabe en el plan gratuito, y así el permiso de DropKiller no sale de Cloudflare. |
+| 29 dic 2026 | Los cinco se reparten por precio | Dos de menos de 100.000, dos hasta 200.000 y uno más caro. Con margen fijo, el orden por utilidad se llenaba de productos caros. Propuesta de Claude con datos reales del día; se ajusta en `config/seleccion_diaria.yaml`. |
 | 29 dic 2026 | Los paquetes traen el repositorio completo | Al subir el paquete 06 se borraron 17 archivos que no venían en él; se recuperaron el mismo día. Desde el 07 cada paquete va completo. |
 | 29 dic 2026 | El permiso de DropKiller vive y se renueva en el Worker | Una revisión diaria a las 5:10 a. m. lo renueva y anota el resultado. Ningún otro proceso lo toca, porque cambia en cada uso. La autoriza la persona dueña de la cuenta de DropKiller. Detalle en `docs/09`. |
 | 29 dic 2026 | Primero, encontrar productos | El siguiente trabajo es el módulo que propone cada día cinco productos de Dropi y tres nuevos, con la calculadora al lado. Pauta, pedidos y logística esperan a que haya ventas. |
@@ -55,24 +57,25 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 - Plan maestro, versión 0.2, con las fuentes verificadas el 23 de diciembre de 2026.
 - Motor de la metodología en Python, con 26 casos de prueba que pasan: calculadora de Andrés (costo de la venta, precio sugerido, utilidad, margen, CPA máximo, paquetes), regla de matar, seguir o escalar, ventas estimadas por caída de stock, POS, DCS y evaluador de estrategias.
 - Las diez estrategias y los parámetros como configuración (`config/`).
-- Esquema de la base, 18 tablas en dos migraciones, validado en SQLite (`db/migrations`).
+- Esquema de la base, 20 tablas en tres migraciones, validado en SQLite (`db/migrations`).
 - Logo, favicons e íconos del kit copiados a `apps/web/public/`, sin modificar.
 - El repositorio está en GitHub, público, con el nombre `trusclick_platform`. Lo subió Diego el 24 de diciembre; su contenido se comparó archivo por archivo con el original.
 - Aplicación web en `apps/web` (React, TypeScript, Tailwind, Vite): los doce módulos navegables en computador y en celular, el logo, los cuatro filtros globales y datos sintéticos rotulados. Corre en el computador de quien la abra y, desde el paquete 03, se publica en Cloudflare.
   - Funcionan de verdad, con las fórmulas de `docs/02`: Profit Calculator, la regla de matar, seguir o escalar de Product Testing, y el POS, el DCS y las estrategias de cada ficha de producto.
   - Settings muestra las diez estrategias y los parámetros tal como están en `config/`, solo para leer.
-  - La aplicación web tiene 32 casos de prueba. Los de la metodología tienen los mismos valores esperados que en Python.
+  - La aplicación web tiene 45 casos de prueba. Los de la metodología tienen los mismos valores esperados que en Python.
   - Profit Calculator mueve el precio con una barra y muestra utilidad, margen, CPA máximo, precio tachado y paquetes de dos y tres unidades. Se abre desde la ficha de un producto con su costo puesto (`/profit-calculator?costo=…&nombre=…`).
 - Integración continua: metodología en Python, aplicación web (tipos, pruebas y compilación), Worker (tipos, pruebas y empaquetado sin publicar), configuración de la web al día y migraciones, en cada cambio.
 - Paquete 02 subido por Diego y comprobado: lo que está en GitHub es idéntico a lo entregado, archivo por archivo.
 - Cuenta de Cloudflare creada con el correo de la empresa. Diego confirmó el 25 de diciembre que los secretos `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` están en GitHub. El token guardado es el segundo que se generó ese día; el primero se anuló.
-- Worker `control` en `apps/api`: decide quién entra, sirve la aplicación web y las rutas de API `/api/me`, `/api/estado`, `/api/calculadora` y `/api/conexiones/dropkiller`. Su flujo de despliegue crea la base D1 `trusclick`, aplica las migraciones y publica.
+- Worker `control` en `apps/api`: decide quién entra, sirve la aplicación web y las rutas de API `/api/me`, `/api/estado`, `/api/calculadora`, `/api/conexiones/dropkiller` y `/api/productos`. Su flujo de despliegue crea la base D1 `trusclick`, aplica las migraciones y publica.
   - **Primer despliegue real confirmado por Diego el 25 de diciembre** (paquete 03): flujo en verde y la dirección mostrando «Acceso sin configurar». La base existe y tiene el esquema.
 - Zero Trust Free activo en la cuenta de Cloudflare desde el 25 de diciembre, con cobro de cero.
 - El Worker valida la sesión de Cloudflare Access (paquete 05): firma, aplicación, vigencia y correo en la lista.
   - Probado con sesiones firmadas por llaves locales y en el computador con Wrangler, cerrado y abierto.
-  - El 29 de diciembre la dirección publicada ya pide el correo con Cloudflare Access. Falta que Diego confirme que entra con su código.
-- Conexión con DropKiller en Data Center (paquete 07): autorización en su página, permiso cifrado en D1, renovación diaria y registro de cada revisión. **Probada solo contra un DropKiller simulado**; falta la primera autorización real.
+  - **Confirmado con Access real:** Diego entró el 29 de diciembre a la plataforma publicada.
+- Conexión con DropKiller en Data Center (paquete 07): autorización en su página, permiso cifrado en D1, renovación diaria y registro de cada revisión. **Autorizada de verdad el 29 de diciembre**, con el plan Advanced; la primera renovación funcionó. Falta ver varias mañanas seguidas.
+- «Productos de hoy» (paquete 08): captura diaria del catálogo de Dropi Colombia y los cinco del día, con su costo, precio, utilidad y CPA máximo, los quince que siguen y los motivos de descarte. También se puede traer a mano. Probada con unos 770 productos reales del 29 de diciembre en el computador; falta la primera corrida publicada.
 - La aplicación web muestra en la barra lateral la cuenta con la sesión abierta y el enlace «Cerrar sesión», o «copia local» cuando corre en el computador.
 
 **Construido distinto de lo planeado, a propósito**
@@ -88,7 +91,8 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 
 **No empezado**
 
-- Rutas de datos de la API (sección 4.5 de `docs/04`) y la captura diaria de productos. La conexión con DropKiller está escrita, pero todavía no trae productos.
+- Las demás rutas de datos de la API (sección 4.5 de `docs/04`).
+- Los otros conectores: Mercado Libre, México y Estados Unidos.
 
 ## Bloqueos
 
@@ -96,8 +100,6 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 |---|---|---|
 | El token de Dropi no se puede generar | Ya no bloquea | La integración por token exige la página web de una tienda, y todavía no hay tienda. Se deja de lado: la historia del mercado la trae DropKiller y los pedidos propios llegarán por el MCP oficial de Dropi cuando empiecen las ventas. `docs/03` todavía describe el camino del token; en esto vale este archivo. |
 | No hay aplicación de Mercado Libre | Diego | Crearla en el portal de desarrolladores de Mercado Libre Colombia y guardar sus credenciales en GitHub Secrets. |
-| Falta confirmar la primera entrada real | Diego | Entrar con su correo y el código que le llega. Si algo falla, la tabla «Cuando algo falla» de `docs/10`. |
-| DropKiller sin autorizar en la plataforma | La persona dueña de la cuenta de DropKiller | Entrar a la plataforma, Data Center, «Conectar DropKiller». Se hace una vez. |
 
 ## Fuentes por MCP
 
@@ -122,19 +124,19 @@ Verificado el 24 de diciembre de 2026 en las páginas oficiales de cada servicio
 **Sin resolver**
 
 - Qué campos y cuánta historia entrega cada herramienta de DropKiller. Se sabe al conectarlo y recorrerlo.
-- Si DropKiller acepta que la plataforma se registre sola como cliente. DropKiller inicia sesión con Clerk, que lo permite solo si el servicio lo activó. Se sabe al tocar «Conectar DropKiller»; si no, el aviso lo dice. En Clerk el permiso de renovación cambia en cada uso.
-- Dónde corre la captura diaria. El permiso queda en el Worker en cualquier caso. El plan gratuito de Cloudflare da 10 ms de procesador y 50 solicitudes externas por corrida; hay que medir antes de escribir el paso 3.
+- Cuánto dura el permiso de DropKiller en total. DropKiller aceptó que la plataforma se registrara sola, y el permiso cambia en cada uso; si además tiene un vencimiento largo, se verá en Data Center.
+- Si una página del catálogo cabe en los 10 ms de procesador del plan gratuito. En el computador toma cerca de 2 ms; se confirma con la primera corrida publicada. Si no cabe, se baja `por_pagina`.
 - La confirmación del soporte de DropKiller de que cargar sus datos en una plataforma interna cabe en sus condiciones.
 
 ## Próximos pasos, en orden
 
 Orden acordado con Diego el 29 de diciembre.
 
-0. Terminar la configuración de Access y hacer la primera entrada real (`docs/10`). Activar también la privacidad del correo en GitHub: cada subida manual deja el correo personal visible en el historial público.
+0. **Hecho.** Access y la primera entrada real. Queda activar la privacidad del correo en GitHub: cada subida manual deja el correo personal visible en el historial público.
 1. **Hecho en el paquete 06.** La calculadora de Andrés. Falta que Andrés la revise.
-2. **Escrita en el paquete 07.** Conexión automática con DropKiller. Falta autorizarla y ver tres mañanas seguidas de renovación en Data Center; si no se sostiene, cambia el diseño de los pasos 3 a 5.
-3. Proceso diario, a las 5:10 a. m.: captura, filtros y Top 5 de Dropi, guardado en D1. El registro público solo muestra conteos.
-4. Pantalla «Productos de hoy»: elegir, descartar y abrir la calculadora. Lo que se elige o se descarta sale de la lista y entra el siguiente.
+2. **Hecho en el paquete 07 y autorizado.** Conexión automática con DropKiller. Falta ver tres mañanas seguidas de renovación en Data Center.
+3. **Escrito en el paquete 08.** Proceso diario y Top 5 de Dropi, con su pantalla. Falta la primera corrida publicada.
+4. En esa pantalla: elegir y descartar. Lo que se elige o se descarta sale de la lista y entra el siguiente.
 5. Los tres nuevos: Colombia, México y Estados Unidos.
 6. Tendencias de Mercado Libre (F1-10).
 
@@ -164,5 +166,7 @@ El POS de 24 indicadores no se construye todavía: la lista se ordena con la uti
 - **25 dic 2026, noche.** Diego activó Zero Trust Free con su tarjeta débito; cobro de cero. Se vuelve a Cloudflare Access como inicio de sesión.
 - **25 dic 2026, paquete de cambios 05.** El Worker valida de nuevo la sesión de Cloudflare Access; se retira el inicio de sesión con GitHub. `/api/me` entrega la dirección de salida de Access y la web la usa en «Cerrar sesión». `docs/10` reescrito con los pasos de Access, lo que mantiene el costo en cero y la historia de las tres variantes. La entrada con Access real queda por confirmar.
 - **29 dic 2026, paquete de cambios 06.** Profit Calculator con la fórmula de Andrés, en Python y en pantalla, con sus casos dorados; valores por defecto que se mueven con barra o se escriben, compartidos (`GET` y `PUT /api/calculadora`, tabla `parametros`, sin migración nueva); precio con barra, precios alternativos, paquetes y efecto de la entrega; enlace desde la ficha de producto y búsqueda en Mercado Libre; la compuerta de economía de los datos sintéticos se calcula en lugar de escribirse a mano; versión 0.3 de la metodología; orden de trabajo nuevo. Probado en Node y con el Worker y la base en local; falta verlo en la plataforma publicada.
+- **29 dic 2026, paquete de cambios 08, repositorio completo.** «Productos de hoy»: captura del catálogo por páginas en el Worker, filtros y orden en `config/seleccion_diaria.yaml`, pantalla con los cinco del día. Migración 0003 (`corridas`, `candidatos`). Sección 3.15 de la metodología. Al revisar con datos reales se corrigieron tres cosas: el orden favorecía lo caro, pesaba poco el volumen de ventas, y admitía stock para una sola semana. Probado en Node y en el navegador, con el Worker y la base en local.
+- **29 dic 2026.** Paquete 07 comprobado en GitHub, con CI y Despliegue en verde. DropKiller autorizado en la plataforma publicada.
 - **29 dic 2026.** Paquete 06 en GitHub. La subida borró 17 archivos que el paquete no traía y la integración continua falló; se recuperaron de la versión anterior y quedó idéntico a lo probado, con CI y Despliegue en verde.
 - **29 dic 2026, paquete de cambios 07, repositorio completo.** Conexión con DropKiller: descubrimiento y registro según la especificación de autorización de MCP, PKCE, permisos cifrados con AES-GCM, candado de renovación, revisión diaria programada en el Worker y pantalla en Data Center. Migración 0002 (`conexiones`, `autorizaciones`). El despliegue crea la llave `LLAVE_CONEXIONES` una sola vez. Probado en Node y en el navegador, con el Worker y la base en local, contra un DropKiller simulado que cambia el permiso en cada uso.

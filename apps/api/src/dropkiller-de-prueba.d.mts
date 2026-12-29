@@ -1,8 +1,8 @@
 export interface Falso {
   atender(solicitud: Request): Promise<Response>;
   /** Lo que se cambia para simular un problema, y lo que quedó registrado. */
-  caso: { caido: boolean; perderRespuesta: number; sinRegistro: boolean; sinPkce: boolean; sinRenovacion: boolean; sinPlan: boolean; sse: boolean; anulada: boolean; margen: boolean };
-  visto: { registros: Record<string, unknown>[]; renovaciones: number; llamadas: string[]; sinEncabezado: number; revocados: number };
+  caso: { caido: boolean; perderRespuesta: number; sinRegistro: boolean; sinPkce: boolean; sinRenovacion: boolean; sinPlan: boolean; sse: boolean; anulada: boolean; margen: boolean; catalogo: Record<string, unknown>[] };
+  visto: { registros: Record<string, unknown>[]; renovaciones: number; llamadas: string[]; consultas: Record<string, unknown>[]; sinEncabezado: number; revocados: number };
   /** Lo que haría la persona: abrir la dirección, aprobar y volver. Devuelve la dirección de regreso. */
   aprobar(ir: string): string;
 }
