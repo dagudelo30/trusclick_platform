@@ -243,6 +243,13 @@ En **Productos de hoy**, cada producto trae esto:
 
 La lista se arma sola cada mañana, desde las 5:12.
 
+Debajo de cada producto hay dos botones:
+
+- **Elegir para probar.** El producto pasa a la lista de **Elegidos** y se queda ahí hasta que alguien lo devuelva.
+- **Descartar.** Pregunta el motivo y el producto pasa a **Descartados**. Puede volver a salir a los 15 días, porque el precio o la competencia cambian, o nunca más si así lo marcas.
+
+En los dos casos el producto sale de los cinco y entra el siguiente, así que arriba solo queda lo que nadie ha decidido. Las decisiones las ven todos los socios y se pueden deshacer. Elegir no compra nada ni lanza anuncios: solo guarda la decisión.
+
 ## 8. Lo que tiene que hacer la persona
 
 La plataforma pasa de 1.400 productos a cinco. Pasar de cinco a «este lo pruebo» es trabajo de una persona, porque hay cosas que los datos no muestran:
@@ -281,7 +288,7 @@ Y falta un paso: un pedido no es una venta hasta que el cliente recibe y paga. L
 
 Todavía no hay resultados propios que demuestren que esta lista escoge mejor que una persona con experiencia. Es una forma ordenada de empezar. A medida que haya pruebas, los números de este documento se corrigen con lo que de verdad pasó.
 
-**Lo que viene.** Botones para elegir o descartar cada producto, y tres productos nuevos al día: uno recién llegado a Dropi Colombia, uno que se venda fuerte en México y uno en Estados Unidos.
+**Lo que viene.** Tres productos nuevos al día: uno recién llegado a Dropi Colombia, uno que se venda fuerte en México y uno en Estados Unidos.
 
 ## 11. Glosario
 
@@ -309,6 +316,6 @@ Todavía no hay resultados propios que demuestren que esta lista escoge mejor qu
 | Para cambiar… | Dónde |
 |---|---|
 | Envío, anuncios, entregas, cancelaciones y ganancia buscada | En la pantalla **Profit Calculator**, con «Guardar como valores por defecto» |
-| Ventas mínimas, inventario, tope de 1,6, cupos y palabras que descartan | En [`config/seleccion_diaria.yaml`](../config/seleccion_diaria.yaml) |
+| Ventas mínimas, inventario, tope de 1,6, cupos, días de descarte, motivos y palabras que descartan | En [`config/seleccion_diaria.yaml`](../config/seleccion_diaria.yaml) |
 
 Cada cambio en ese archivo queda en el historial del repositorio con su fecha y su motivo. Si cambia un número, este documento también se actualiza.

@@ -57,6 +57,23 @@ export function filtrar(p: Record<string, unknown>): Candidato | Motivo {
   };
 }
 
+// Palabras que no dicen qué es el producto.
+const RELLENO = new Set("set kit combo juego par duo trio pack paquete unidad und pieza pza con sin para por del los las una uno mini super pro premium original nuevo oferta grande pequeno recargable portatil electrico electrica inalambrico inalambrica".split(" "));
+const claves = (nombre: string): Set<string> =>
+  new Set(normalizar(nombre).split(/[^a-z]+/).map((p) => p.replace(/(?:es|s)$/, "")).filter((p) => p.length > 2 && !RELLENO.has(p)).map((p) => p.slice(0, 6)));
+
+/**
+ * ¿Es el mismo producto con otro proveedor? La «familia» de DropKiller junta a veces cosas distintas (un champú
+ * con unos juguetes), así que además los nombres deben compartir la mitad de sus palabras.
+ */
+export function mismoProducto(a: Pick<Candidato, "id" | "nombre" | "familia">, b: Pick<Candidato, "id" | "nombre" | "familia">): boolean {
+  if (a.id === b.id || normalizar(a.nombre) === normalizar(b.nombre)) return true;
+  if (a.familia === null || a.familia !== b.familia) return false;
+  const [x, y] = [claves(a.nombre), claves(b.nombre)];
+  const comunes = [...x].filter((p) => y.has(p)).length;
+  return comunes > 0 && comunes * 2 >= Math.min(x.size, y.size);
+}
+
 /** Probabilidad de que venda 100 o más en los 30 días siguientes. */
 export function sigueVendiendo(ventas7d: number, diasVenta: number): number {
   const s = c.orden.sigue_vendiendo;
@@ -79,23 +96,23 @@ export interface Seleccion { top: Escogido[]; siguientes: Escogido[]; elegibles:
 const RANGOS = c.orden.cupos_por_precio;
 const rangoDe = (precio: number) => RANGOS.find((r) => precio < r.hasta) ?? RANGOS[RANGOS.length - 1];
 
-export function escoger(candidatos: Candidato[], s: Supuestos): Seleccion {
-  const evaluados = candidatos.map((p): Escogido => {
-    const precio = precioComercial(precioSugerido(p.costo, s));
-    const queda = utilidad(precio, p.costo, s);
-    const probabilidad = sigueVendiendo(p.ventas_7d, p.dias_venta);
-    return { ...p, precio, utilidad: queda, cpaMax: cpaMaximo(precio, p.costo, s), sobreprecio: precio / p.sugerido, probabilidad, puntaje: queda * probabilidad, invima: c.avisar_invima.includes(p.categoria), rango: rangoDe(precio).nombre };
-  });
+/** Precio, utilidad y puntaje de un candidato con los valores de la calculadora. */
+export function evaluar(p: Candidato, s: Supuestos): Escogido {
+  const precio = precioComercial(precioSugerido(p.costo, s));
+  const queda = utilidad(precio, p.costo, s);
+  const probabilidad = sigueVendiendo(p.ventas_7d, p.dias_venta);
+  return { ...p, precio, utilidad: queda, cpaMax: cpaMaximo(precio, p.costo, s), sobreprecio: precio / p.sugerido, probabilidad, puntaje: queda * probabilidad, invima: c.avisar_invima.includes(p.categoria), rango: rangoDe(precio).nombre };
+}
+
+/** «decididos» son los elegidos y los descartados vigentes: ni ellos ni sus copias vuelven a proponerse. */
+export function escoger(candidatos: Candidato[], s: Supuestos, decididos: Pick<Candidato, "id" | "nombre" | "familia">[] = []): Seleccion {
+  const porRevisar = candidatos.filter((p) => !decididos.some((d) => mismoProducto(p, d)));
+  const evaluados = porRevisar.map((p) => evaluar(p, s));
   const alcanzables = evaluados.filter((p) => p.sobreprecio <= c.orden.sobreprecio_maximo);
   alcanzables.sort((a, b) => b.puntaje - a.puntaje || a.id.localeCompare(b.id));
 
-  const vistos = new Set<string>(); // el mismo producto con otro proveedor cuenta una vez
-  const unicos = alcanzables.filter((p) => {
-    const claves = [normalizar(p.nombre), ...(p.familia === null ? [] : [`familia ${p.familia}`])];
-    const repetido = claves.some((k) => vistos.has(k));
-    claves.forEach((k) => vistos.add(k));
-    return !repetido;
-  });
+  const unicos: Escogido[] = []; // el mismo producto con otro proveedor cuenta una vez
+  for (const p of alcanzables) if (!unicos.some((u) => mismoProducto(p, u))) unicos.push(p);
   const top: Escogido[] = [];
   const porCategoria = new Map<string, number>();
   const tomar = (lista: Escogido[], cuantos: number) => {

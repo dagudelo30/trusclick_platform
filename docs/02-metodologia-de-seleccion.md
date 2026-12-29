@@ -266,6 +266,10 @@ Qué tanto se le puede creer: al predecir cada producto sin haberlo usado en el 
 
 **5. Los cinco.** Con un margen fijo, lo caro siempre deja más pesos por venta y llenaría la lista. Por eso los cupos se reparten: dos de menos de 100.000, dos de 100.000 a 200.000 y uno de más de 200.000. Máximo dos por categoría, y el mismo producto con varios proveedores cuenta una vez. Se muestran del que más seguro sigue vendiendo al que menos.
 
+Dos publicaciones son el mismo producto si se llaman igual, o si DropKiller las pone en la misma familia y además comparten la mitad de sus palabras. La familia sola no basta: junta, por ejemplo, un champú con unos juguetes.
+
+**6. Elegir o descartar.** Lo que un socio decide sale de los cinco, con sus copias, y entra el siguiente que respete los cupos. Lo elegido queda en «Elegidos» hasta que alguien lo devuelva. Lo descartado puede volver a los 15 días, o nunca si así se marca. Al descartar se guarda el motivo: si un motivo se repite mucho, hay un filtro por ajustar. Cada decisión queda en la base con su autor, su fecha y los datos del producto ese día, aunque después se deshaga.
+
 **Lo que esta lista no sabe.** Cuánta competencia hay con pauta, a cómo está de verdad en la calle, y qué CPA va a tener. Lo primero y lo segundo los mira la persona antes de elegir; lo tercero solo lo dice la prueba.
 
-Falta agregar los tres nuevos (Colombia, México y Estados Unidos) y elegir o descartar desde la pantalla.
+Falta agregar los tres nuevos: Colombia, México y Estados Unidos.

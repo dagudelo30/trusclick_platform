@@ -66,6 +66,7 @@ Esquema unificado para D1. Conserva los nombres del plan v4 y agrega las tablas 
 | `usuarios`, `roles`, `auditoria` | Quién puede hacer qué y quién cambió qué | 1 |
 | `conexiones`, `autorizaciones` | Permisos de servicios que se autorizan en el navegador, cifrados; y las autorizaciones a medio camino | 1 |
 | `corridas`, `candidatos` | La captura de cada día y los productos que pasaron los filtros | 1 |
+| `decisiones` | Qué producto se eligió o se descartó, quién, cuándo, por qué y hasta cuándo | 1 |
 | `fuentes`, `ejecuciones`, `calidad_datos` | Estado, frescura y resultado de cada conector y de cada control de calidad | 1 |
 
 ### 4.5 API interna
@@ -101,12 +102,12 @@ Lo que existe hoy en `apps/api`. Donde difiera de las secciones anteriores, vale
 - **Cloudflare Access delante.** Hace el inicio de sesión con un código al correo y solo deja pasar a los correos de su política. El Worker valida la sesión que Access firma (`jose`, llaves públicas del equipo) y repite la comprobación del correo contra `ALLOWED_EMAILS`.
 - **Cerrado por defecto.** Tres condiciones a la vez: acceso configurado, sesión de Access válida para esta aplicación y correo en la lista. El detalle y las pantallas están en `docs/10-despliegue-y-acceso.md`.
 - **Conexión con DropKiller.** `oauth.ts` autoriza según la especificación de MCP, `mcp.ts` hace las consultas, `dropkiller.ts` guarda, renueva y revisa, y `conexiones.ts` tiene las rutas: `GET /api/conexiones/dropkiller`, `POST …/conectar`, `…/revisar` y `…/desconectar`, y `GET …/regreso`, a donde vuelve la persona después de aprobar. Un disparador diario (`triggers.crons`, 10:10 UTC) renueva el permiso y anota el resultado en `ejecuciones`. Cómo se protege: `docs/09`.
-- **Productos de hoy.** `captura.ts` recorre el catálogo de a una página por llamada y guarda los que pasan los filtros; `GET /api/productos/hoy` entrega la última lista completa y `POST /api/productos/avanzar` trae una página más. Un segundo disparador llama lo mismo cada minuto, de 10:12 a 10:31 UTC; si un minuto falla, el siguiente retoma, y con la lista completa no hace nada. El orden no se guarda: lo calcula la pantalla con los valores vigentes de la calculadora.
+- **Productos de hoy.** `captura.ts` recorre el catálogo de a una página por llamada y guarda los que pasan los filtros; `GET /api/productos/hoy` entrega la última lista completa y `POST /api/productos/avanzar` trae una página más. `POST …/decidir` y `…/deshacer` guardan lo que marcan los socios (`decisiones.ts`); un índice único impide dos decisiones vigentes sobre el mismo producto. Un segundo disparador llama lo mismo cada minuto, de 10:12 a 10:31 UTC; si un minuto falla, el siguiente retoma, y con la lista completa no hace nada. El orden no se guarda: lo calcula la pantalla con los valores vigentes de la calculadora.
 - **API.** Además de la conexión y los productos, tres grupos: `GET` y `PUT /api/calculadora`, que leen y guardan los valores por defecto de la calculadora en la tabla `parametros`; `GET /api/me`, con el correo de la sesión y la dirección para cerrarla, y `GET /api/estado`, que comprueba que la base responde y tiene el esquema. Las demás rutas de 4.5 se agregan cuando haya datos que servir.
 - **Base.** D1 `trusclick`, con el esquema de `db/migrations`. El despliegue la crea si no existe y aplica las migraciones antes de publicar.
 - **Despliegue.** `.github/workflows/deploy.yml` llama a `apps/api/scripts/desplegar.mjs` en cada cambio de la rama principal.
 - **Ambientes.** Dos por ahora: el computador, con Wrangler y una base local, y producción. Las vistas previas por cambio están desactivadas.
-- **Pruebas.** 74 casos en `apps/api`: cada forma de quedarse fuera, cada ruta, la conexión y la captura con un DropKiller simulado y las piezas del despliegue. Corren en Node, con sesiones firmadas por llaves locales con la misma forma que las de Access.
+- **Pruebas.** 81 casos en `apps/api`: cada forma de quedarse fuera, cada ruta, la conexión y la captura con un DropKiller simulado y las piezas del despliegue. Corren en Node, con sesiones firmadas por llaves locales con la misma forma que las de Access.
 
 ## 5. Autenticación y seguridad
 

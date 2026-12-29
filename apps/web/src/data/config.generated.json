@@ -473,6 +473,17 @@
         "dias_con_venta": 0.66
       }
     },
+    "descarte": {
+      "dias": 15,
+      "motivos": {
+        "muy_caro": "Muy caro frente a lo que se consigue",
+        "competencia": "Mucha competencia",
+        "dificil_mostrar": "Difícil de mostrar en video",
+        "no_convence": "No me convence",
+        "ya_probado": "Ya lo probamos",
+        "mal_filtrado": "No debería estar en la lista"
+      }
+    },
     "categorias_excluidas": [
       "moda-ropa",
       "sex-shop",

@@ -5,13 +5,15 @@ import type { Candidato } from "./seleccion";
 
 export interface Corrida { fecha: string; estado: "en_curso" | "lista"; paginas: number; total: number | null; revisados: number; error: string | null; fin: string | null }
 export interface Lista extends Corrida { descartes: Record<string, number>; candidatos: Candidato[] }
-export interface Datos { hoy: string; corrida: Corrida | null; lista: Lista | null }
+export interface Decision { producto: string; decision: "elegido" | "descartado"; motivo: string | null; vence: string | null; autor: string; fecha: string; datos: Candidato }
+export interface Pedido { producto: string; decision: "elegido" | "descartado"; motivo?: string; siempre?: boolean }
+export interface Datos { hoy: string; decisiones: Decision[]; corrida: Corrida | null; lista: Lista | null }
 export type VistaProductos = { tipo: "cargando" } | { tipo: "local" } | { tipo: "error" } | { tipo: "lista"; datos: Datos };
 
 export function interpretarProductos(cuerpo: unknown): Datos | null {
   const d = cuerpo as Partial<Datos> | null;
   if (typeof d?.hoy !== "string") return null;
-  return d.lista && !Array.isArray(d.lista.candidatos) ? null : { hoy: d.hoy, corrida: d.corrida ?? null, lista: d.lista ?? null };
+  return d.lista && !Array.isArray(d.lista.candidatos) ? null : { hoy: d.hoy, decisiones: Array.isArray(d.decisiones) ? d.decisiones : [], corrida: d.corrida ?? null, lista: d.lista ?? null };
 }
 
 async function pedir(ruta: string, opciones?: RequestInit): Promise<{ ok: boolean; cuerpo: unknown }> {
@@ -64,5 +66,17 @@ export function useProductos() {
     await cargar();
   }, [cargar]);
 
-  return { vista, avance, fallo, traer, cargar };
+  /** Guarda o deshace una decisión. Devuelve null si quedó, o el código de lo que pasó. */
+  const enviar = useCallback(async (accion: "decidir" | "deshacer", cuerpo: Pedido | { producto: string }): Promise<string | null> => {
+    try {
+      const r = await pedir(accion, { method: "POST", body: JSON.stringify(cuerpo) });
+      const { decisiones, codigo } = r.cuerpo as { decisiones?: Decision[]; codigo?: string };
+      if (Array.isArray(decisiones)) setVista((v) => (v.tipo === "lista" ? { ...v, datos: { ...v.datos, decisiones } } : v));
+      return r.ok ? null : (codigo ?? "base");
+    } catch {
+      return "sin_guardar";
+    }
+  }, []);
+
+  return { vista, avance, fallo, traer, cargar, enviar };
 }

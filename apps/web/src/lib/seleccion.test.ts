@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SUPUESTOS } from "./metodologia";
-import { escoger, filtrar, sigueVendiendo, type Candidato } from "./seleccion";
+import { escoger, filtrar, mismoProducto, sigueVendiendo, type Candidato } from "./seleccion";
 
 // Productos inventados, con la forma que entrega DropKiller.
 const crudo = (cambios: Record<string, unknown> = {}) => ({
@@ -73,10 +73,38 @@ describe("los cinco del día", () => {
   });
 
   it("no repite el mismo producto con otro proveedor, y se queda con el que más deja", () => {
-    const caro = candidato({ familia: 1, costo: 70_000, sugerido: 150_000 });
-    const s = escoger([candidato({ familia: 1 }), caro, candidato({ familia: null, nombre: caro.nombre.toUpperCase() })], SUPUESTOS);
+    const caro = candidato({ familia: 1, nombre: "Olla a presión 6 litros", costo: 70_000, sugerido: 150_000 });
+    const s = escoger([candidato({ familia: 1, nombre: "Ollas de presión premium" }), caro, candidato({ familia: null, nombre: caro.nombre.toUpperCase() })], SUPUESTOS);
     expect(s.top.map((p) => p.id)).toEqual([caro.id]);
     expect(s.repetidos).toBe(2);
+  });
+
+  it("reconoce copias, sin confundir productos distintos que DropKiller pone juntos", () => {
+    const son = (a: string, b: string, familia: number | null = 9) => mismoProducto({ id: "a", nombre: a, familia }, { id: "b", nombre: b, familia });
+    expect(son("Set x4 almohadas siliconada 40x60", "Almohada siliconada elite duo")).toBe(true);
+    expect(son("Limpiador a vapor", "Limpiadora a vapor blanca")).toBe(true);
+    expect(son("Shampoo pelo on", "Kit de juguetes educativos")).toBe(false);
+    expect(son("Pistola para soldar", "Soldador inverter 330 amp")).toBe(false);
+    expect(son("Limpiador a vapor", "Limpiadora a vapor blanca", null)).toBe(false);
+    expect(son("LÁMPARA  de mesa", "lampara de mesa", null)).toBe(true);
+  });
+
+  it("lo elegido o descartado sale, con sus copias, y entra el siguiente del mismo rango", () => {
+    const todos = [
+      ...Array.from({ length: 4 }, (_, i) => candidato({ costo: 25_000, sugerido: 80_000, ventas_7d: 600 - i })),
+      ...Array.from({ length: 4 }, (_, i) => candidato({ costo: 70_000, sugerido: 150_000, ventas_7d: 300 - i })),
+      ...Array.from({ length: 2 }, (_, i) => candidato({ costo: 200_000, sugerido: 400_000, ventas_7d: 90 - i })),
+    ];
+    const antes = escoger(todos, SUPUESTOS).top;
+    const fuera = antes.find((p) => p.rango === "precio bajo")!;
+    const copia = { ...fuera, id: "otro-proveedor" };
+    const despues = escoger([...todos, copia], SUPUESTOS, [fuera]).top;
+    expect(despues).toHaveLength(5);
+    expect(despues.map((p) => p.rango)).toEqual(antes.map((p) => p.rango));
+    expect(despues.map((p) => p.id)).not.toContain(fuera.id);
+    expect(despues.map((p) => p.id)).not.toContain(copia.id);
+    expect(despues.filter((p) => !antes.some((a) => a.id === p.id))).toHaveLength(1);
+    expect(escoger(todos, SUPUESTOS, todos).top).toEqual([]);
   });
 
   it("cinco como máximo, dos por categoría, y el resto queda en los que siguen", () => {

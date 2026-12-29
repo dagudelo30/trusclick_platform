@@ -15,6 +15,7 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 | Fecha | Decisión | Detalle |
 |---|---|---|
 | 29 dic 2026 | La calculadora es la de Andrés | Su fórmula y sus valores por defecto (`docs/02`, sección 3.10), todos editables. Los valores que se guardan los comparten los socios. |
+| 29 dic 2026 | Lo que se decide sale de los cinco | Al elegir o descartar entra de inmediato el siguiente. Lo descartado puede volver a los 15 días (lo fijó Diego) o nunca, si así se marca. |
 | 29 dic 2026 | La lista diaria corre en el Worker | No en GitHub Actions: una página por minuto, de 5:12 a 5:31 a. m., cabe en el plan gratuito, y así el permiso de DropKiller no sale de Cloudflare. |
 | 29 dic 2026 | Los cinco se reparten por precio | Dos de menos de 100.000, dos hasta 200.000 y uno más caro. Con margen fijo, el orden por utilidad se llenaba de productos caros. Propuesta de Claude con datos reales del día; se ajusta en `config/seleccion_diaria.yaml`. |
 | 29 dic 2026 | Los paquetes traen el repositorio completo | Al subir el paquete 06 se borraron 17 archivos que no venían en él; se recuperaron el mismo día. Desde el 07 cada paquete va completo. |
@@ -57,13 +58,13 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 - Plan maestro, versión 0.2, con las fuentes verificadas el 23 de diciembre de 2026.
 - Motor de la metodología en Python, con 26 casos de prueba que pasan: calculadora de Andrés (costo de la venta, precio sugerido, utilidad, margen, CPA máximo, paquetes), regla de matar, seguir o escalar, ventas estimadas por caída de stock, POS, DCS y evaluador de estrategias.
 - Las diez estrategias y los parámetros como configuración (`config/`).
-- Esquema de la base, 20 tablas en tres migraciones, validado en SQLite (`db/migrations`).
+- Esquema de la base, 21 tablas en cuatro migraciones, validado en SQLite (`db/migrations`).
 - Logo, favicons e íconos del kit copiados a `apps/web/public/`, sin modificar.
 - El repositorio está en GitHub, público, con el nombre `trusclick_platform`. Lo subió Diego el 24 de diciembre; su contenido se comparó archivo por archivo con el original.
 - Aplicación web en `apps/web` (React, TypeScript, Tailwind, Vite): los doce módulos navegables en computador y en celular, el logo, los cuatro filtros globales y datos sintéticos rotulados. Corre en el computador de quien la abra y, desde el paquete 03, se publica en Cloudflare.
   - Funcionan de verdad, con las fórmulas de `docs/02`: Profit Calculator, la regla de matar, seguir o escalar de Product Testing, y el POS, el DCS y las estrategias de cada ficha de producto.
   - Settings muestra las diez estrategias y los parámetros tal como están en `config/`, solo para leer.
-  - La aplicación web tiene 46 casos de prueba. Los de la metodología tienen los mismos valores esperados que en Python.
+  - La aplicación web tiene 48 casos de prueba. Los de la metodología tienen los mismos valores esperados que en Python.
   - Profit Calculator mueve el precio con una barra y muestra utilidad, margen, CPA máximo, precio tachado y paquetes de dos y tres unidades. Se abre desde la ficha de un producto con su costo puesto (`/profit-calculator?costo=…&nombre=…`).
 - Integración continua: metodología en Python, aplicación web (tipos, pruebas y compilación), Worker (tipos, pruebas y empaquetado sin publicar), configuración de la web al día y migraciones, en cada cambio.
 - Paquete 02 subido por Diego y comprobado: lo que está en GitHub es idéntico a lo entregado, archivo por archivo.
@@ -75,7 +76,8 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
   - Probado con sesiones firmadas por llaves locales y en el computador con Wrangler, cerrado y abierto.
   - **Confirmado con Access real:** Diego entró el 29 de diciembre a la plataforma publicada.
 - Conexión con DropKiller en Data Center (paquete 07): autorización en su página, permiso cifrado en D1, renovación diaria y registro de cada revisión. **Autorizada de verdad el 29 de diciembre**, con el plan Advanced; la primera renovación funcionó. Falta ver varias mañanas seguidas.
-- «Productos de hoy» (paquete 08): captura diaria del catálogo de Dropi Colombia y los cinco del día, con su costo, precio, utilidad y CPA máximo, los quince que siguen y los motivos de descarte. También se puede traer a mano. Probada con unos 770 productos reales del 29 de diciembre en el computador; falta la primera corrida publicada.
+- «Productos de hoy» (paquete 08): captura diaria del catálogo de Dropi Colombia y los cinco del día, con su costo, precio, utilidad y CPA máximo, los quince que siguen y los motivos de descarte. También se puede traer a mano. Probada con unos 770 productos reales del 29 de diciembre en el computador; Diego la vio funcionando en la plataforma publicada el mismo día; falta la primera corrida automática.
+- Elegir y descartar en «Productos de hoy» (paquete 10): lo decidido sale de los cinco y entra el siguiente, con motivos, deshacer y listas de elegidos y descartados compartidas.
 - La aplicación web muestra en la barra lateral la cuenta con la sesión abierta y el enlace «Cerrar sesión», o «copia local» cuando corre en el computador.
 
 **Construido distinto de lo planeado, a propósito**
@@ -135,8 +137,8 @@ Orden acordado con Diego el 29 de diciembre.
 0. **Hecho.** Access y la primera entrada real. Queda activar la privacidad del correo en GitHub: cada subida manual deja el correo personal visible en el historial público.
 1. **Hecho en el paquete 06.** La calculadora de Andrés. Falta que Andrés la revise.
 2. **Hecho en el paquete 07 y autorizado.** Conexión automática con DropKiller. Falta ver tres mañanas seguidas de renovación en Data Center.
-3. **Escrito en el paquete 08.** Proceso diario y Top 5 de Dropi, con su pantalla. Falta la primera corrida publicada.
-4. En esa pantalla: elegir y descartar. Lo que se elige o se descarta sale de la lista y entra el siguiente.
+3. **Hecho en el paquete 08.** Proceso diario y Top 5 de Dropi, con su pantalla. Falta ver la primera corrida automática, el 30 de diciembre.
+4. **Hecho en el paquete 10.** En esa pantalla: elegir y descartar. Falta usarlo unos días y ajustar los filtros con los motivos.
 5. Los tres nuevos: Colombia, México y Estados Unidos.
 6. Tendencias de Mercado Libre (F1-10).
 
@@ -166,6 +168,8 @@ El POS de 24 indicadores no se construye todavía: la lista se ordena con la uti
 - **25 dic 2026, noche.** Diego activó Zero Trust Free con su tarjeta débito; cobro de cero. Se vuelve a Cloudflare Access como inicio de sesión.
 - **25 dic 2026, paquete de cambios 05.** El Worker valida de nuevo la sesión de Cloudflare Access; se retira el inicio de sesión con GitHub. `/api/me` entrega la dirección de salida de Access y la web la usa en «Cerrar sesión». `docs/10` reescrito con los pasos de Access, lo que mantiene el costo en cero y la historia de las tres variantes. La entrada con Access real queda por confirmar.
 - **29 dic 2026, paquete de cambios 06.** Profit Calculator con la fórmula de Andrés, en Python y en pantalla, con sus casos dorados; valores por defecto que se mueven con barra o se escriben, compartidos (`GET` y `PUT /api/calculadora`, tabla `parametros`, sin migración nueva); precio con barra, precios alternativos, paquetes y efecto de la entrega; enlace desde la ficha de producto y búsqueda en Mercado Libre; la compuerta de economía de los datos sintéticos se calcula en lugar de escribirse a mano; versión 0.3 de la metodología; orden de trabajo nuevo. Probado en Node y con el Worker y la base en local; falta verlo en la plataforma publicada.
+- **29 dic 2026, paquete de cambios 10, repositorio completo.** Elegir y descartar en «Productos de hoy», con migración 0004 (`decisiones`). Se corrige la detección de copias: las familias de DropKiller juntan productos distintos y escondían algunos. Probado en Node y en el navegador, con dos socios a la vez.
+- **29 dic 2026.** Paquete 09 comprobado en GitHub, con CI y Despliegue en verde.
 - **29 dic 2026, paquete de cambios 09, repositorio completo.** `docs/11`: cómo se escogen los productos, explicado desde cero, con productos inventados y las cuentas comprobadas contra el código. Se anota qué tan confiable es la probabilidad: ordena bien, con pocos casos.
 - **29 dic 2026.** Paquete 08 comprobado en GitHub, con CI y Despliegue en verde.
 - **29 dic 2026, paquete de cambios 08, repositorio completo.** «Productos de hoy»: captura del catálogo por páginas en el Worker, filtros y orden en `config/seleccion_diaria.yaml`, pantalla con los cinco del día. Migración 0003 (`corridas`, `candidatos`). Sección 3.15 de la metodología. Al revisar con datos reales se corrigieron tres cosas: el orden favorecía lo caro, pesaba poco el volumen de ventas, y admitía stock para una sola semana. Probado en Node y en el navegador, con el Worker y la base en local.
