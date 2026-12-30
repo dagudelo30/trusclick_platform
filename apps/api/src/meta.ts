@@ -4,7 +4,7 @@ import { ANUNCIOS } from "../../web/src/lib/anuncios";
 import { direccionSegura, type Buscar } from "./oauth";
 import type { Env } from "./tipos";
 
-export type CodigoMeta = "sin_meta" | "token_malo" | "app_en_desarrollo" | "sin_permiso" | "limite" | "ya_no_esta" | "meta_rechazo" | "meta_dudoso";
+export type CodigoMeta = "sin_meta" | "token_malo" | "app_en_desarrollo" | "sin_ciclo_de_vida" | "sin_permiso" | "limite" | "ya_no_esta" | "meta_rechazo" | "meta_dudoso";
 export type RespuestaDeMeta = { cuerpo: Record<string, unknown> } | { codigo: CodigoMeta; detalle?: string };
 
 /** Otra dirección solo se acepta si es local: sirve para probar contra un servicio simulado. */
@@ -15,11 +15,13 @@ function direccion(env: Env): string {
 
 interface ErrorDeMeta { message?: string; code?: number; error_subcode?: number; error_user_title?: string; error_user_msg?: string; is_transient?: boolean }
 
+const SIN_CICLO = [1870252, 1870253, 1870258]; // la cuenta todavía no acepta la estrategia de ciclo de vida
 const POR_MINUTO = [4, 17, 32, 613]; // y los 80000 a 80014
 export function codigoDeMeta(estado: number, e: ErrorDeMeta): CodigoMeta {
   const codigo = e.code ?? 0;
   if (codigo === 190 || codigo === 102) return "token_malo";
   if (e.error_subcode === 1885183) return "app_en_desarrollo";
+  if (SIN_CICLO.some((x) => x === codigo || x === e.error_subcode)) return "sin_ciclo_de_vida";
   if (POR_MINUTO.includes(codigo) || (codigo >= 80_000 && codigo <= 80_014)) return "limite";
   if (codigo === 100 && e.error_subcode === 33) return "ya_no_esta";
   if (codigo === 3 || codigo === 10 || (codigo >= 200 && codigo <= 299)) return "sin_permiso";

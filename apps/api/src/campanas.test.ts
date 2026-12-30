@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Campana } from "../../web/src/lib/anuncios";
+import { fechaDeSalida, salidaDe, type Campana } from "../../web/src/lib/anuncios";
 import { fichaDePrueba } from "../../web/src/lib/ficha-de-prueba";
 import { baseReal, dondeSeUsa } from "./base-de-prueba.mjs";
 import { revisarCampanas } from "./campanas";
@@ -93,8 +93,13 @@ describe("crear en pausa", () => {
     expect(r.status).toBe(200);
     expect(await r.json()).toMatchObject({ estado: "creada", resultados: { estado: "PAUSED", presupuesto: 45_000, gasto: 0 } });
     for (const borde of ["campaigns", "adsets", "ads"]) for (const d of escritos(borde)) expect(d.status, borde).toBe("PAUSED");
-    expect(escritos("campaigns")).toMatchObject([{ objective: "OUTCOME_SALES", special_ad_categories: [], is_adset_budget_sharing_enabled: false }]);
-    expect(escritos("adsets")).toMatchObject([{ daily_budget: 45_000, promoted_object: { pixel_id: CUENTA.pixel, custom_event_type: "PURCHASE" }, targeting: { geo_locations: { countries: ["CO"] }, age_min: 18 } }]);
+    expect(escritos("campaigns")).toMatchObject([{ objective: "OUTCOME_SALES", special_ad_categories: [], daily_budget: 45_000, bid_strategy: "LOWEST_COST_WITHOUT_CAP" }]);
+    expect(escritos("adsets")).toMatchObject([{ ad_set_goal: { type: 0 }, attribution_spec: [{ event_type: "CLICK_THROUGH", window_days: 1 }], promoted_object: { pixel_id: CUENTA.pixel, custom_event_type: "PURCHASE" }, targeting: { geo_locations: { countries: ["CO"] }, age_min: 18 } }]);
+    expect(escritos("adsets")[0]).not.toHaveProperty("daily_budget"); // el presupuesto es de la campaña
+    const salida = salidaDe(new Date());
+    expect(escritos("campaigns")[0].name).toBe(`TC-1 | ${fechaDeSalida(salida)} | Lámpara de prueba | CBO`);
+    expect(escritos("adsets")[0].start_time).toBe(salida);
+    expect((await campanas())[0]).toMatchObject({ salida, aviso: null });
     expect(escritos("ads")).toHaveLength(2); // el desmarcado no va
     const creativo = escritos("adcreatives").at(-1) as { object_story_spec: { page_id: number; link_data: Record<string, unknown> }; url_tags: string; degrees_of_freedom_spec: { creative_features_spec: Record<string, { enroll_status: string }> } };
     expect(creativo.object_story_spec.link_data).toMatchObject({ link: "https://tienda.ejemplo.workers.dev/lampara", name: "Luz donde la necesitas", image_hash: expect.stringContaining("huella-") });
@@ -129,6 +134,33 @@ describe("crear en pausa", () => {
     meta.objetos.set("778", { id: "778", tipo: "anuncio", name: "Uno ajeno", adset_id: conjunto.id });
     expect(await (await crear()).json()).toMatchObject({ estado: "creada", aviso: expect.stringContaining("Quedaron por fuera"), resultados: { anuncios: [{ clave: "a2" }] } });
     expect(escritos("ads")).toHaveLength(0);
+  });
+  it("a la cuenta que no acepta el ciclo de vida se le crea igual, sin ese campo", async () => {
+    await lista();
+    meta.caso.sinCiclo = true;
+    expect((await crear()).status).toBe(200);
+    expect([...meta.objetos.values()].filter((o) => o.tipo === "conjunto")).toHaveLength(1);
+  });
+  it("si Meta guarda otra atribución, lo avisa", async () => {
+    await lista();
+    meta.caso.atribucion = [{ event_type: "CLICK_THROUGH", window_days: 7 }, { event_type: "VIEW_THROUGH", window_days: 1 }];
+    expect(await (await crear()).json()).toMatchObject({ estado: "creada", aviso: expect.stringContaining("otra atribución") });
+  });
+  it("la que quedó a medias con la forma vieja se arma de nuevo y aprovecha sus anuncios", async () => {
+    await lista();
+    // Como quedó la primera de verdad: campaña y conjunto con su presupuesto, y un anuncio hecho por fuera.
+    meta.objetos.set("501", { id: "501", tipo: "campana", name: "TC-1 | Lámpara de prueba", status: "PAUSED" });
+    meta.objetos.set("502", { id: "502", tipo: "conjunto", name: "TC-1 | Lámpara de prueba | Colombia", campaign_id: "501", daily_budget: 45_000, status: "PAUSED" });
+    meta.objetos.set("503", { id: "503", tipo: "anuncio", name: "TC-1 | a2 | hecho por fuera", adset_id: "502", creative: { creative_id: "900" }, status: "ACTIVE" });
+    await env.DB.prepare("UPDATE campanas SET estado = 'incompleta', meta = json_patch(meta, ?)").bind(JSON.stringify({ campana: "501", conjunto: "502", intentos: 2 })).run();
+    meta.caso.fallar = { borde: "adcreatives", error: [100, "app that is in development mode", { error_subcode: 1885183 }] };
+    meta.caso.ajenos = ["900"];
+    const r = (await (await crear()).json()) as Campana;
+    expect(r).toMatchObject({ estado: "creada", resultados: { presupuesto: 45_000, anuncios: [{ clave: "a2" }] } });
+    expect(r.aviso).toMatch(/Quedaron por fuera.*versión anterior de TC-1/);
+    expect(r.campana_meta).not.toBe("501");
+    expect(escritos("ads")).toMatchObject([{ creative: { creative_id: "900" }, status: "PAUSED" }]);
+    expect(meta.objetos.get("501")).toMatchObject({ status: "PAUSED", name: "TC-1 | Lámpara de prueba" }); // la vieja no se toca
   });
   it("si se pierde la respuesta, busca lo que alcanzó a quedar en lugar de duplicarlo", async () => {
     await lista();

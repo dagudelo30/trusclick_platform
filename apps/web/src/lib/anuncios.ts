@@ -14,7 +14,7 @@ export type EstadoDeCampana = "borrador" | "creando" | "incompleta" | "creada";
 export interface Resultados { estado: string; presupuesto: number | null; gasto: number; impresiones: number; clics: number; anuncios: { clave: string; estado: string; gasto: number; impresiones: number; clics: number }[] }
 export interface Campana {
   id: number; pagina: number; nombre: string; anuncios: Anuncio[]; presupuesto: number; cpa_maximo: number; estado: EstadoDeCampana; aviso: string | null;
-  campana_meta: string | null; imagenes: string[]; resultados: Resultados | null; revisada: string | null; fecha: string;
+  campana_meta: string | null; imagenes: string[]; salida: string | null; resultados: Resultados | null; revisada: string | null; fecha: string;
   pedidos: { total: number; por_anuncio: Record<string, number> };
 }
 
@@ -87,6 +87,16 @@ export function armarAnuncios(respuesta: string, tomas: string[]): { anuncios: A
   if (malo) return { problema: `el anuncio «${malo.angulo}»: tiene un precio, un porcentaje, una promesa, una urgencia o un signo de exclamación` };
   return new Set(r.anuncios.map((a) => a.toma)).size === r.anuncios.length ? r : { problema: "toma: dos anuncios usan la misma foto" };
 }
+
+const DIA = 86_400_000;
+const COLOMBIA = 5 * 3_600_000; // todo el año va cinco horas detrás de UTC
+/** La salida: el día siguiente, a la hora de config/anuncios.yaml, en hora de Colombia. */
+export function salidaDe(ahora: Date): string {
+  const manana = new Date(ahora.getTime() - COLOMBIA + DIA).toISOString().slice(0, 10);
+  return `${manana}T${String(ANUNCIOS.hora_de_salida).padStart(2, "0")}:00:00-05:00`;
+}
+/** «2026-12-31T06:00:00-05:00» → «31/12/2026». */
+export const fechaDeSalida = (salida: string): string => salida.slice(0, 10).split("-").reverse().join("/");
 
 /** Lo que hay que gastar al día para poder decidir a tiempo: tres veces el CPA máximo, repartido. */
 export const presupuestoSugerido = (cpaMaximo: number): number => Math.min(ANUNCIOS.tope_diario, Math.max(10_000, Math.ceil((3 * cpaMaximo) / ANUNCIOS.dias_para_decidir / 1_000) * 1_000));

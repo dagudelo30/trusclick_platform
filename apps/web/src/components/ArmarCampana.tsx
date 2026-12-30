@@ -1,7 +1,7 @@
 // Un borrador: los anuncios se escriben, se corrigen y se aprueban aquí. El botón final crea todo en pausa.
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ANUNCIOS, DESCRIPCION, presupuestoSugerido, type Anuncio, type Campana } from "../lib/anuncios";
+import { ANUNCIOS, DESCRIPCION, fechaDeSalida, presupuestoSugerido, salidaDe, type Anuncio, type Campana } from "../lib/anuncios";
 import { escribirAnuncios, explicarCampana, pedirCampanas } from "../lib/campanas-api";
 import { cop, num } from "../lib/formato";
 import { armarImagenDeAnuncio } from "../lib/laminas";
@@ -94,7 +94,7 @@ export default function ArmarCampana({ pagina: idPagina, campana, abierta, marca
   });
   const guardar = async (cuales = anuncios): Promise<Campana> => (await (await pedirCampanas("/guardar", { ...(campana ? { id: campana.id } : {}), pagina: idPagina, anuncios: cuales, presupuesto, cpa_maximo: cpa })).json()) as Campana;
   const crear = () => {
-    if (!window.confirm(`Se va a crear en Meta una campaña en pausa, con ${van.length} ${van.length === 1 ? "anuncio" : "anuncios"} y ${cop(presupuesto)} al día. En pausa no gasta nada. ¿La creo?`)) return;
+    if (!window.confirm(`Se va a crear en Meta una campaña en pausa, con ${van.length} ${van.length === 1 ? "anuncio" : "anuncios"} y ${cop(presupuesto)} al día en toda la campaña. Queda programada para el ${fechaDeSalida(salidaDe(new Date()))} a las ${ANUNCIOS.hora_de_salida} a. m., pero solo sale si la enciendes en Meta. ¿La creo?`)) return;
     void hacer("Guardando…", async () => {
       const c = fija && campana ? campana : await guardar();
       try {
@@ -123,6 +123,9 @@ export default function ArmarCampana({ pagina: idPagina, campana, abierta, marca
           <div className="cifras self-end text-sm text-tinta">{cpa === null ? <span className="text-tenue">Escribe el costo para saber cuánto puedes pagar por pedido.</span> : cpa <= 0 ? <Estado tono="riesgo">No queda para anuncios</Estado> : <>CPA máximo <span className="font-semibold">{cop(cpa)}</span><span className="block text-tenue">vendiendo una a {cop(precio)}{origen === "equipo" ? ", con sus valores de la calculadora" : ""}</span></>}</div>
         </div>
         {cpa !== null && cpa > 0 && presupuesto > 0 && <p className="cifras mt-3 max-w-[75ch] text-sm text-tenue">A {cop(presupuesto)} al día, en {num(Math.ceil((3 * cpa) / presupuesto))} días habrás gastado tres veces el CPA máximo. Ahí ya se puede decidir: con 0 o 1 pedido se apaga, con 6 o más se le sube. El tope de la plataforma es {cop(ANUNCIOS.tope_diario)} al día.</p>}
+        <dl className="mt-4 grid max-w-[75ch] grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          {([["Presupuesto", "De la campaña (CBO): Meta lo reparte"], ["Sale", `${fechaDeSalida(campana?.salida ?? salidaDe(new Date()))}, ${ANUNCIOS.hora_de_salida} a. m., si para entonces está encendida`], ["Públicos", "Obtener conversiones de todos los públicos"], ["Atribución", `${ANUNCIOS.atribucion_clic_dias} día después del clic`]] as const).map(([k, v]) => <div key={k} className="contents"><dt className="text-tenue">{k}</dt><dd className="text-tinta">{v}</dd></div>)}
+        </dl>
         {fallo && <div className="mt-4"><ErrorBloque titulo="No se pudo">{fallo}</ErrorBloque></div>}
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {!fija && <button type="button" className={anuncios.length === 0 ? PRINCIPAL : SECUNDARIO} disabled={avance !== null || claves.length === 0 || cpa === null || cpa <= 0} onClick={() => void escribir()}>{anuncios.length === 0 ? `Escribir ${ANUNCIOS.cuantos} anuncios` : "Escribir otros"}</button>}

@@ -1,7 +1,7 @@
 // Campañas de Meta: escribir los anuncios, crear la campaña en pausa y leer cómo le va. Nada de aquí enciende una
 // campaña ni le sube el presupuesto: eso lo hace una persona en el administrador de anuncios.
 import { Hono } from "hono";
-import { ANUNCIOS, DESCRIPCION, leerAnuncios, mensajesDeAnuncios, type Anuncio, type Campana, type EstadoDeCampana, type Resultados } from "../../web/src/lib/anuncios";
+import { ANUNCIOS, DESCRIPCION, fechaDeSalida, leerAnuncios, mensajesDeAnuncios, salidaDe, type Anuncio, type Campana, type EstadoDeCampana, type Resultados } from "../../web/src/lib/anuncios";
 import { ESCRITOR } from "../../web/src/lib/escritor";
 import type { Ficha } from "../../web/src/lib/pagina";
 import { dropi, encontrar, leerProducto } from "./dropi";
@@ -13,10 +13,13 @@ import type { Env, Variables } from "./tipos";
 
 const SIN_CACHE = { "cache-control": "no-store" };
 const NUMERO = /^\d{5,25}$/;
+const FORMA = 2; // 2: presupuesto en la campaña, salida programada y atribución a un día del clic
 const CREANDO_VENCE = 3 * 60_000; // si el Worker murió a mitad de camino, pasado esto se puede seguir
 
 export interface ConexionMeta { cuenta: string; pagina: string; pixel: string; instagram: string | null }
-interface EnMeta { campana?: string; conjunto?: string; imagenes?: Record<string, string>; creativos?: Record<string, string>; anuncios?: Record<string, string>; intentos?: number }
+interface EnMeta { campana?: string; conjunto?: string; imagenes?: Record<string, string>; creativos?: Record<string, string>; anuncios?: Record<string, string>; intentos?: number;
+  /** Con qué forma se creó. Las que quedaron a medias con una forma vieja se arman de nuevo. */
+  forma?: number; salida?: string; anteriores?: string[] }
 interface Fila { id: number; pagina: number; nombre: string; anuncios: string; presupuesto: number; cpa_maximo: number; estado: EstadoDeCampana; meta: string; aviso: string | null; resultados: string | null; revisada: string | null; fecha: string }
 
 class FalloMeta extends Error {
@@ -60,13 +63,13 @@ async function opciones(env: Env, buscar: Buscar, pedida: string | null) {
 // ---------- Crear ----------
 
 const seguro = (nombre: string) => nombre.replace(/[|{}]/g, " ").slice(0, 60);
-const nombreDe = (f: Fila) => `TC-${f.id} | ${seguro(f.nombre)}`;
+const nombreDe = (f: Fila, salida: string) => `TC-${f.id} | ${fechaDeSalida(salida)} | ${seguro(f.nombre)} | CBO`;
 
 /** Un paso ya hecho no se repite. Si antes hubo una respuesta dudosa, primero se busca por el nombre, que es único. */
-async function paso(env: Env, buscar: Buscar, { ya, donde, crear, nombre, datos, buscarAntes }: { ya: string | undefined; donde: string; crear: string; nombre: string; datos: Record<string, unknown>; buscarAntes: boolean }): Promise<string> {
+async function paso(env: Env, buscar: Buscar, { ya, donde, crear, nombre, prefijo = nombre, saltar = [], datos, buscarAntes }: { ya: string | undefined; donde: string; crear: string; nombre: string; prefijo?: string; saltar?: string[]; datos: Record<string, unknown>; buscarAntes: boolean }): Promise<string> {
   if (ya) return ya;
   if (buscarAntes) {
-    const existente = datosDe(exigir(await pedirAMeta(env, buscar, donde, undefined, { fields: "id,name", limit: "100" }))).find((x) => x.name === nombre);
+    const existente = datosDe(exigir(await pedirAMeta(env, buscar, donde, undefined, { fields: "id,name", limit: "100" }))).find((x) => String(x.name).startsWith(prefijo) && !saltar.includes(String(x.id)));
     if (existente) return String(existente.id);
   }
   return String(exigir(await pedirAMeta(env, buscar, crear, { name: nombre, ...datos })).id);
@@ -93,6 +96,9 @@ async function crearCreativo(env: Env, buscar: Buscar, cx: ConexionMeta, a: Anun
   }
 }
 
+/** Solo la venta que llega máximo a un día del clic. No se cuenta la de quien vio el anuncio y no lo tocó. */
+const ATRIBUCION = [{ event_type: "CLICK_THROUGH", window_days: ANUNCIOS.atribucion_clic_dias }];
+
 async function crearEnMeta(env: Env, buscar: Buscar, f: Fila, cx: ConexionMeta, enlace: string): Promise<{ leido: Resultados; aviso: string | null }> {
   const m = JSON.parse(f.meta) as EnMeta;
   const guardar = () => env.DB.prepare("UPDATE campanas SET meta = ?, actualizado = ? WHERE id = ?").bind(JSON.stringify(m), new Date().toISOString(), f.id).run();
@@ -100,20 +106,53 @@ async function crearEnMeta(env: Env, buscar: Buscar, f: Fila, cx: ConexionMeta, 
   m.intentos = (m.intentos ?? 0) + 1;
   await guardar();
   const cuenta = `act_${cx.cuenta}`;
-  const nombre = nombreDe(f);
 
-  m.campana = await paso(env, buscar, { ya: m.campana, buscarAntes, donde: `${cuenta}/campaigns`, crear: `${cuenta}/campaigns`, nombre, datos: { objective: "OUTCOME_SALES", buying_type: "AUCTION", special_ad_categories: [], is_adset_budget_sharing_enabled: false, status: "PAUSED" } });
+  // Quedó a medias con otra forma: se arma una campaña nueva y se aprovechan los anuncios que la vieja ya tenga.
+  // La vieja se queda en Meta, en pausa; borrarla es de una persona.
+  if (m.campana && m.forma !== FORMA) {
+    if (m.conjunto) {
+      const hechos = datosDe(exigir(await pedirAMeta(env, buscar, `${m.conjunto}/ads`, undefined, { fields: "id,name,creative{id}", limit: "100" })));
+      for (const a of JSON.parse(f.anuncios) as Anuncio[]) {
+        const creativo = (hechos.find((x) => String(x.name).startsWith(`TC-${f.id} | ${a.clave} |`))?.creative as { id?: unknown } | undefined)?.id;
+        if (creativo) (m.creativos ??= {})[a.clave] ??= String(creativo);
+      }
+    }
+    m.anteriores = [...(m.anteriores ?? []), m.campana];
+    delete m.campana;
+    delete m.conjunto;
+    delete m.anuncios;
+    delete m.salida;
+  }
+  m.forma = FORMA;
+  // Mientras no haya conjunto, la salida se puede mover: retomarla otro día no la deja con una fecha pasada.
+  if (!m.salida || (!m.conjunto && Date.parse(m.salida) < Date.now() + 10 * 60_000)) m.salida = salidaDe(new Date());
+  const nombre = nombreDe(f, m.salida);
   await guardar();
-  m.conjunto = await paso(env, buscar, { ya: m.conjunto, buscarAntes, donde: `${m.campana}/adsets`, crear: `${cuenta}/adsets`, nombre: `${nombre} | Colombia`, datos: {
-    campaign_id: m.campana, status: "PAUSED", daily_budget: String(f.presupuesto), // el peso no tiene centavos en Meta: va el valor tal cual
-    billing_event: "IMPRESSIONS", optimization_goal: "OFFSITE_CONVERSIONS", bid_strategy: "LOWEST_COST_WITHOUT_CAP", destination_type: "WEBSITE",
+
+  // El presupuesto va en la campaña y Meta lo reparte. El conjunto no lleva presupuesto ni estrategia de puja propios.
+  m.campana = await paso(env, buscar, { ya: m.campana, buscarAntes, donde: `${cuenta}/campaigns`, crear: `${cuenta}/campaigns`, nombre, prefijo: `TC-${f.id} |`, saltar: m.anteriores, datos: {
+    objective: "OUTCOME_SALES", buying_type: "AUCTION", special_ad_categories: [], status: "PAUSED",
+    daily_budget: String(f.presupuesto), // el peso no tiene centavos en Meta: va el valor tal cual
+    bid_strategy: "LOWEST_COST_WITHOUT_CAP",
+  } });
+  await guardar();
+  const conjunto = {
+    campaign_id: m.campana, status: "PAUSED", start_time: m.salida,
+    billing_event: "IMPRESSIONS", optimization_goal: "OFFSITE_CONVERSIONS", destination_type: "WEBSITE",
     promoted_object: { pixel_id: cx.pixel, custom_event_type: "PURCHASE" },
-    attribution_spec: [{ event_type: "CLICK_THROUGH", window_days: 7 }, { event_type: "VIEW_THROUGH", window_days: 1 }],
+    attribution_spec: ATRIBUCION,
     targeting: {
       geo_locations: { countries: ["CO"], location_types: ["home", "recent"] }, excluded_geo_locations: { regions: ANUNCIOS.sin_anunciar.map((r) => ({ key: r.clave })) },
       age_min: ANUNCIOS.edad_minima, age_max: 65, targeting_automation: { advantage_audience: 1 },
     },
-  } });
+  };
+  const armarConjunto = (datos: Record<string, unknown>) => paso(env, buscar, { ya: m.conjunto, buscarAntes, donde: `${m.campana}/adsets`, crear: `${cuenta}/adsets`, nombre: `${nombre} | Colombia`, prefijo: `TC-${f.id} |`, datos });
+  // Ciclo de vida de los clientes: «Obtener conversiones de todos los públicos». Es lo que Meta hace si no se le dice nada,
+  // así que a las cuentas que todavía no aceptan el campo se les crea igual, sin él.
+  m.conjunto = await armarConjunto({ ...conjunto, ad_set_goal: { type: 0 } }).catch((e: unknown) => {
+    if (e instanceof FalloMeta && e.codigo === "sin_ciclo_de_vida") return armarConjunto(conjunto);
+    throw e;
+  });
   await guardar();
   const van = (JSON.parse(f.anuncios) as Anuncio[]).filter((a) => a.activo);
   // Mientras Meta no publique la app, los anuncios se pueden crear por fuera, en este mismo conjunto. Si el nombre empieza
@@ -126,33 +165,45 @@ async function crearEnMeta(env: Env, buscar: Buscar, f: Fila, cx: ConexionMeta, 
     }
     await guardar();
   }
+  const prestados = m.anteriores?.length ? van.some((a) => m.creativos?.[a.clave]) : false;
   const faltan: string[] = [];
+  let cerrada: FalloMeta | null = null;
   for (const a of van) {
     if (m.anuncios?.[a.clave]) continue;
     const suyo = `TC-${f.id} | ${a.clave} | ${seguro(a.angulo)}`;
     try {
       (m.creativos ??= {})[a.clave] ??= await crearCreativo(env, buscar, cx, a, suyo, (m.imagenes ?? {})[a.clave], enlace);
+      await guardar();
+      (m.anuncios ??= {})[a.clave] = await paso(env, buscar, { ya: undefined, buscarAntes, donde: `${m.conjunto}/ads`, crear: `${cuenta}/ads`, nombre: suyo, datos: { adset_id: m.conjunto, creative: { creative_id: m.creativos[a.clave] }, status: "PAUSED" } });
+      await guardar();
     } catch (e) {
-      // Con la app sin publicar no se pueden agregar más, pero los que ya están sirven.
-      if (!(e instanceof FalloMeta) || e.codigo !== "app_en_desarrollo" || Object.keys(m.anuncios ?? {}).length === 0) throw e;
+      // Con la app sin publicar no se pueden hacer anuncios nuevos, pero los que ya existen sirven.
+      if (!(e instanceof FalloMeta) || e.codigo !== "app_en_desarrollo") throw e;
+      cerrada = e;
       faltan.push(a.titulo);
-      continue;
     }
-    await guardar();
-    (m.anuncios ??= {})[a.clave] = await paso(env, buscar, { ya: m.anuncios[a.clave], buscarAntes, donde: `${m.conjunto}/ads`, crear: `${cuenta}/ads`, nombre: suyo, datos: { adset_id: m.conjunto, creative: { creative_id: m.creativos[a.clave] }, status: "PAUSED" } });
-    await guardar();
   }
+  if (cerrada && Object.keys(m.anuncios ?? {}).length === 0) throw cerrada;
 
   // No basta con que Meta diga que sí: se vuelve a leer lo que quedó guardado.
   const leido = await leerDeMeta(env, buscar, m, false);
   if (leido.presupuesto !== f.presupuesto) throw new FalloMeta("presupuesto_distinto", `Meta guardó ${leido.presupuesto ?? "nada"} y se pidió ${f.presupuesto}`);
-  return { leido, aviso: faltan.length > 0 ? `Quedaron por fuera: ${faltan.join(", ")}. La app de Meta sigue sin publicar.` : null };
+  const c = exigir(await pedirAMeta(env, buscar, m.conjunto, undefined, { fields: "attribution_spec,start_time" }));
+  const guardada = lista(c.attribution_spec).filter((x) => Number(x.window_days) > 0).map((x) => `${String(x.event_type)} ${String(x.window_days)}`).join();
+  const avisos = [
+    faltan.length > 0 ? `Quedaron por fuera: ${faltan.join(", ")}. La app de Meta sigue sin publicar.` : "",
+    guardada !== ATRIBUCION.map((x) => `${x.event_type} ${x.window_days}`).join() ? "Meta guardó otra atribución. Revísala allá antes de encenderla." : "",
+    Date.parse(String(c.start_time)) !== Date.parse(m.salida) ? "Meta guardó otra fecha de salida. Revísala allá antes de encenderla." : "",
+    m.anteriores?.length ? `En Meta sigue en pausa la versión anterior de TC-${f.id}, la que no dice CBO. Bórrala allá para no confundirlas.` : "",
+    prestados ? "Los anuncios que ya estaban en Meta conservan los textos que tenían allá." : "",
+  ].filter(Boolean);
+  return { leido, aviso: avisos.join(" ") || null };
 }
 
 // ---------- Leer cómo va ----------
 
 async function leerDeMeta(env: Env, buscar: Buscar, m: EnMeta, conGasto = true): Promise<Resultados> {
-  const c = exigir(await pedirAMeta(env, buscar, String(m.campana), undefined, { fields: "effective_status,adsets.limit(5){daily_budget},ads.limit(20){id,effective_status}" }));
+  const c = exigir(await pedirAMeta(env, buscar, String(m.campana), undefined, { fields: "effective_status,daily_budget,adsets.limit(5){daily_budget},ads.limit(20){id,effective_status}" }));
   const gasto = conGasto ? datosDe(exigir(await pedirAMeta(env, buscar, `${m.campana}/insights`, undefined, { level: "ad", date_preset: "maximum", fields: "ad_id,spend,impressions,inline_link_clicks", limit: "50" }))) : [];
   const estados = new Map(datosDe(c.ads).map((a) => [String(a.id), String(a.effective_status)]));
   const anuncios = Object.entries(m.anuncios ?? {}).map(([clave, id]) => {
@@ -161,7 +212,8 @@ async function leerDeMeta(env: Env, buscar: Buscar, m: EnMeta, conGasto = true):
   });
   const total = (k: string) => Math.round(gasto.reduce((s, g) => s + Number(g[k] ?? 0), 0)); // incluye anuncios agregados a mano en Meta
   const presupuestos = datosDe(c.adsets).map((a) => Number(a.daily_budget) || 0);
-  return { estado: String(c.effective_status), presupuesto: presupuestos.length > 0 ? presupuestos.reduce((a, b) => a + b, 0) : null, gasto: total("spend"), impresiones: total("impressions"), clics: total("inline_link_clicks"), anuncios };
+  const delConjunto = presupuestos.length > 0 ? presupuestos.reduce((a, b) => a + b, 0) : null; // las que se crearon antes del cambio, o si alguien lo pasa allá
+  return { estado: String(c.effective_status), presupuesto: Number(c.daily_budget) || delConjunto, gasto: total("spend"), impresiones: total("impressions"), clics: total("inline_link_clicks"), anuncios };
 }
 
 async function revisar(env: Env, buscar: Buscar, f: Fila): Promise<void> {
@@ -203,7 +255,7 @@ async function paraLaPantalla(env: Env, filas: Fila[]): Promise<Campana[]> {
     const vencida = f.estado === "creando" && Date.now() - Date.parse((filas[i] as Fila & { actualizado: string }).actualizado) > CREANDO_VENCE;
     return {
       id: f.id, pagina: f.pagina, nombre: f.nombre, presupuesto: f.presupuesto, cpa_maximo: f.cpa_maximo, aviso: f.aviso, revisada: f.revisada, fecha: f.fecha, estado: vencida ? "incompleta" : f.estado,
-      anuncios: JSON.parse(f.anuncios) as Anuncio[], campana_meta: m.campana ?? null, imagenes: Object.keys(m.imagenes ?? {}), resultados: f.resultados ? (JSON.parse(f.resultados) as Resultados) : null,
+      anuncios: JSON.parse(f.anuncios) as Anuncio[], campana_meta: m.campana ?? null, salida: m.forma === FORMA ? (m.salida ?? null) : null, imagenes: Object.keys(m.imagenes ?? {}), resultados: f.resultados ? (JSON.parse(f.resultados) as Resultados) : null,
       pedidos: { total: p?.total ?? 0, por_anuncio: Object.fromEntries(Object.entries(m.anuncios ?? {}).map(([clave, id]) => [clave, p?.por_anuncio[id] ?? 0])) },
     };
   });

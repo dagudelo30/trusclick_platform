@@ -1004,6 +1004,8 @@
     "cuantos": 4,
     "dias_para_decidir": 3,
     "tope_diario": 200000,
+    "hora_de_salida": 6,
+    "atribucion_clic_dias": 1,
     "edad_minima": 18,
     "boton": "SHOP_NOW",
     "seguir_dias": 60,

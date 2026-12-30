@@ -4,6 +4,8 @@ version_api: v27.0               # de la API de Meta; salió el 4 de noviembre d
 cuantos: 4                       # anuncios por campaña, cada uno con un ángulo distinto
 dias_para_decidir: 3             # el presupuesto sugerido gasta 3 veces el CPA máximo en estos días: ahí decide docs/02, sección 3.11
 tope_diario: 200000              # pesos al día por campaña. Es un freno contra un cero de más; lo fijan los socios
+hora_de_salida: 6                # sale al día siguiente de crearla, a esta hora de Colombia, si para entonces la encienden
+atribucion_clic_dias: 1          # Meta se apunta una venta solo si fue máximo un día después del clic; sin contar a quien solo vio el anuncio
 edad_minima: 18
 boton: SHOP_NOW                  # «Comprar»
 seguir_dias: 60                  # pasado este tiempo la revisión de la mañana deja de mirar una campaña

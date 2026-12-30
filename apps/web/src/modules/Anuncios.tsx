@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import ArmarCampana from "../components/ArmarCampana";
 import PanelDeMeta from "../components/ConexionMeta";
 import { Afuera, ENLACE, ErrorBloque, Esqueleto, Estado, Panel, SECUNDARIO, Vacio } from "../components/ui";
-import { estadoEnMeta, lecturaDe, LECTURAS, type Campana } from "../lib/anuncios";
+import { ANUNCIOS, estadoEnMeta, fechaDeSalida, lecturaDe, LECTURAS, type Campana } from "../lib/anuncios";
 import { explicarCampana, pedirCampanas, type DatosDeCampanas } from "../lib/campanas-api";
 import { fechaCorta } from "../lib/conexion";
 import { cop, num } from "../lib/formato";
@@ -29,7 +29,7 @@ function Tarjeta({ c, cuenta, vende, cambiar, abrir, recargar }: { c: Campana; c
   return (
     <li className="rounded-xl border border-linea bg-superficie p-4" aria-busy={ocupado}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div><h2 className="font-display text-[15px] font-semibold text-tinta">{c.nombre}</h2><p className="cifras text-sm text-tenue">TC-{c.id}, {fechaCorta(c.fecha)}, {cop(r?.presupuesto ?? c.presupuesto)} al día</p></div>
+        <div><h2 className="font-display text-[15px] font-semibold text-tinta">{c.nombre}</h2><p className="cifras text-sm text-tenue">TC-{c.id}, {fechaCorta(c.fecha)}, {cop(r?.presupuesto ?? c.presupuesto)} al día{c.salida ? `, sale el ${fechaDeSalida(c.salida)} a las ${ANUNCIOS.hora_de_salida} a. m.` : ""}</p></div>
         <p className="flex flex-wrap gap-1.5"><Estado tono={tono}>{estado}</Estado>{lectura && encendida && <Estado tono={LECTURAS[lectura].tono}>{LECTURAS[lectura].corta}</Estado>}</p>
       </div>
       {encendida && !vende && <p className="mt-3 text-sm text-riesgo">Está encendida y la página no está vendiendo. Páusala, o completa los datos en <Link className={ENLACE} to="/tienda">Tienda</Link>.</p>}
@@ -40,7 +40,7 @@ function Tarjeta({ c, cuenta, vende, cambiar, abrir, recargar }: { c: Campana; c
           <dl className="cifras mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-5">
             {([["Gastado", cop(r.gasto)], ["Clics", num(r.clics)], ["Pedidos", num(c.pedidos.total)], ["Costo por pedido", c.pedidos.total > 0 ? cop(r.gasto / c.pedidos.total) : "Sin pedidos"], ["CPA máximo", cop(c.cpa_maximo)]] as const).map(([k, v]) => <div key={k}><dt className="text-tenue">{k}</dt><dd className="font-semibold text-tinta">{v}</dd></div>)}
           </dl>
-          <p className="mt-3 max-w-[75ch] text-sm text-tinta">{lectura ? LECTURAS[lectura].larga : encendida ? "Está encendida y todavía no ha gastado." : "En pausa no gasta. Para prenderla, ábrela en Meta y enciende los tres niveles: la campaña, el conjunto y los anuncios."}</p>
+          <p className="mt-3 max-w-[75ch] text-sm text-tinta">{lectura ? LECTURAS[lectura].larga : encendida ? "Está encendida y todavía no ha gastado." : `En pausa no gasta. Para prenderla, ábrela en Meta y enciende los tres niveles: la campaña, el conjunto y los anuncios.${c.salida ? (Date.parse(c.salida) > Date.now() ? " Aunque la enciendas hoy, espera a la hora de salida." : " Su hora de salida ya pasó: empieza a gastar apenas la enciendas.") : ""}`}</p>
           <details className="mt-2 text-sm">
             <summary className="cursor-pointer text-marca">Por anuncio</summary>
             <div className="mt-2 overflow-x-auto"><table className="cifras w-full text-left"><thead className="text-tenue"><tr><th className="py-1 pr-4 font-normal">Ángulo</th><th className="pr-4 font-normal">Estado</th><th className="pr-4 font-normal">Gastado</th><th className="pr-4 font-normal">Clics</th><th className="font-normal">Pedidos</th></tr></thead>
