@@ -1,6 +1,6 @@
 // Rutas para revisar un producto en Dropi. Pasan por la comprobación de acceso como todas las demás.
 import { Hono } from "hono";
-import { buscarProductos, fotoDeDropi, leerVerificaciones, verificar } from "./dropi";
+import { buscarProductos, fotoDeProducto, leerVerificaciones, verificar } from "./dropi";
 import { ErrorConexion, type Buscar } from "./oauth";
 import type { Env, Variables } from "./tipos";
 
@@ -21,7 +21,7 @@ export function rutasDeDropi(buscar?: Buscar) {
   });
   // Pasa por aquí porque el navegador no puede leer una imagen de otro sitio para achicarla.
   rutas.get("/foto", async (c) => {
-    const foto = await fotoDeDropi(c.req.query("u") ?? "", buscar);
+    const foto = await fotoDeProducto(c.env, { direccion: c.req.query("u") ?? "", producto: c.req.query("id") ?? "", nombre: c.req.query("nombre") ?? "" }, buscar);
     return "respuesta" in foto ? foto.respuesta : c.json({ codigo: "sin_foto", detalle: foto.detalle }, 404, SIN_CACHE);
   });
   rutas.post("/verificar", async (c) => {

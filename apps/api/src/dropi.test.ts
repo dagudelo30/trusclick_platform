@@ -177,6 +177,28 @@ describe("buscar para una página", () => {
     for (const mala of ["https://otro.test/a.webp", "http://d39ru7awumhhs2.cloudfront.net/a.webp", "https://d39ru7awumhhs2.cloudfront.net@otro.test/a", "https://d39ru7awumhhs2.cloudfront.net.otro.test/a", "", "file:///etc/passwd"]) expect(await foto(mala), mala).toBe(404);
     expect(vistas).toEqual([FOTO]);
   });
+  it("dice quién es al pedirla, y si Dropi la niega usa la copia de DropKiller del mismo producto", async () => {
+    const COPIA = "https://cdndropkiller.com/products/u/a.webp";
+    const dk = crearFalso();
+    dk.caso.catalogo = [{ externalId: "999", primaryImageUrl: "https://cdndropkiller.com/otro.webp" }, { externalId: "123", primaryImageUrl: COPIA }];
+    const vistas: [string, string | null][] = [];
+    app = crearApp({ llaves: emisor.llaves, buscar: async (d, o) => {
+      if (d === FOTO || d.startsWith("https://cdndropkiller.com/")) {
+        vistas.push([d, new Headers(o?.headers).get("user-agent")]);
+        return d === FOTO ? new Response("no", { status: 403 }) : new Response("copia", { headers: { "content-type": "image/webp" } });
+      }
+      return dk.atender(new Request(d, o));
+    } });
+    const pedirla = (id: string) => app.request(pedir(`/api/dropi/foto?${new URLSearchParams({ u: FOTO, id, nombre: "Quitamotas" })}`, sesion), {}, env);
+    expect(((await (await pedirla("123")).json()) as { detalle: string }).detalle).toContain("403"); // sin DropKiller conectado
+    const { ir } = (await (await enviar("/api/conexiones/dropkiller/conectar")).json()) as { ir: string };
+    const regreso = new URL(dk.aprobar(ir));
+    await app.request(pedir(regreso.pathname + regreso.search, sesion), {}, env);
+    const r = await pedirla("123");
+    expect([r.status, await r.text()]).toEqual([200, "copia"]);
+    expect(vistas.at(-1)).toEqual([COPIA, "Trusclick/1.0"]);
+    expect((await pedirla("555")).status).toBe(404); // nunca la de otro producto
+  });
   it("acepta la foto venga con la etiqueta que venga, y dice por qué cuando no se puede", async () => {
     let respuesta = new Response("bytes");
     app = crearApp({ llaves: emisor.llaves, buscar: async () => respuesta });

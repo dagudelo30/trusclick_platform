@@ -2,6 +2,7 @@
 import { decode } from "@toon-format/toon";
 import config from "../../web/src/data/config.generated.json";
 import type { EnvioACiudad, Verificacion } from "../../web/src/lib/dropi";
+import { dropkiller } from "./dropkiller";
 import { traerFoto, type FotoTraida } from "./fotos";
 import { ErrorConexion, type Buscar } from "./oauth";
 import { crearServicio, type Consultas } from "./servicio";
@@ -118,8 +119,23 @@ export async function buscarProductos(env: Env, texto: string, buscar?: Buscar) 
   });
 }
 
-/** Solo fotos del catálogo de Dropi: cualquier otra dirección se rechaza. */
-export async function fotoDeDropi(direccion: string, buscar: Buscar = (d, o) => fetch(d, o)): Promise<FotoTraida> {
-  if (!URL.canParse(direccion) || !new URL(direccion).href.startsWith(FOTOS)) return { detalle: "la dirección no es del catálogo de Dropi" };
-  return traerFoto(buscar, new URL(direccion).href);
+const COPIAS = "https://cdndropkiller.com/"; // DropKiller guarda su copia de las mismas fotos
+
+/** La misma foto, desde DropKiller. Gasta una consulta de su cupo, así que solo se usa si Dropi no la entrega. */
+async function copiaEnDropkiller(env: Env, producto: string, nombre: string, buscar?: Buscar): Promise<string | null> {
+  const consultas = await dropkiller.conectar(env, { buscar });
+  const r = (await consultas.consultar("search_products", { countryCode: "CO", platformType: "DROPI", q: nombre, limit: 30 })) as { data?: unknown };
+  const foto = lista(r.data).find((p) => String(p.externalId) === producto)?.primaryImageUrl;
+  return typeof foto === "string" && URL.canParse(foto) && new URL(foto).href.startsWith(COPIAS) ? new URL(foto).href : null;
+}
+
+/** Solo fotos del catálogo: cualquier otra dirección se rechaza. */
+export async function fotoDeProducto(env: Env, p: { direccion: string; producto: string; nombre: string }, buscar: Buscar = (d, o) => fetch(d, o)): Promise<FotoTraida> {
+  if (!URL.canParse(p.direccion) || !new URL(p.direccion).href.startsWith(FOTOS)) return { detalle: "la dirección no es del catálogo de Dropi" };
+  const directa = await traerFoto(buscar, new URL(p.direccion).href);
+  if ("respuesta" in directa || !/^\d{1,12}$/.test(p.producto) || p.nombre.trim().length < 3) return directa;
+  const copia = await copiaEnDropkiller(env, p.producto, p.nombre.slice(0, 120), buscar).catch(() => null);
+  if (!copia) return { detalle: `Dropi: ${directa.detalle}; DropKiller no tiene copia` };
+  const respaldo = await traerFoto(buscar, copia);
+  return "respuesta" in respaldo ? respaldo : { detalle: `Dropi: ${directa.detalle}; DropKiller: ${respaldo.detalle}` };
 }

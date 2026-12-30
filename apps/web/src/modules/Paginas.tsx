@@ -36,7 +36,7 @@ function BuscarEnDropi({ escoger }: { escoger: (p: DeDropi, foto: string) => voi
     setOcupado(false);
   };
   const buscar = () => hacer(async () => setVistos(((await (await pedirAlTaller(`/buscar?q=${encodeURIComponent(texto.trim())}`, undefined, "/api/dropi")).json()) as { productos: DeDropi[] }).productos));
-  const usar = (p: DeDropi) => hacer(async () => escoger(p, await paraReferencia(await (await pedirAlTaller(`/foto?u=${encodeURIComponent(p.foto ?? "")}`, undefined, "/api/dropi")).blob())));
+  const usar = (p: DeDropi) => hacer(async () => escoger(p, await paraReferencia(await (await pedirAlTaller(`/foto?${new URLSearchParams({ u: p.foto ?? "", id: p.id, nombre: p.nombre })}`, undefined, "/api/dropi")).blob())));
   return (
     <div aria-busy={ocupado}>
       <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void buscar(); }}>
@@ -67,6 +67,14 @@ function Nueva({ alCrear }: { alCrear: (id: number) => void }) {
   const [ficha, setFicha] = useState<Ficha | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const usarArchivo = useCallback((archivo: File | undefined, de: string) => {
+    if (archivo) void paraReferencia(archivo).then((datos) => { setFoto({ datos, producto: null, de }); setFallo(null); }).catch(() => setFallo(mensajeDelTaller("foto_invalida")));
+  }, []);
+  useEffect(() => {
+    const pegar = (e: ClipboardEvent) => usarArchivo([...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith("image/")), "Foto pegada");
+    window.addEventListener("paste", pegar);
+    return () => window.removeEventListener("paste", pegar);
+  }, [usarArchivo]);
   const leerArchivo = async (archivo: File | undefined) => {
     if (!archivo) return;
     let cuerpo: unknown = null;
@@ -94,9 +102,11 @@ function Nueva({ alCrear }: { alCrear: (id: number) => void }) {
         <div>
           <h3 className="font-display text-sm font-semibold text-tinta">1. La foto real</h3>
           <div className="mt-2"><BuscarEnDropi escoger={(p, datos) => setFoto({ datos, producto: p.id, de: p.nombre })} /></div>
-          <label className={`mt-3 inline-block cursor-pointer text-sm ${ENLACE}`}>O sube una tuya
-            <input type="file" accept="image/*" className="sr-only" onChange={(e) => { const a = e.target.files?.[0]; if (a) void paraReferencia(a).then((datos) => setFoto({ datos, producto: null, de: a.name })).catch(() => setFallo(mensajeDelTaller("foto_invalida"))); }} />
-          </label>
+          <p className="mt-3 text-sm text-tenue">
+            <label className={`cursor-pointer ${ENLACE}`}>O sube una tuya
+              <input type="file" accept="image/*" className="sr-only" onChange={(e) => usarArchivo(e.target.files?.[0], "Tu foto")} />
+            </label>. También puedes copiar una imagen de cualquier página y pegarla aquí con Ctrl+V o ⌘V.
+          </p>
           {foto && <div className="mt-3 flex items-center gap-3"><img src={foto.datos} alt="" className="size-20 rounded-lg border border-linea object-contain" /><p className="text-sm text-tinta"><Estado tono="ok">Lista</Estado><span className="mt-1 block">{foto.de}</span></p></div>}
         </div>
         <div>
