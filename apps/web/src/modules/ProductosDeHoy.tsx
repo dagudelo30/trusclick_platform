@@ -129,12 +129,13 @@ function Decididos({ datos, valores, deshacer }: { datos: Datos; valores: Supues
   const producto: Columna<Fila> = { titulo: "Producto", celda: ({ p }) => <><Link className={`block ${ENLACE}`} to={enCalculadora(p)}>{nombreDe(p)}</Link><span className="text-[13px] text-tenue">{CATEGORIAS[p.categoria] ?? p.categoria}</span></> };
   const decidio: Columna<Fila> = { titulo: "Quién", celda: ({ d }) => <><span className="block">{quien(d.autor)}</span><span className="text-[13px] whitespace-nowrap text-tenue">{fechaCorta(d.fecha)}</span></> };
   const devolver: Columna<Fila> = { titulo: "", celda: ({ d }) => <button type="button" className={`${ENLACE} whitespace-nowrap`} aria-label={`Devolver a la lista: ${d.datos.nombre}`} onClick={() => void deshacer(d)}>Devolver a la lista</button> };
+  const imagenes: Columna<Fila> = { titulo: "", celda: ({ d }) => <Link className={`${ENLACE} whitespace-nowrap`} to={`/taller-de-imagenes?producto=${encodeURIComponent(d.producto)}`} aria-label={`Hacer imágenes: ${d.datos.nombre}`}>Hacer imágenes</Link> };
   const plata = (titulo: string, valor: (p: Escogido) => number): Columna<Fila> => ({ titulo, derecha: true, celda: ({ p }) => <span className="whitespace-nowrap">{cop(valor(p))}</span> });
   return (
     <>
       {elegidos.length > 0 && (
         <Panel titulo={`Elegidos para probar: ${elegidos.length}`} ayuda="Los que tú o tu socio decidieron probar. Se quedan aquí hasta que los devuelvan a la lista.">
-          <Tabla columnas={[producto, plata("Costo", (p) => p.costo), plata("Véndelo a", (p) => p.precio), plata("Te quedan", (p) => p.utilidad), plata("CPA máximo", (p) => p.cpaMax), decidio, devolver]} filas={elegidos} clave={(f) => f.d.producto} />
+          <Tabla columnas={[producto, plata("Costo", (p) => p.costo), plata("Véndelo a", (p) => p.precio), plata("Te quedan", (p) => p.utilidad), plata("CPA máximo", (p) => p.cpaMax), decidio, imagenes, devolver]} filas={elegidos} clave={(f) => f.d.producto} />
         </Panel>
       )}
       {descartados.length > 0 && (

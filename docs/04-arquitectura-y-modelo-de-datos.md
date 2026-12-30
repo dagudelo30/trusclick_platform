@@ -68,6 +68,8 @@ Esquema unificado para D1. Conserva los nombres del plan v4 y agrega las tablas 
 | `corridas`, `candidatos` | La captura de cada día y los productos que pasaron los filtros | 1 |
 | `exploraciones`, `explorados` | Las consultas de cada día por país y sus productos, sin filtros; se borran a los 30 días | 1 |
 | `catalogo_colombia` | Todo lo revisado hoy en Colombia, para saber si un producto de otro país ya está aquí; solo el último día | 1 |
+| `imagenes`, `uso_ia` | Las imágenes que hizo cada modelo, para compararlas, y cuánto se gastó de la cuota gratis | 1 |
+| `encargos`, `permisos_externos` | Las imágenes pedidas a ChatGPT mientras llegan, y el permiso renovado, cifrado | 1 |
 | `decisiones` | Qué producto se eligió o se descartó, quién, cuándo, por qué y hasta cuándo | 1 |
 | `fuentes`, `ejecuciones`, `calidad_datos` | Estado, frescura y resultado de cada conector y de cada control de calidad | 1 |
 
@@ -110,7 +112,9 @@ Lo que existe hoy en `apps/api`. Donde difiera de las secciones anteriores, vale
 - **Despliegue.** `.github/workflows/deploy.yml` llama a `apps/api/scripts/desplegar.mjs` en cada cambio de la rama principal.
 - **Ambientes.** Dos por ahora: el computador, con Wrangler y una base local, y producción. Las vistas previas por cambio están desactivadas.
 - **Qué se mueve.** `explorar.ts` hace trece consultas al día, una por llamada, después de la captura de los cinco; si una falla, sigue con las demás y la reintenta hasta seis veces. `GET /api/productos/explorar` dice qué hay, `GET …/explorar/:fecha/:clave` entrega los productos de una consulta (`nuevos-EC`, `vendidos-US-0`) y `POST …/explorar/avanzar` hace la que sigue. Con los cinco suman unas 21 consultas al día, 640 al mes de las 10.000 del plan.
-- **Pruebas.** 92 casos en `apps/api`: cada forma de quedarse fuera, cada ruta, la conexión y la captura con un DropKiller simulado y las piezas del despliegue. Corren en Node, con sesiones firmadas por llaves locales con la misma forma que las de Access.
+- **Taller de imágenes.** `imagenes.ts` le pide cada imagen a Workers AI por el enlace `AI` de `wrangler.json`, sin llaves. La respuesta pasa al navegador sin abrirse, porque el plan gratis da 10 ms de procesador; el navegador la comprime y la devuelve para guardarla en D1. Los modelos, sus tarifas y las escenas están en `config/imagenes.yaml`: agregar otro de Workers AI es agregar una entrada. En el computador no hay modelos.
+- **Imágenes con ChatGPT.** `encargos.ts` anota el pedido y lanza `.github/workflows/imagenes.yml`; ese flujo lee y escribe la base por la API de Cloudflare y corre Codex. Es el único proceso fuera del Worker que escribe en la base. Detalle en `docs/12`.
+- **Pruebas.** 102 casos en `apps/api`: cada forma de quedarse fuera, cada ruta, la conexión y la captura con un DropKiller simulado y las piezas del despliegue. Corren en Node, con sesiones firmadas por llaves locales con la misma forma que las de Access.
 
 ## 5. Autenticación y seguridad
 

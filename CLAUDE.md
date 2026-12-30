@@ -65,6 +65,7 @@ npm run dev                         # http://localhost:8787, con .dev.vars (ver 
 - **Ni correos ni identificadores de cuenta en `wrangler.json`.** El despliegue arma una configuración temporal con lo que haga falta.
 - **No puedes probar contra la cuenta real de Cloudflare.** Lo que sí: pruebas en Node, `npm run empaquetar`, y `wrangler dev` con la base local. Dilo así al entregar; el primer despliegue real lo confirma Diego en la pestaña Actions.
 - **El permiso de DropKiller lo renueva solo el Worker** (`apps/api/src/dropkiller.ts`). Cambia en cada uso, y usar uno viejo puede anular la conexión: ningún otro proceso lo lee ni lo renueva. La lista `PERMITIDAS` deja solo consultas; no agregues herramientas que guarden, sigan anunciantes o gasten créditos.
+- **El permiso de ChatGPT solo lo toca el flujo `imagenes.yml`** (`docs/12`). No pasa por el Worker, no se imprime, no se usa con el repositorio público y nunca se cambia por una llave de API, que se cobra aparte. Codex corre sin terminal y sin secretos en su entorno; no le devuelvas herramientas.
 - **Los secretos se llaman como dice `docs/09-cuentas-y-secretos.md`.** No inventes otro nombre ni pidas el valor: basta con que Diego confirme que lo guardó.
 - **Todo dato sintético sale de `apps/web/src/data/sinteticos.ts`** y la interfaz lo rotula mientras `ES_SINTETICO` sea verdadero. Cuando un módulo reciba datos reales, su parte sintética se retira; no se mezclan en una misma tabla.
 - Las migraciones aplicadas no se editan. Cada cambio de esquema es un archivo nuevo en `db/migrations/`.

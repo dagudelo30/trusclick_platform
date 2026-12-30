@@ -83,7 +83,7 @@ try {
     if (faltantes.length > 0) fallar(`Faltan secretos en GitHub: ${faltantes.join(", ")}. Están descritos en docs/09-cuentas-y-secretos.md`);
 
     const identificador = asegurarBase();
-    writeFileSync(CONFIGURACION, JSON.stringify(configuracionDeDespliegue(base, identificador, process.env.VERSION), null, 2));
+    writeFileSync(CONFIGURACION, JSON.stringify(configuracionDeDespliegue(base, identificador, process.env.VERSION, process.env), null, 2));
 
     console.log("\n→ Migraciones de la base");
     wrangler(["d1", "migrations", "apply", BASE, "--remote", "--config", CONFIGURACION]);

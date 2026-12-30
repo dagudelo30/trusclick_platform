@@ -1,0 +1,77 @@
+name: Imágenes con ChatGPT
+
+# Dibuja lo que se encarga en el Taller de imágenes, con la suscripción de ChatGPT de Diego, a través de Codex.
+# Lo lanza la plataforma. También a mano: pestaña Actions → Imágenes con ChatGPT → Run workflow.
+#
+# OpenAI no permite usar así una suscripción en repositorios públicos: el primer paso lo comprueba y se detiene.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 9 * * 1" # lunes, 4:23 a. m. de Colombia: mantiene vivo el permiso
+
+permissions:
+  contents: read
+
+# De a uno: dos procesos con el mismo permiso se lo anularían entre sí.
+concurrency:
+  group: chatgpt
+  cancel-in-progress: false
+
+jobs:
+  dibujar:
+    name: Dibujar
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Solo en un repositorio privado
+        id: puerta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONECTADO: ${{ secrets.CHATGPT_AUTH != '' }}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = "true" ] && [ "$CONECTADO" = "true" ]; then
+            echo "seguir=si" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            echo "Todavía no está conectado. No hay nada que mantener."
+          else
+            echo "::error::Falta pasar el repositorio a privado o guardar el secreto CHATGPT_AUTH. Ver docs/12-imagenes-con-chatgpt.md"
+            exit 1
+          fi
+      - uses: actions/checkout@v6
+        if: steps.puerta.outputs.seguir == 'si'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        if: steps.puerta.outputs.seguir == 'si'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - name: Instalar
+        if: steps.puerta.outputs.seguir == 'si'
+        working-directory: apps/api
+        run: |
+          npm ci
+          npm install -g "@openai/codex@$(node -p "require('../web/src/data/config.generated.json').imagenes.chatgpt.codex")"
+      - name: Recoger los encargos
+        id: preparar
+        if: steps.puerta.outputs.seguir == 'si'
+        working-directory: apps/api
+        run: node scripts/dibujar.mjs preparar
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CHATGPT_AUTH: ${{ secrets.CHATGPT_AUTH }}
+      - name: Dibujar, sin secretos a la mano
+        if: steps.puerta.outputs.seguir == 'si'
+        working-directory: apps/api
+        timeout-minutes: 62
+        run: node scripts/dibujar.mjs dibujar
+      - name: Guardar el permiso renovado y las imágenes
+        if: always() && steps.preparar.outcome == 'success'
+        working-directory: apps/api
+        run: node scripts/dibujar.mjs guardar
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CHATGPT_AUTH: ${{ secrets.CHATGPT_AUTH }}

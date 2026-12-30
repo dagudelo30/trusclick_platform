@@ -23,6 +23,7 @@ Plataforma privada de inteligencia comercial para e-commerce y dropshipping cont
 │  ├─ parameters.yaml    pesos del POS y del DCS, supuestos de la calculadora, regla de pruebas
 │  ├─ seleccion_diaria.yaml  qué se revisa cada mañana y cómo se escogen los cinco
 │  ├─ exploracion.yaml   qué países se miran en «Qué se mueve» y cuántos productos de cada uno
+│  ├─ imagenes.yaml      modelos, tamaños y escenas del taller de imágenes
 │  └─ categories.yaml    grupos de categoría y reglas regulatorias
 ├─ db/
 │  ├─ migrations/        esquema de Cloudflare D1, en SQL numerado
@@ -56,17 +57,17 @@ pip install -e "pipelines[dev]"
 pytest pipelines                              # 26 casos de la metodología
 ruff check pipelines
 python -m trusclick.exportar_config --check   # la web usa la misma configuración que config/
-python db/check_migrations.py                 # 24 tablas en una base vacía
+python db/check_migrations.py                 # 28 tablas en una base vacía
 
 cd apps/web
 npm run typecheck
-npm test                                      # 53 casos: la metodología en pantalla da lo mismo que en Python
+npm test                                      # 60 casos: la metodología en pantalla da lo mismo que en Python
 npm run build
 
 cd ../api
 npm ci
 npm run typecheck
-npm test                                      # 92 casos: quién entra, rutas, conexión con DropKiller, captura diaria, países, decisiones y despliegue
+npm test                                      # 116 casos: quién entra, rutas, conexión con DropKiller, captura diaria, países, imágenes, decisiones y despliegue
 npm run empaquetar                            # arma el Worker sin publicarlo
 ```
 
@@ -90,6 +91,7 @@ La plataforma se publica sola en Cloudflare cuando cambia la rama principal. El 
 | [`docs/09-cuentas-y-secretos.md`](docs/09-cuentas-y-secretos.md) | Qué cuentas hacen falta y con qué nombre se guarda cada secreto |
 | [`docs/10-despliegue-y-acceso.md`](docs/10-despliegue-y-acceso.md) | Cómo se publica, cómo se abre el acceso y qué hacer cuando falla |
 | [`docs/11-como-se-escogen-los-productos.md`](docs/11-como-se-escogen-los-productos.md) | **La selección explicada desde cero**, para quien nunca ha trabajado en comercio electrónico |
+| [`docs/12-imagenes-con-chatgpt.md`](docs/12-imagenes-con-chatgpt.md) | Usar la suscripción de ChatGPT para las imágenes: conectarla, costos y fallas |
 | [`docs/plan-maestro/index.html`](docs/plan-maestro/index.html) | El plan en una sola página, con diagramas y wireframes |
 
 ## Este repositorio es público

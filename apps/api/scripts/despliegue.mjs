@@ -2,6 +2,8 @@
 
 export const BASE = "trusclick";
 export const LLAVE = "LLAVE_CONEXIONES";
+/** Se entregan al Worker si existen. Sin ellos la plataforma funciona igual, con algo menos automático. */
+export const SECRETOS_OPCIONALES = ["LANZADOR_GITHUB"];
 export const SECRETOS_DE_ACCESO = ["TEAM_DOMAIN", "POLICY_AUD", "ALLOWED_EMAILS"];
 
 /** Wrangler puede escribir avisos (con corchetes propios) antes o después del JSON; nos quedamos con la lista. */
@@ -26,13 +28,15 @@ export function identificadorDe(lista, nombre = BASE) {
 }
 
 /** La configuración del repositorio con el identificador real de la base y la versión que se publica. */
-export function configuracionDeDespliegue(configuracion, identificador, version) {
+export function configuracionDeDespliegue(configuracion, identificador, version, entorno = {}) {
   const copia = structuredClone(configuracion);
   const bases = copia.d1_databases ?? [];
   const base = bases.find((b) => b.database_name === BASE);
   if (!base) throw new Error(`wrangler.json no declara la base «${BASE}»`);
   base.database_id = identificador;
   copia.vars = { ...(copia.vars ?? {}), VERSION: (version ?? "").trim().slice(0, 7) || "manual" };
+  if (entorno.REPOSITORIO) copia.vars.REPOSITORIO = entorno.REPOSITORIO;
+  if (entorno.CHATGPT_LISTO === "true") copia.vars.CHATGPT_LISTO = "si";
   return copia;
 }
 
@@ -45,6 +49,7 @@ export function secretosDeAcceso(entorno) {
     if (valor) presentes[nombre] = valor;
     else faltan.push(nombre);
   }
+  for (const nombre of SECRETOS_OPCIONALES) if ((entorno[nombre] ?? "").trim()) presentes[nombre] = entorno[nombre].trim();
   return { presentes, faltan };
 }
 

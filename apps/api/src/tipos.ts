@@ -2,6 +2,8 @@
 export interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
+  /** Modelos de Cloudflare (Workers AI). No existe cuando la plataforma corre en el computador. */
+  AI?: Ai;
   /** Dirección del equipo de Zero Trust: https://<equipo>.cloudflareaccess.com */
   TEAM_DOMAIN?: string;
   /** Etiqueta AUD de la aplicación de Access que protege este Worker. */
@@ -14,6 +16,12 @@ export interface Env {
   DROPKILLER_LOCAL?: string;
   /** Sesión simulada. Solo se atiende en localhost. */
   DEV_EMAIL?: string;
+  /** Repositorio de GitHub, como dueño/nombre. Lo pone el despliegue: no se escribe en el código. */
+  REPOSITORIO?: string;
+  /** «si» cuando GitHub tiene guardado el permiso de ChatGPT. El permiso mismo nunca llega aquí. */
+  CHATGPT_LISTO?: string;
+  /** Token de GitHub que solo puede lanzar procesos de este repositorio. Sin él se lanzan a mano. */
+  LANZADOR_GITHUB?: string;
   /** Cambio desplegado; lo pone el proceso de despliegue. */
   VERSION?: string;
 }

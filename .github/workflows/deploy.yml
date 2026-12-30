@@ -58,3 +58,7 @@ jobs:
           POLICY_AUD: ${{ secrets.POLICY_AUD }}
           ALLOWED_EMAILS: ${{ secrets.ALLOWED_EMAILS }}
           VERSION: ${{ github.sha }}
+          REPOSITORIO: ${{ github.repository }}
+          # Imágenes con ChatGPT (docs/12). Al Worker solo le llega si está conectado, no el permiso.
+          CHATGPT_LISTO: ${{ secrets.CHATGPT_AUTH != '' }}
+          LANZADOR_GITHUB: ${{ secrets.LANZADOR_GITHUB }}

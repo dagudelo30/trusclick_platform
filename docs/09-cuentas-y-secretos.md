@@ -27,6 +27,8 @@ Cuando el repositorio se transfiera a la cuenta oficial de Trusclick hay que com
 | `TEAM_DOMAIN` | Cloudflare Zero Trust | `https://<equipo>.cloudflareaccess.com`, con el nombre de equipo de Zero Trust | El Worker comprueba que la sesión viene de ese equipo | F1-7 |
 | `POLICY_AUD` | Cloudflare Zero Trust | Etiqueta AUD de la aplicación de Access que protege el Worker | El Worker comprueba que la sesión es para esta aplicación | F1-7 |
 | `ALLOWED_EMAILS` | Los socios | Los tres correos con acceso, separados por coma | Segunda cerradura: solo esos correos entran, diga lo que diga la política de Access | F1-7 |
+| `CHATGPT_AUTH` | ChatGPT, de Diego | Archivo que crea Codex al iniciar sesión en una carpeta aparte (`docs/12`) | Dibujar con la suscripción, desde GitHub Actions. Nunca llega al Worker | Taller de imágenes |
+| `LANZADOR_GITHUB` | GitHub | Token de grano fino: solo este repositorio y solo Actions, leer y escribir. Opcional | El Worker lanza el proceso de imágenes. Al desplegar se guarda también como secreto del Worker | Taller de imágenes |
 | `HF_TOKEN` | Hugging Face | Access Tokens, con permiso de escritura | Leer y escribir el lago de datos | F1-11 |
 | `ML_CLIENT_ID` | Mercado Libre | Identificador de la aplicación creada en el portal de desarrolladores de Colombia | Tendencias y más vendidos | F1-10 |
 | `ML_CLIENT_SECRET` | Mercado Libre | Clave secreta de esa misma aplicación | Tendencias y más vendidos | F1-10 |

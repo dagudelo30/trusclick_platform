@@ -13,6 +13,7 @@ import ProductTesting from "./modules/ProductTesting";
 import ProfitCalculator from "./modules/ProfitCalculator";
 import SalesIntelligence from "./modules/SalesIntelligence";
 import Settings from "./modules/Settings";
+import TallerDeImagenes from "./modules/TallerDeImagenes";
 import TrendRadar from "./modules/TrendRadar";
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
         <Route path="productos-de-hoy" element={<ProductosDeHoy />} />
+        <Route path="taller-de-imagenes" element={<TallerDeImagenes />} />
         <Route path="product-intelligence" element={<ProductIntelligence />} />
         <Route path="product-intelligence/:id" element={<ProductDetail />} />
         <Route path="trend-radar" element={<TrendRadar />} />

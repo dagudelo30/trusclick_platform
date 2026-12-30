@@ -7,6 +7,7 @@ import { rutasDeConexiones } from "./conexiones";
 import { revisar } from "./dropkiller";
 import { avanzar, hoyEnColombia, leerCorrida } from "./captura";
 import { avanzarExploracion } from "./explorar";
+import { rutasDeImagenes } from "./imagenes";
 import { rutasDeProductos } from "./productos";
 import type { Buscar } from "./oauth";
 import { anotar, responder } from "./paginas";
@@ -71,6 +72,8 @@ export function crearApp(opciones: Opciones & { buscar?: Buscar } = {}) {
   app.route("/api/conexiones/dropkiller", rutasDeConexiones(opciones.buscar));
 
   app.route("/api/productos", rutasDeProductos(opciones.buscar));
+
+  app.route("/api/imagenes", rutasDeImagenes(opciones.buscar));
 
   app.all("/api/*", (c) => c.json({ error: "Esa ruta de la API no existe" }, 404));
 

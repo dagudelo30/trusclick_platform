@@ -38,6 +38,12 @@ describe("configuración que se publica", () => {
     expect(configuracionDeDespliegue(CONFIGURACION, "abc-123", undefined).vars.VERSION).toBe("manual");
   });
 
+  it("avisa al Worker si ChatGPT está conectado, sin entregarle el permiso", () => {
+    const vars = (entorno) => configuracionDeDespliegue(CONFIGURACION, "abc-123", "0123456", entorno).vars;
+    expect(vars({ REPOSITORIO: "socio/plataforma", CHATGPT_LISTO: "true", CHATGPT_AUTH: "secreto" })).toEqual({ VERSION: "0123456", REPOSITORIO: "socio/plataforma", CHATGPT_LISTO: "si" });
+    expect(vars({ CHATGPT_LISTO: "false" })).toEqual({ VERSION: "0123456" });
+  });
+
   it("falla si la configuración no declara la base", () => {
     expect(() => configuracionDeDespliegue({ name: "control" }, "abc-123", "x")).toThrow(/no declara la base/);
   });
@@ -48,6 +54,10 @@ describe("secretos de acceso", () => {
     const { presentes, faltan } = secretosDeAcceso({ TEAM_DOMAIN: " https://x.cloudflareaccess.com ", POLICY_AUD: "", OTRA: "no" });
     expect(presentes).toEqual({ TEAM_DOMAIN: "https://x.cloudflareaccess.com" });
     expect(faltan).toEqual(["POLICY_AUD", "ALLOWED_EMAILS"]);
+  });
+
+  it("el token que lanza las imágenes es opcional: si no está, no se echa de menos", () => {
+    expect(secretosDeAcceso({ LANZADOR_GITHUB: " abc " })).toEqual({ presentes: { LANZADOR_GITHUB: "abc" }, faltan: ["TEAM_DOMAIN", "POLICY_AUD", "ALLOWED_EMAILS"] });
   });
 
   it("con los tres no falta nada", () => {

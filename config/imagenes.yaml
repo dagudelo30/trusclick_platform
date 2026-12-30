@@ -1,0 +1,83 @@
+# Taller de imágenes: qué modelos se comparan, en qué tamaños y con qué escenas. Los modelos corren en Cloudflare
+# (Workers AI). En el plan gratis hay 10.000 «neuronas» al día para todo; al llegar al tope el servicio se niega,
+# no cobra. El conteo se reinicia a las 7 p. m. de Colombia (00:00 UTC).
+
+cuota_diaria: 10000
+conservar_dias: 60               # las marcadas como «la mejor» no se borran
+
+# Los tres quedan por debajo de un megapíxel (1.048.576 puntos), que es la unidad mínima de cobro.
+formatos:
+  - {clave: anuncio, nombre: "Anuncio (4:5)", ancho: 896, alto: 1120}
+  - {clave: pagina, nombre: "Página (3:4)", ancho: 880, alto: 1168}
+  - {clave: cuadrada, nombre: "Cuadrada (1:1)", ancho: 1024, alto: 1024}
+
+# neuronas: tarifas leídas el 29 dic 2026 en developers.cloudflare.com/workers-ai/platform/pricing
+#   por_imagen: el primer megapíxel · por_foto: la foto de referencia · por_paso: cada paso, por cada 512×512 puntos
+modelos:
+  - clave: klein-4b
+    nombre: FLUX.2 klein 4B
+    modelo: "@cf/black-forest-labs/flux-2-klein-4b"
+    nota: El más rápido y liviano. Para probar ideas.
+    usa_foto: true
+    neuronas: {por_imagen: 104.2, por_foto: 21.5}
+  - clave: klein-9b
+    nombre: FLUX.2 klein 9B
+    modelo: "@cf/black-forest-labs/flux-2-klein-9b"
+    nota: Más detalle, para pocas imágenes al día.
+    usa_foto: true
+    neuronas: {por_imagen: 1363.6, por_foto: 181.8}
+  - clave: dev
+    nombre: FLUX.2 dev
+    modelo: "@cf/black-forest-labs/flux-2-dev"
+    nota: El más completo y el que más gasta.
+    usa_foto: true
+    pasos: 20
+    neuronas: {por_paso: 37.5, por_foto_y_paso: 18.75}
+  - clave: lucid
+    nombre: Lucid Origin
+    modelo: "@cf/leonardo/lucid-origin"
+    nota: No recibe la foto real. Solo sirve para escenas sin el producto.
+    usa_foto: false
+    pasos: 20
+    neuronas: {por_paso: 0, por_cuadro: 636, por_paso_fijo: 12}
+
+# ChatGPT no corre en Cloudflare: GitHub Actions usa Codex con la suscripción de Diego. Gasta del cupo de Codex de ese
+# plan, así que hay un tope propio por día. La versión de Codex va fija; se sube aquí después de probarla.
+chatgpt:
+  nombre: ChatGPT
+  nota: Con tu suscripción. Tarda unos minutos y no gasta neuronas.
+  maximo_al_dia: 10
+  minutos_por_imagen: 6
+  minutos_maximo: 75              # pasado este tiempo, un encargo sin respuesta se da por fallido
+  codex: "0.180.0"
+
+# Las instrucciones van en inglés porque estos modelos lo entienden mejor. Ninguna pide texto dentro de la imagen:
+# lo escriben mal en español, así que el texto lo pone la página encima.
+escenas:
+  - clave: en-uso
+    nombre: En uso, en casa
+    con_producto: true
+    texto: >-
+      Realistic smartphone photo of the exact product from the reference image being used by hands in a normal
+      Colombian home, natural window light, slightly imperfect framing, believable real size. Keep the product
+      identical to the reference: same shape, color, proportions and parts. No faces. No text, no logos, no watermark.
+  - clave: en-la-mano
+    nombre: En la mano
+    con_producto: true
+    texto: >-
+      Close-up realistic photo of an adult hand holding the exact product from the reference image, showing its real
+      size, soft daylight, blurred living room behind. Keep the product identical to the reference: same shape, color,
+      proportions and parts. Natural fingers. No text, no logos, no watermark.
+  - clave: portada
+    nombre: Portada limpia
+    con_producto: true
+    texto: >-
+      Clean commercial photo of the exact product from the reference image standing on a light wooden table, warm
+      neutral background, soft shadow, large empty space at the top for a headline. Keep the product identical to the
+      reference: same shape, color, proportions and parts. No text, no logos, no watermark.
+  - clave: problema
+    nombre: El problema, sin el producto
+    con_producto: false
+    texto: >-
+      Realistic candid photo of an everyday household problem in a Colombian home that makes a person feel frustrated,
+      natural light, honest documentary style, no product visible, no faces. No text, no logos, no watermark.
