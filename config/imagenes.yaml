@@ -1,20 +1,32 @@
-# Taller de imágenes: qué modelos se comparan, en qué tamaños y con qué escenas. Los modelos corren en Cloudflare
-# (Workers AI). En el plan gratis hay 10.000 «neuronas» al día para todo; al llegar al tope el servicio se niega,
-# no cobra. El conteo se reinicia a las 7 p. m. de Colombia (00:00 UTC).
+# Con qué modelos se hacen las imágenes y los textos de las páginas, en qué tamaños y con qué escenas.
+#
+# Hay dos servicios:
+#   - OpenRouter: se paga del saldo de Diego, por imagen. El tope lo pone el límite mensual de la llave.
+#   - Cloudflare (Workers AI): 10.000 «neuronas» gratis al día para todo; al llegar al tope se niega, no cobra. El
+#     conteo se reinicia a las 7 p. m. de Colombia (00:00 UTC).
 
+principal: muse-2                # el de las páginas
+economico: klein-4b              # el que viene marcado en el taller, y el de las páginas si falta la llave de OpenRouter
 cuota_diaria: 10000
-economico: klein-4b              # el que se usa por defecto, en el taller y en las páginas
 conservar_dias: 60               # las marcadas como «la mejor» no se borran
 
 # Los tres quedan por debajo de un megapíxel (1.048.576 puntos), que es la unidad mínima de cobro.
 formatos:
-  - {clave: anuncio, nombre: "Anuncio (4:5)", ancho: 896, alto: 1120}
-  - {clave: pagina, nombre: "Página (3:4)", ancho: 880, alto: 1168}
-  - {clave: cuadrada, nombre: "Cuadrada (1:1)", ancho: 1024, alto: 1024}
+  - {clave: anuncio, nombre: "Anuncio (4:5)", ancho: 896, alto: 1120, relacion: "4:5"}
+  - {clave: pagina, nombre: "Página (3:4)", ancho: 880, alto: 1168, relacion: "3:4"}
+  - {clave: cuadrada, nombre: "Cuadrada (1:1)", ancho: 1024, alto: 1024, relacion: "1:1"}
 
 # neuronas: tarifas leídas el 29 dic 2026 en developers.cloudflare.com/workers-ai/platform/pricing
 #   por_imagen: el primer megapíxel · por_foto: la foto de referencia · por_paso: cada paso, por cada 512×512 puntos
+# dolares: precio leído el 29 dic 2026 en openrouter.ai/meta/muse-image-2
 modelos:
+  - clave: muse-2
+    nombre: Muse Image 2
+    proveedor: openrouter
+    modelo: meta/muse-image-2
+    nota: El principal. Se paga del saldo de OpenRouter.
+    usa_foto: true
+    dolares: 0.01
   - clave: klein-4b
     nombre: FLUX.2 klein 4B
     modelo: "@cf/black-forest-labs/flux-2-klein-4b"
@@ -51,6 +63,22 @@ chatgpt:
   minutos_por_imagen: 6
   minutos_maximo: 75              # pasado este tiempo, un encargo sin respuesta se da por fallido
   codex: "0.180.0"
+
+# Quien escribe los textos y el plan de fotos de cada página, también por OpenRouter. Los precios de los packs y lo que
+# dice la ley no los escribe el modelo: los pone la plataforma (apps/web/src/lib/escritor.ts).
+escritor:
+  nombre: Claude Sonnet 5.6
+  modelo: anthropic/claude-sonnet-5.6
+  esfuerzo: low
+  maximo_de_tokens: 16000
+  dolares_aprox: 0.07            # 2 y 10 dólares por millón de tokens de entrada y salida; el gasto real se ve en la llave
+
+# Descuento por unidad al llevar varias. El precio de una sale de la calculadora.
+packs:
+  - {unidades: 2, descuento: 0.12}
+  - {unidades: 3, descuento: 0.20}
+pack_destacado: 2
+descuento_adelantado: 0          # sube cuando el pago adelantado funcione; hasta entonces la página no lo ofrece
 
 # Las instrucciones van en inglés porque estos modelos lo entienden mejor. Ninguna pide texto dentro de la imagen:
 # lo escriben mal en español, así que el texto lo pone la página encima.

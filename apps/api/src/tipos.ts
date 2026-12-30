@@ -24,6 +24,10 @@ export interface Env {
   CHATGPT_LISTO?: string;
   /** Token de GitHub que solo puede lanzar procesos de este repositorio. Sin él se lanzan a mano. */
   LANZADOR_GITHUB?: string;
+  /** Llave de OpenRouter, con límite mensual. Paga las fotos y los textos de las páginas. */
+  OPENROUTER_API_KEY?: string;
+  /** Un OpenRouter simulado para probar en el computador. Solo se acepta una dirección http de localhost. */
+  OPENROUTER_LOCAL?: string;
   /** Cambio desplegado; lo pone el proceso de despliegue. */
   VERSION?: string;
 }

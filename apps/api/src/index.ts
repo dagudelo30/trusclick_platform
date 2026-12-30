@@ -81,7 +81,7 @@ export function crearApp(opciones: Opciones & { buscar?: Buscar } = {}) {
 
   app.route("/api/imagenes", rutasDeImagenes(opciones.buscar));
 
-  app.route("/api/paginas", rutasDePaginas());
+  app.route("/api/paginas", rutasDePaginas(opciones.buscar));
 
   app.all("/api/*", (c) => c.json({ error: "Esa ruta de la API no existe" }, 404));
 

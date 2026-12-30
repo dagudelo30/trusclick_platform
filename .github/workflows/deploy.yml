@@ -62,3 +62,5 @@ jobs:
           # Imágenes con ChatGPT (docs/12). Al Worker solo le llega si está conectado, no el permiso.
           CHATGPT_LISTO: ${{ secrets.CHATGPT_AUTH != '' }}
           LANZADOR_GITHUB: ${{ secrets.LANZADOR_GITHUB }}
+          # Fotos y textos de las páginas (docs/09). Se entrega al Worker como secreto.
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}

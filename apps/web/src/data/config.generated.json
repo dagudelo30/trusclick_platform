@@ -802,30 +802,43 @@
     ]
   },
   "imagenes": {
-    "cuota_diaria": 10000,
+    "principal": "muse-2",
     "economico": "klein-4b",
+    "cuota_diaria": 10000,
     "conservar_dias": 60,
     "formatos": [
       {
         "clave": "anuncio",
         "nombre": "Anuncio (4:5)",
         "ancho": 896,
-        "alto": 1120
+        "alto": 1120,
+        "relacion": "4:5"
       },
       {
         "clave": "pagina",
         "nombre": "Página (3:4)",
         "ancho": 880,
-        "alto": 1168
+        "alto": 1168,
+        "relacion": "3:4"
       },
       {
         "clave": "cuadrada",
         "nombre": "Cuadrada (1:1)",
         "ancho": 1024,
-        "alto": 1024
+        "alto": 1024,
+        "relacion": "1:1"
       }
     ],
     "modelos": [
+      {
+        "clave": "muse-2",
+        "nombre": "Muse Image 2",
+        "proveedor": "openrouter",
+        "modelo": "meta/muse-image-2",
+        "nota": "El principal. Se paga del saldo de OpenRouter.",
+        "usa_foto": true,
+        "dolares": 0.01
+      },
       {
         "clave": "klein-4b",
         "nombre": "FLUX.2 klein 4B",
@@ -882,6 +895,25 @@
       "minutos_maximo": 75,
       "codex": "0.180.0"
     },
+    "escritor": {
+      "nombre": "Claude Sonnet 5.6",
+      "modelo": "anthropic/claude-sonnet-5.6",
+      "esfuerzo": "low",
+      "maximo_de_tokens": 16000,
+      "dolares_aprox": 0.07
+    },
+    "packs": [
+      {
+        "unidades": 2,
+        "descuento": 0.12
+      },
+      {
+        "unidades": 3,
+        "descuento": 0.2
+      }
+    ],
+    "pack_destacado": 2,
+    "descuento_adelantado": 0,
     "escenas": [
       {
         "clave": "en-uso",

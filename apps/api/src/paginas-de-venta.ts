@@ -1,16 +1,31 @@
-// Páginas de venta: guarda la ficha, la foto real y las fotos que hizo el modelo. Las láminas y la página se arman en
-// el navegador. Hacer las fotos sigue pasando por /api/imagenes/generar, que cuida la cuota.
+// Páginas de venta: encarga los textos, y guarda la ficha, la foto real y las fotos que hizo el modelo. Las láminas y la
+// página se arman en el navegador. Las fotos se hacen por /api/imagenes/generar.
 import { Hono } from "hono";
+import { ESCRITOR, mensajesPara, type Encargo } from "../../web/src/lib/escritor";
 import { modeloDe } from "../../web/src/lib/imagenes";
 import { leerFicha } from "../../web/src/lib/pagina";
+import type { Buscar } from "./oauth";
+import { estadoDe, pedirAOpenRouter } from "./openrouter";
 import type { Env, Variables } from "./tipos";
 
 const SIN_CACHE = { "cache-control": "no-store" };
 const DATOS = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/;
 const imagen = (x: unknown, maximo: number): x is string => typeof x === "string" && x.length <= maximo && DATOS.test(x);
+const FOTO_REAL = 700_000; // caracteres en base64; la pantalla la achica a 800 puntos de lado
 const VOTOS = ["nuestra", "referencia", "igual"];
 
-export function rutasDePaginas() {
+/** Del encargo solo se aceptan los campos conocidos: la llave no queda abierta para pedir cualquier otra cosa. */
+function leerEncargo(x: unknown): Encargo | null {
+  const p = (typeof x === "object" && x !== null ? x : {}) as Record<string, unknown>;
+  const corto = (t: unknown, minimo: number, maximo: number): t is string => typeof t === "string" && t.trim().length >= minimo && t.length <= maximo;
+  if (!corto(p.nombre, 3, 200) || !corto(p.datos, 0, 5_000) || !imagen(p.foto, FOTO_REAL)) return null;
+  const encargo: Encargo = { nombre: p.nombre.trim(), datos: p.datos, ofertas: [], foto: p.foto };
+  if (p.correccion === undefined) return encargo;
+  const { anterior, problema } = (p.correccion ?? {}) as Record<string, unknown>;
+  return corto(anterior, 1, 60_000) && corto(problema, 1, 300) ? { ...encargo, correccion: { anterior, problema } } : null;
+}
+
+export function rutasDePaginas(buscar: Buscar = (d, o) => fetch(d, o)) {
   const rutas = new Hono<{ Bindings: Env; Variables: Variables }>();
   // Exigir JSON impide que otra página web use la sesión del socio.
   rutas.use("*", async (c, next) => {
@@ -27,11 +42,19 @@ export function rutasDePaginas() {
     return c.json({ paginas: results }, 200, SIN_CACHE);
   });
 
+  // Los textos llegan escribiéndose. La pantalla los junta, los revisa y arma la ficha.
+  rutas.post("/escribir", async (c) => {
+    const encargo = leerEncargo(await c.req.json().catch(() => null));
+    if (!encargo) return c.json({ codigo: "respuesta_inesperada" }, 400, SIN_CACHE);
+    const r = await pedirAOpenRouter(c.env, buscar, "/chat/completions", { model: ESCRITOR.modelo, messages: mensajesPara(encargo), max_tokens: ESCRITOR.maximo_de_tokens, reasoning: { effort: ESCRITOR.esfuerzo }, stream: true });
+    return "codigo" in r ? c.json(r, estadoDe(r.codigo), SIN_CACHE) : new Response(r.respuesta.body, { headers: { ...SIN_CACHE, "content-type": "text/event-stream; charset=utf-8" } });
+  });
+
   rutas.post("/", async (c) => {
     const p = ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
     const leida = leerFicha(p.ficha);
     if ("problema" in leida) return c.json({ codigo: "ficha_mala", detalle: leida.problema }, 400, SIN_CACHE);
-    if (!imagen(p.foto, 400_000)) return c.json({ codigo: "foto_invalida" }, 400, SIN_CACHE);
+    if (!imagen(p.foto, FOTO_REAL)) return c.json({ codigo: "foto_invalida" }, 400, SIN_CACHE);
     const producto = typeof p.producto === "string" && /^\d{1,12}$/.test(p.producto) ? p.producto : null;
     const fila = await c.env.DB.prepare("INSERT INTO paginas (nombre, producto, ficha, autor, fecha, foto) VALUES (?, ?, ?, ?, ?, ?) RETURNING id")
       .bind(leida.ficha.nombre, producto, JSON.stringify(leida.ficha), c.get("correo"), new Date().toISOString(), p.foto).first<{ id: number }>();
@@ -46,6 +69,18 @@ export function rutasDePaginas() {
     ]);
     if (!fila) return c.json({ codigo: "no_existe" }, 404, SIN_CACHE);
     return c.json({ ...fila, ficha: JSON.parse(fila.ficha) as unknown, votos: JSON.parse(fila.votos) as unknown, fotos: fotos.results }, 200, SIN_CACHE);
+  });
+
+  // Los textos corregidos a mano. Las fotos y sus claves no cambian: por eso las tomas deben ser las mismas.
+  rutas.post("/:id{[0-9]+}/ficha", async (c) => {
+    const leida = leerFicha(((await c.req.json().catch(() => null)) as { ficha?: unknown } | null)?.ficha);
+    if ("problema" in leida) return c.json({ codigo: "ficha_mala", detalle: leida.problema }, 400, SIN_CACHE);
+    const pagina = id(c.req.param("id"));
+    const actual = await c.env.DB.prepare("SELECT ficha ->> '$.tomas' AS tomas FROM paginas WHERE id = ?").bind(pagina).first<{ tomas: string }>();
+    if (!actual) return c.json({ codigo: "no_existe" }, 404, SIN_CACHE);
+    if (JSON.stringify(JSON.parse(actual.tomas)) !== JSON.stringify(leida.ficha.tomas)) return c.json({ codigo: "ficha_mala", detalle: "tomas" }, 400, SIN_CACHE);
+    await c.env.DB.prepare("UPDATE paginas SET nombre = ?2, ficha = ?3 WHERE id = ?1").bind(pagina, leida.ficha.nombre, JSON.stringify(leida.ficha)).run();
+    return c.json({ ok: true }, 200, SIN_CACHE);
   });
 
   rutas.get("/:id{[0-9]+}/foto/:clave", async (c) => {

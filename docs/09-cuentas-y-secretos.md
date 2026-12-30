@@ -8,7 +8,7 @@ Qué cuentas necesita la plataforma, qué secreto sale de cada una y con qué no
 - Un valor nunca se pega en una conversación con Claude, en un correo, en un chat, en el código ni en un documento. A Claude se le dice «ya está guardado», no el valor.
 - Una captura de pantalla donde se lea el valor cuenta igual que pegarlo. La pantalla que muestra un token recién creado no se captura.
 - Las cuentas se abren con la cuenta de la empresa y con verificación en dos pasos.
-- El único medio de pago registrado es una tarjeta débito de Diego, con saldo bajo, en Cloudflare: la exige Zero Trust aunque cueste cero. No se registra ninguno más, y en Cloudflare no se contrata nada. Si otro servicio pide tarjeta, se detiene el trámite y lo decide Diego.
+- El único medio de pago registrado es una tarjeta débito de Diego, con saldo bajo, en Cloudflare: la exige Zero Trust aunque cueste cero. En Cloudflare no se contrata nada. OpenRouter se paga con saldo prepago de Diego, sin recarga automática y con límite mensual en la llave. No se registra ninguno más. Si otro servicio pide tarjeta, se detiene el trámite y lo decide Diego.
 - Si un valor se filtra: se revoca en el servicio que lo emitió, se genera otro y se reemplaza en GitHub. Borrarlo del sitio donde quedó escrito no basta. En Cloudflare, la opción «Roll» del token genera un valor nuevo y conserva los permisos.
 - Los nombres se escriben tal como están aquí. El código los busca por nombre.
 
@@ -29,6 +29,9 @@ Cuando el repositorio se transfiera a la cuenta oficial de Trusclick hay que com
 | `ALLOWED_EMAILS` | Los socios | Los tres correos con acceso, separados por coma | Segunda cerradura: solo esos correos entran, diga lo que diga la política de Access | F1-7 |
 | `CHATGPT_AUTH` | ChatGPT, de Diego | Archivo que crea Codex al iniciar sesión en una carpeta aparte (`docs/12`) | Dibujar con la suscripción, desde GitHub Actions. Nunca llega al Worker | Taller de imágenes |
 | `LANZADOR_GITHUB` | GitHub | Token de grano fino: solo este repositorio y solo Actions, leer y escribir. Opcional | El Worker lanza el proceso de imágenes. Al desplegar se guarda también como secreto del Worker | Taller de imágenes |
+| `OPENROUTER_API_KEY` | OpenRouter | `openrouter.ai/settings/keys`, con límite de crédito y reinicio mensual. No sirven las «Management keys» | Fotos y textos de las páginas. Al desplegar se guarda también como secreto del Worker | Páginas |
+| `META_ACCESS_TOKEN` | Meta | Token de un usuario del sistema, con la cuenta publicitaria y la página asignadas y permisos `ads_management` y `ads_read`. Todavía no se usa | Crear campañas en pausa y leer resultados | Paquete 20 |
+| `WHOP_API_KEY` | Whop | Panel de Whop, Developer, «Account API keys». Todavía no se usa | Cobrar por adelantado | Paquete 21 |
 | `HF_TOKEN` | Hugging Face | Access Tokens, con permiso de escritura | Leer y escribir el lago de datos | F1-11 |
 | `ML_CLIENT_ID` | Mercado Libre | Identificador de la aplicación creada en el portal de desarrolladores de Colombia | Tendencias y más vendidos | F1-10 |
 | `ML_CLIENT_SECRET` | Mercado Libre | Clave secreta de esa misma aplicación | Tendencias y más vendidos | F1-10 |

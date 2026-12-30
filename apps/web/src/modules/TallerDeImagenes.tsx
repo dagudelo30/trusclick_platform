@@ -5,7 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import { Campo, ENLACE, ENTRADA, ErrorBloque, Esqueleto, Estado, Panel, PRINCIPAL, Vacio } from "../components/ui";
 import { fechaCorta } from "../lib/conexion";
 import { num } from "../lib/formato";
-import { agrupar, ECONOMICO, formatoDe, FORMATOS, marcador, MODELOS, modeloDe, neuronasDe, nombreDeModelo, TALLER, type Encargada, type Guardada } from "../lib/imagenes";
+import { agrupar, ECONOMICO, enDolares, esDeOpenRouter, formatoDe, FORMATOS, marcador, MODELOS, modeloDe, neuronasDe, nombreDeModelo, TALLER, type Encargada, type Guardada } from "../lib/imagenes";
 import { useProductos } from "../lib/productos";
 import { escoger } from "../lib/seleccion";
 import { explicar, Fallo, leerImagen, mensajeDelTaller, paraChatgpt, paraGuardar, paraReferencia, pedir } from "../lib/taller";
@@ -14,7 +14,7 @@ import { useValores } from "../lib/valores";
 const PROPIA = "propia";
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const codigoDe = (e: unknown) => (e instanceof Fallo ? e.codigo : "");
-interface Taller { imagenes: Guardada[]; gastadas: number; disponible: boolean; encargos: Encargada[]; chatgpt: { listo: boolean; automatico: boolean; usadas: number; flujo: string | null } }
+interface Taller { imagenes: Guardada[]; gastadas: number; disponible: boolean; openrouter: boolean; encargos: Encargada[]; chatgpt: { listo: boolean; automatico: boolean; usadas: number; flujo: string | null } }
 
 /** Trae cada imagen aparte, cuando la tarjeta aparece. */
 function Imagen({ id, alt }: { id: number; alt: string }) {
@@ -76,7 +76,7 @@ function Tanda({ imagenes, encargos, chatgpt, recargar, avisar }: { imagenes: Gu
           <li key={i.id} className={`min-w-0 rounded-lg p-2 ${i.mejor ? "bg-fondo outline-2 outline-marca" : ""}`}>
             <Imagen id={i.id} alt={`${nombreDeModelo(i.modelo)}: ${i.nombre}`} />
             <p className="mt-2 text-sm font-medium text-tinta">{nombreDeModelo(i.modelo)}</p>
-            {i.neuronas !== null && <p className="cifras text-[13px] text-tenue">{i.segundos === null ? "" : `${Math.round(i.segundos)} s, `}{num(i.neuronas)} neuronas</p>}
+            {i.neuronas !== null && !esDeOpenRouter(i.modelo) && <p className="cifras text-[13px] text-tenue">{i.segundos === null ? "" : `${Math.round(i.segundos)} s, `}{num(i.neuronas)} neuronas</p>}
             {i.modelo !== "foto" && <button type="button" aria-pressed={i.mejor === 1} disabled={ocupada} className={`mt-1.5 text-sm ${ENLACE}`} onClick={() => void hacer(() => pedir("/mejor", { id: i.id }))}>{i.mejor ? "✓ La mejor" : "Marcar la mejor"}</button>}
           </li>
         ))}
@@ -140,9 +140,10 @@ export default function TallerDeImagenes() {
   const quedan = Math.max(0, TALLER.cuota_diaria - taller.gastadas);
   const gasto = (clave: string) => neuronasDe(modeloDe(clave) ?? MODELOS[0], elFormato, escena.con_producto);
   const total = modelos.reduce((s, m) => s + gasto(m), 0);
+  const plata = modelos.reduce((s, m) => s + (modeloDe(m)?.dolares ?? 0), 0);
   const nombre = producto?.nombre ?? (propia?.nombre.trim() || "Mi producto");
   const cuantas = modelos.length + (conChatgpt ? 1 : 0);
-  const listo = cuantas > 0 && (modelos.length === 0 || taller.disponible) && instruccion.trim().length >= 10 && (!escena.con_producto || producto !== null || propia !== null);
+  const listo = cuantas > 0 && modelos.every((m) => (esDeOpenRouter(m) ? taller.openrouter : taller.disponible)) && instruccion.trim().length >= 10 && (!escena.con_producto || producto !== null || propia !== null);
 
   const generar = async () => {
     setAvisos([]);
@@ -195,7 +196,7 @@ export default function TallerDeImagenes() {
   return (
     <>
       {!taller.disponible && <ErrorBloque titulo="Faltan los modelos">{mensajeDelTaller("sin_ia")}</ErrorBloque>}
-      <Panel titulo="Nueva comparación" ayuda="La misma escena, hecha por cada modelo que marques. Viene marcado el más económico; los demás gastan entre 12 y 26 veces más cuota. Cuando se acaba, se detienen y no cobran.">
+      <Panel titulo="Nueva comparación" ayuda="La misma escena, hecha por cada modelo que marques. Viene marcado el gratis. Los de Cloudflare gastan la cuota gratis y se detienen cuando se acaba; Muse Image 2 se paga del saldo de OpenRouter.">
         <fieldset disabled={avance !== null} className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-4">
             <Campo id="producto" etiqueta="Producto">
@@ -239,7 +240,8 @@ export default function TallerDeImagenes() {
                       <span className="min-w-0 text-sm">
                         <span className="block font-medium text-tinta">{m.nombre}</span>
                         <span className="block text-tenue">{m.nota}</span>
-                        <span className="cifras block text-[13px] text-tenue">Unas {num(cuesta)} neuronas. Alcanza para {num(Math.floor(TALLER.cuota_diaria / cuesta))} al día.</span>
+                        {m.dolares ? <span className="cifras block text-[13px] text-tenue">{enDolares(m.dolares)} por imagen.</span> : <span className="cifras block text-[13px] text-tenue">Unas {num(cuesta)} neuronas. Alcanza para {num(Math.floor(TALLER.cuota_diaria / cuesta))} al día.</span>}
+                        {esDeOpenRouter(m.clave) && !taller.openrouter && <span className="mt-1 block"><Estado tono="alerta">Falta la llave de OpenRouter</Estado></span>}
                         {escena.con_producto && !m.usa_foto && <span className="mt-1 block"><Estado tono="alerta">Inventaría el producto</Estado></span>}
                       </span>
                     </label>
@@ -263,7 +265,7 @@ export default function TallerDeImagenes() {
         </fieldset>
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
           <button type="button" className={PRINCIPAL} disabled={!listo || avance !== null} onClick={() => void generar()}>{avance ? "Trabajando…" : `Hacer ${cuantas} ${cuantas === 1 ? "imagen" : "imágenes"}`}</button>
-          <p className="cifras text-sm text-tenue">Gasta unas {num(total)} neuronas. Hoy quedan {num(quedan)} de {num(TALLER.cuota_diaria)}.</p>
+          <p className="cifras text-sm text-tenue">{plata > 0 && `Cuesta ${enDolares(plata)} de OpenRouter. `}Gasta {num(total)} neuronas gratis. Hoy quedan {num(quedan)} de {num(TALLER.cuota_diaria)}.</p>
           {total > quedan && <Estado tono="alerta">No alcanza para todas</Estado>}
         </div>
         <p role="status" className="mt-2 text-sm text-tinta">{avance}</p>

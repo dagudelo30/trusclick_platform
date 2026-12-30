@@ -3,7 +3,7 @@
 export const BASE = "trusclick";
 export const LLAVE = "LLAVE_CONEXIONES";
 /** Se entregan al Worker si existen. Sin ellos la plataforma funciona igual, con algo menos automático. */
-export const SECRETOS_OPCIONALES = ["LANZADOR_GITHUB"];
+export const SECRETOS_OPCIONALES = ["LANZADOR_GITHUB", "OPENROUTER_API_KEY"];
 export const SECRETOS_DE_ACCESO = ["TEAM_DOMAIN", "POLICY_AUD", "ALLOWED_EMAILS"];
 
 /** Wrangler puede escribir avisos (con corchetes propios) antes o después del JSON; nos quedamos con la lista. */

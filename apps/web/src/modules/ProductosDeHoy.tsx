@@ -134,13 +134,13 @@ function Decididos({ datos, valores, dropi, deshacer }: { datos: Datos; valores:
   const producto: Columna<Fila> = { titulo: "Producto", celda: ({ p }) => <><Link className={`block ${ENLACE}`} to={enCalculadora(p)}>{nombreDe(p)}</Link><span className="text-[13px] text-tenue">{CATEGORIAS[p.categoria] ?? p.categoria}</span></> };
   const decidio: Columna<Fila> = { titulo: "Quién", celda: ({ d }) => <><span className="block">{quien(d.autor)}</span><span className="text-[13px] whitespace-nowrap text-tenue">{fechaCorta(d.fecha)}</span></> };
   const devolver: Columna<Fila> = { titulo: "", celda: ({ d }) => <button type="button" className={`${ENLACE} whitespace-nowrap`} aria-label={`Devolver a la lista: ${d.datos.nombre}`} onClick={() => void deshacer(d)}>Devolver a la lista</button> };
-  const imagenes: Columna<Fila> = { titulo: "", celda: ({ d }) => <Link className={`${ENLACE} whitespace-nowrap`} to={`/taller-de-imagenes?producto=${encodeURIComponent(d.producto)}`} aria-label={`Hacer imágenes: ${d.datos.nombre}`}>Hacer imágenes</Link> };
+  const hacerPagina: Columna<Fila> = { titulo: "", celda: ({ d }) => <Link className={`${ENLACE} whitespace-nowrap`} to={`/paginas?producto=${encodeURIComponent(d.producto)}`} aria-label={`Hacer página: ${d.datos.nombre}`}>Hacer página</Link> };
   const plata = (titulo: string, valor: (p: Escogido) => number): Columna<Fila> => ({ titulo, derecha: true, celda: ({ p }) => <span className="whitespace-nowrap">{cop(valor(p))}</span> });
   return (
     <>
       {elegidos.length > 0 && (
         <Panel titulo={`Elegidos para probar: ${elegidos.length}`} ayuda="Los que tú o tu socio decidieron probar. Se quedan aquí hasta que los devuelvan a la lista.">
-          <Tabla columnas={[producto, plata("Costo", (p) => p.costo), plata("Véndelo a", (p) => p.precio), plata("Te quedan", (p) => p.utilidad), plata("CPA máximo", (p) => p.cpaMax), decidio, imagenes, devolver]} filas={elegidos} clave={(f) => f.d.producto} />
+          <Tabla columnas={[producto, plata("Costo", (p) => p.costo), plata("Véndelo a", (p) => p.precio), plata("Te quedan", (p) => p.utilidad), plata("CPA máximo", (p) => p.cpaMax), decidio, hacerPagina, devolver]} filas={elegidos} clave={(f) => f.d.producto} />
           <h3 className="mt-5 font-display text-sm font-semibold text-tinta">Antes de pautar, revísalos en Dropi</h3>
           <ul className="mt-1 divide-y divide-linea">
             {elegidos.map(({ d, p }) => <li key={d.producto} className="py-3"><p className="text-sm text-tinta">{nombreDe(p)}</p><RevisionDropi v={dropi.todas[d.producto]} verificar={dropi.verificar} producto={d.producto} costo={p.costo} precio={p.precio} flete={valores.flete} /></li>)}

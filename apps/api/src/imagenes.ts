@@ -1,14 +1,16 @@
-// Taller de imágenes: le pide una imagen a un modelo de Cloudflare y guarda las que la pantalla devuelve ya
-// comprimidas. La imagen del modelo pasa de largo, sin abrirla aquí: el plan gratis da 10 ms de procesador.
+// Imágenes: le pide una a un modelo de OpenRouter o de Cloudflare, y guarda las que la pantalla devuelve ya comprimidas.
+// La imagen del modelo pasa de largo, sin abrirla aquí: el plan gratis da 10 ms de procesador.
 import { Hono } from "hono";
 import { formatoDe, modeloDe, neuronasDe, TALLER } from "../../web/src/lib/imagenes";
 import { anotarEncargo, enCurso, impedimento, lanzar, reencolar } from "./encargos";
 import { traerFoto } from "./fotos";
 import type { Buscar } from "./oauth";
+import { estadoDe, pedirAOpenRouter, saldoDeLaLlave } from "./openrouter";
 import type { Env, Variables } from "./tipos";
 
 const SIN_CACHE = { "cache-control": "no-store" };
 const FOTO_MAXIMA = 400_000; // caracteres en base64; la pantalla la achica a menos de 512×512
+const FOTO_GRANDE = 700_000; // OpenRouter no tiene ese límite: va hasta de 800 puntos de lado
 const FOTO_DE_ENCARGO = 1_000_000; // para ChatGPT va más grande: hasta 1.024 puntos de lado
 const IMAGEN_MAXIMA = 1_400_000; // una fila de D1 admite hasta 2 MB
 const DATOS = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/;
@@ -51,7 +53,12 @@ export function rutasDeImagenes(buscar: Buscar = (d, o) => fetch(d, o)) {
       c.env.DB.prepare("SELECT coalesce(sum(neuronas), 0) AS neuronas FROM uso_ia WHERE dia = ?").bind(hoyUtc()).first<{ neuronas: number }>(),
       enCurso(c.env),
     ]);
-    return c.json({ ...encargado, imagenes: imagenes.results, gastadas: Math.round(uso?.neuronas ?? 0), disponible: Boolean(c.env.AI) }, 200, SIN_CACHE);
+    return c.json({ ...encargado, imagenes: imagenes.results, gastadas: Math.round(uso?.neuronas ?? 0), disponible: Boolean(c.env.AI), openrouter: Boolean(c.env.OPENROUTER_API_KEY?.trim()) }, 200, SIN_CACHE);
+  });
+
+  rutas.get("/saldo", async (c) => {
+    const r = await saldoDeLaLlave(c.env, buscar);
+    return "codigo" in r ? c.json(r, estadoDe(r.codigo), SIN_CACHE) : c.json(r.saldo, 200, SIN_CACHE);
   });
 
   // La foto del proveedor. La dirección sale de la base, nunca de lo que pida la pantalla.
@@ -68,19 +75,28 @@ export function rutasDeImagenes(buscar: Buscar = (d, o) => fetch(d, o)) {
     return fila ? c.json(fila, 200, { "cache-control": "private, max-age=86400" }) : c.json({ codigo: "no_existe" }, 404, SIN_CACHE);
   });
 
-  // Una imagen de un modelo. Responde lo mismo que entrega Cloudflare; la pantalla lo interpreta.
+  // Una imagen de un modelo. Responde lo mismo que entrega el servicio; la pantalla lo interpreta.
   rutas.post("/generar", async (c) => {
-    if (!c.env.AI) return c.json({ codigo: "sin_ia" }, 503, SIN_CACHE);
     const p = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
     const modelo = modeloDe(String(p?.modelo));
     const formato = formatoDe(String(p?.formato));
     const escena = texto(p?.escena, 10, 2_000);
     const foto = p?.foto ?? null;
-    if (!modelo || !formato || !escena || (foto !== null && !imagenValida(foto, FOTO_MAXIMA))) return c.json({ codigo: "respuesta_inesperada" }, 400, SIN_CACHE);
+    const maxima = modelo?.proveedor === "openrouter" ? FOTO_GRANDE : FOTO_MAXIMA;
+    if (!modelo || !formato || !escena || (foto !== null && !imagenValida(foto, maxima))) return c.json({ codigo: "respuesta_inesperada" }, 400, SIN_CACHE);
     // «apoyos» son otras fotos que el modelo debe respetar: la misma prenda sin motas, por ejemplo.
     const apoyos = Array.isArray(p?.apoyos) ? (p.apoyos as unknown[]) : [];
-    if (apoyos.length > 2 || !apoyos.every((a) => imagenValida(a, FOTO_MAXIMA))) return c.json({ codigo: "respuesta_inesperada" }, 400, SIN_CACHE);
+    if (apoyos.length > 2 || !apoyos.every((a) => imagenValida(a, maxima))) return c.json({ codigo: "respuesta_inesperada" }, 400, SIN_CACHE);
     const fotos = modelo.usa_foto ? [...(foto === null ? [] : [foto]), ...(apoyos as string[])] : [];
+
+    if (modelo.proveedor === "openrouter") {
+      const r = await pedirAOpenRouter(c.env, buscar, "/images", {
+        model: modelo.modelo, prompt: escena, aspect_ratio: formato.relacion, output_format: "jpeg", n: 1,
+        ...(fotos.length > 0 ? { input_references: fotos.map((url) => ({ type: "image_url", image_url: { url } })) } : {}),
+      });
+      return "codigo" in r ? c.json(r, estadoDe(r.codigo), SIN_CACHE) : new Response(r.respuesta.body, { headers: { ...SIN_CACHE, "content-type": "application/json" } });
+    }
+    if (!c.env.AI) return c.json({ codigo: "sin_ia" }, 503, SIN_CACHE);
 
     const neuronas = neuronasDe(modelo, formato, fotos.length);
     // Lo gastado se anota también en los rechazos: Cloudflare no dice si los cobra. Si no se puede anotar, se sigue.

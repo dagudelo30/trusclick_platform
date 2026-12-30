@@ -24,7 +24,7 @@ Plataforma privada de inteligencia comercial para e-commerce y dropshipping cont
 │  ├─ seleccion_diaria.yaml  qué se revisa cada mañana y cómo se escogen los cinco
 │  ├─ exploracion.yaml   qué países se miran en «Qué se mueve» y cuántos productos de cada uno
 │  ├─ dropi.yaml         ciudades en que se cotiza el envío
-│  ├─ imagenes.yaml      modelos, tamaños y escenas del taller de imágenes
+│  ├─ imagenes.yaml      modelos de fotos y textos, tamaños, packs y escenas
 │  └─ categories.yaml    grupos de categoría y reglas regulatorias
 ├─ db/
 │  ├─ migrations/        esquema de Cloudflare D1, en SQL numerado
@@ -62,13 +62,13 @@ python db/check_migrations.py                 # 31 tablas en una base vacía
 
 cd apps/web
 npm run typecheck
-npm test                                      # 72 casos: la metodología en pantalla da lo mismo que en Python
+npm test                                      # 79 casos: la metodología en pantalla da lo mismo que en Python
 npm run build
 
 cd ../api
 npm ci
 npm run typecheck
-npm test                                      # 135 casos: quién entra, rutas, conexión con DropKiller y Dropi, captura diaria, países, imágenes, decisiones y despliegue
+npm test                                      # 143 casos: quién entra, rutas, conexión con DropKiller y Dropi, captura diaria, países, imágenes, decisiones y despliegue
 npm run empaquetar                            # arma el Worker sin publicarlo
 ```
 

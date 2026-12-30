@@ -1,125 +1,28 @@
-// Páginas de venta: de la ficha y la foto real a la página armada, con el modelo más económico, y la comparación
-// lámina por lámina contra otra versión.
+// Páginas de venta: las fotos, las láminas y la página armada de cada producto. La nueva se pide en NuevaPagina.tsx.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import NuevaPagina from "../components/NuevaPagina";
+import TextosDePagina from "../components/TextosDePagina";
 import { Campo, ENLACE, ENTRADA, ErrorBloque, Esqueleto, Estado, Panel, PRINCIPAL, SECUNDARIO, Vacio } from "../components/ui";
-import { fechaCorta, mensajeDe } from "../lib/conexion";
-import { cop, num } from "../lib/formato";
-import { ECONOMICO, formatoDe, FORMATOS, MODELOS, modeloDe, neuronasDe, TALLER } from "../lib/imagenes";
+import { fechaCorta } from "../lib/conexion";
+import { num } from "../lib/formato";
+import { ECONOMICO, enDolares, esDeOpenRouter, formatoDe, FORMATOS, fraseDelSaldo, MODELOS, modeloDe, neuronasDe, PRINCIPAL as MODELO_PRINCIPAL, TALLER, type Saldo } from "../lib/imagenes";
 import { armarLamina } from "../lib/laminas";
-import { enOrden, escenaDe, faltaParaPublicar, leerFicha, tomasDe, type Ficha, type Lamina, type Toma } from "../lib/pagina";
+import { enOrden, escenaDe, faltaParaPublicar, tomasDe, type Ficha, type Lamina, type Toma } from "../lib/pagina";
 import { paginaHtml } from "../lib/plantilla";
-import { explicar, Fallo, leerImagen, mensajeDelTaller, paraGuardar, paraReferencia, pedir as pedirAlTaller } from "../lib/taller";
+import { explicar, Fallo, leerImagen, mensajeDelTaller, paraGuardar, paraPagina, paraReferencia, pedir as pedirAlTaller } from "../lib/taller";
 
 type Voto = "nuestra" | "referencia" | "igual";
 interface Resumen { id: number; nombre: string; producto: string | null; fecha: string; fotos: number }
 interface Pagina extends Omit<Resumen, "fotos"> { ficha: Ficha; foto: string; votos: Record<string, Voto>; fotos: { clave: string; modelo: string }[] }
-interface DeDropi { id: string; nombre: string; costo: number | null; stock: number | null; foto: string | null }
 
 const FORMATO = formatoDe("pagina") ?? FORMATOS[0];
 const A_LA_VEZ = 3;
+/** Si pasa una de estas, las que siguen tampoco van a salir. */
+const PARAN = ["cuota", "sin_ia", "sin_openrouter", "llave_mala", "sin_saldo", "tope_llave"];
 const codigoDe = (e: unknown) => (e instanceof Fallo ? e.codigo : "");
 const pedir = (ruta: string, cuerpo?: unknown) => pedirAlTaller(ruta, cuerpo, "/api/paginas");
 const gastoDe = (modelo: string, t: Toma) => neuronasDe(modeloDe(modelo) ?? MODELOS[0], FORMATO, Number(t.foto) + (t.apoyo?.length ?? 0));
-
-// ---------- Nueva página ----------
-
-function BuscarEnDropi({ escoger }: { escoger: (p: DeDropi, foto: string) => void }) {
-  const [texto, setTexto] = useState("");
-  const [vistos, setVistos] = useState<DeDropi[] | null>(null);
-  const [ocupado, setOcupado] = useState(false);
-  const [fallo, setFallo] = useState<string | null>(null);
-  const hacer = async (accion: () => Promise<void>) => {
-    setOcupado(true);
-    setFallo(null);
-    await accion().catch((e: unknown) => setFallo(["sin_foto", "foto_invalida"].includes(codigoDe(e)) ? explicar(e) : mensajeDe(codigoDe(e), "Dropi")));
-    setOcupado(false);
-  };
-  const buscar = () => hacer(async () => setVistos(((await (await pedirAlTaller(`/buscar?q=${encodeURIComponent(texto.trim())}`, undefined, "/api/dropi")).json()) as { productos: DeDropi[] }).productos));
-  const usar = (p: DeDropi) => hacer(async () => escoger(p, await paraReferencia(await (await pedirAlTaller(`/foto?${new URLSearchParams({ u: p.foto ?? "", id: p.id, nombre: p.nombre })}`, undefined, "/api/dropi")).blob())));
-  return (
-    <div aria-busy={ocupado}>
-      <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void buscar(); }}>
-        <Campo id="busqueda" etiqueta="Buscar el producto en Dropi"><input id="busqueda" className={ENTRADA} value={texto} minLength={3} maxLength={80} placeholder="quitamotas" onChange={(e) => setTexto(e.target.value)} /></Campo>
-        <button type="submit" className={SECUNDARIO} disabled={ocupado || texto.trim().length < 3}>{ocupado ? "Un momento…" : "Buscar"}</button>
-      </form>
-      {fallo !== null && <p role="alert" className="mt-2 text-sm text-riesgo">{fallo}</p>}
-      {vistos?.length === 0 && <p className="mt-3 text-sm text-tenue">Dropi no encontró ese nombre. Prueba con una sola palabra.</p>}
-      {vistos && vistos.length > 0 && (
-        <ul className="mt-3 grid max-h-96 grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-3">
-          {vistos.map((p) => (
-            <li key={p.id}>
-              <button type="button" disabled={ocupado || !p.foto} className="h-full w-full rounded-lg border border-linea p-2 text-left text-sm hover:bg-fondo disabled:opacity-50" onClick={() => void usar(p)}>
-                {p.foto ? <img src={p.foto} alt="" loading="lazy" className="aspect-square w-full rounded-md bg-fondo object-contain" /> : <span className="flex aspect-square items-center justify-center rounded-md bg-fondo text-tenue">Sin foto</span>}
-                <span className="mt-1.5 line-clamp-2 block text-tinta">{p.nombre}</span>
-                <span className="cifras block text-[13px] text-tenue">{p.costo === null ? "Sin costo" : cop(p.costo)}{p.stock === null ? "" : `, quedan ${num(p.stock)}`}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-function Nueva({ alCrear }: { alCrear: (id: number) => void }) {
-  const [foto, setFoto] = useState<{ datos: string; producto: string | null; de: string } | null>(null);
-  const [ficha, setFicha] = useState<Ficha | null>(null);
-  const [fallo, setFallo] = useState<string | null>(null);
-  const [ocupado, setOcupado] = useState(false);
-  const usarArchivo = useCallback((archivo: File | undefined, de: string) => {
-    if (archivo) void paraReferencia(archivo).then((datos) => { setFoto({ datos, producto: null, de }); setFallo(null); }).catch(() => setFallo(mensajeDelTaller("foto_invalida")));
-  }, []);
-  useEffect(() => {
-    const pegar = (e: ClipboardEvent) => usarArchivo([...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith("image/")), "Foto pegada");
-    window.addEventListener("paste", pegar);
-    return () => window.removeEventListener("paste", pegar);
-  }, [usarArchivo]);
-  const leerArchivo = async (archivo: File | undefined) => {
-    if (!archivo) return;
-    let cuerpo: unknown = null;
-    try {
-      cuerpo = JSON.parse(await archivo.text());
-    } catch {
-      // Queda en null y la revisión lo dice.
-    }
-    const r = leerFicha(cuerpo);
-    setFicha("ficha" in r ? r.ficha : null);
-    setFallo("ficha" in r ? null : `Esa ficha no sirve. El problema está en: ${r.problema}. Pásale este aviso a Claude.`);
-  };
-  const crear = async () => {
-    setOcupado(true);
-    try {
-      alCrear(((await (await pedir("", { ficha, foto: foto?.datos, producto: foto?.producto })).json()) as { id: number }).id);
-    } catch (e) {
-      setFallo(mensajeDelTaller(codigoDe(e)));
-      setOcupado(false);
-    }
-  };
-  return (
-    <Panel titulo="Nueva página" ayuda="Dos cosas: la foto real del producto y su ficha, que trae los textos y el plan de fotos. La ficha te la escribe Claude en el chat.">
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div>
-          <h3 className="font-display text-sm font-semibold text-tinta">1. La foto real</h3>
-          <div className="mt-2"><BuscarEnDropi escoger={(p, datos) => setFoto({ datos, producto: p.id, de: p.nombre })} /></div>
-          <p className="mt-3 text-sm text-tenue">
-            <label className={`cursor-pointer ${ENLACE}`}>O sube una tuya
-              <input type="file" accept="image/*" className="sr-only" onChange={(e) => usarArchivo(e.target.files?.[0], "Tu foto")} />
-            </label>. También puedes copiar una imagen de cualquier página y pegarla aquí con Ctrl+V o ⌘V.
-          </p>
-          {foto && <div className="mt-3 flex items-center gap-3"><img src={foto.datos} alt="" className="size-20 rounded-lg border border-linea object-contain" /><p className="text-sm text-tinta"><Estado tono="ok">Lista</Estado><span className="mt-1 block">{foto.de}</span></p></div>}
-        </div>
-        <div>
-          <h3 className="font-display text-sm font-semibold text-tinta">2. La ficha</h3>
-          <Campo id="ficha" etiqueta="Archivo .json"><input id="ficha" type="file" accept=".json,application/json" className={ENTRADA} onChange={(e) => void leerArchivo(e.target.files?.[0])} /></Campo>
-          {ficha && <p className="mt-3 text-sm text-tinta"><Estado tono="ok">Lista</Estado><span className="mt-1 block">{ficha.nombre}: {num(ficha.laminas.length)} láminas con {num(ficha.tomas.length)} fotos.</span></p>}
-        </div>
-      </div>
-      {fallo && <div className="mt-4"><ErrorBloque titulo="No se pudo">{fallo}</ErrorBloque></div>}
-      <button type="button" className={`mt-5 ${PRINCIPAL}`} disabled={!foto || !ficha || ocupado} onClick={() => void crear()}>Crear página</button>
-    </Panel>
-  );
-}
 
 // ---------- Una página ----------
 
@@ -142,12 +45,13 @@ function Comparada({ l, otra, nuestra, referencia, voto, votar, ocupada, repetir
   );
 }
 
-function Detalle({ id, volver }: { id: number; volver: () => void }) {
+function Detalle({ id, arrancar, volver }: { id: number; arrancar: boolean; volver: () => void }) {
   const [pagina, setPagina] = useState<Pagina | null>(null);
   const [fotos, setFotos] = useState<Record<string, string>>({});
   const [laminas, setLaminas] = useState<Record<string, string>>({});
-  const [cuota, setCuota] = useState<{ gastadas: number; disponible: boolean } | null>(null);
-  const [modelo, setModelo] = useState(ECONOMICO);
+  const [cuota, setCuota] = useState<{ gastadas: number; disponible: boolean; openrouter: boolean } | null>(null);
+  const [saldo, setSaldo] = useState<Saldo | null>(null);
+  const [escogido, setModelo] = useState<string | null>(null);
   const [haciendo, setHaciendo] = useState<{ van: number; de: number; inicio: number } | null>(null);
   const [tardo, setTardo] = useState<string | null>(null);
   const [fallos, setFallos] = useState<string[]>([]);
@@ -155,7 +59,13 @@ function Detalle({ id, volver }: { id: number; volver: () => void }) {
   const actuales = useRef(fotos);
   actuales.current = fotos;
 
-  const verCuota = useCallback(async () => setCuota((await (await pedirAlTaller("")).json()) as { gastadas: number; disponible: boolean }), []);
+  const arranco = useRef(!arrancar);
+
+  const verCuota = useCallback(async () => {
+    const c = (await (await pedirAlTaller("")).json()) as { gastadas: number; disponible: boolean; openrouter: boolean };
+    setCuota(c);
+    if (c.openrouter) setSaldo((await (await pedirAlTaller("/saldo")).json()) as Saldo);
+  }, []);
   useEffect(() => {
     let vigente = true;
     void (async () => {
@@ -178,11 +88,22 @@ function Detalle({ id, volver }: { id: number; volver: () => void }) {
   }, [pagina, fotos]);
 
   const html = useMemo(() => (pagina ? paginaHtml(pagina.ficha, (c) => laminas[c] ?? null, { vista: true }) : ""), [pagina, laminas]);
+  // Recién creada desde «Hacer página»: las fotos arrancan solas, una sola vez.
+  const hacerTodas = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (arranco.current || !pagina || !cuota) return;
+    arranco.current = true;
+    hacerTodas.current();
+  }, [pagina, cuota]);
   if (error !== null) return <ErrorBloque titulo="No se pudo abrir la página" alReintentar={volver}>{mensajeDelTaller(error)}</ErrorBloque>;
   if (!pagina) return <Esqueleto filas={8} />;
 
   const { ficha } = pagina;
   const faltan = ficha.tomas.filter((t) => !fotos[t.clave]);
+  const modelo = escogido ?? (cuota && !cuota.openrouter ? ECONOMICO : MODELO_PRINCIPAL);
+  const pagado = esDeOpenRouter(modelo);
+  const listo = cuota !== null && (pagado ? cuota.openrouter : cuota.disponible);
+  const enPlata = (tomas: Toma[]) => enDolares(tomas.length * (modeloDe(modelo)?.dolares ?? 0));
   const gasto = (tomas: Toma[]) => tomas.reduce((s, t) => s + gastoDe(modelo, t), 0);
   const quedan = cuota ? Math.max(0, TALLER.cuota_diaria - cuota.gastadas) : null;
 
@@ -196,9 +117,10 @@ function Detalle({ id, volver }: { id: number; volver: () => void }) {
     const sinHacer = new Map<string, string>();
     let cortar = false;
     const una = async (t: Toma) => {
-      const apoyos = await Promise.all((t.apoyo ?? []).map(async (a) => paraReferencia(await (await fetch(actuales.current[a])).blob())));
+      const achicar = pagado ? paraPagina : paraReferencia;
+      const apoyos = await Promise.all((t.apoyo ?? []).map(async (a) => achicar(await (await fetch(actuales.current[a])).blob())));
       const desde = performance.now();
-      const r = await pedirAlTaller("/generar", { modelo, formato: FORMATO.clave, escena: escenaDe(ficha, t), foto: t.foto ? pagina.foto : null, apoyos });
+      const r = await pedirAlTaller("/generar", { modelo, formato: FORMATO.clave, escena: escenaDe(ficha, t), foto: !t.foto ? null : pagado ? pagina.foto : await achicar(await (await fetch(pagina.foto)).blob()), apoyos });
       const datos = await paraGuardar(await leerImagen(r));
       actuales.current = { ...actuales.current, [t.clave]: datos };
       setFotos((x) => ({ ...x, [t.clave]: datos }));
@@ -220,7 +142,7 @@ function Detalle({ id, volver }: { id: number; volver: () => void }) {
         } catch (e) {
           const codigo = codigoDe(e);
           sinHacer.set(t.clave, explicar(e));
-          if (["cuota", "sin_ia"].includes(codigo)) cortar = true;
+          if (PARAN.includes(codigo)) cortar = true;
         }
         enProceso.delete(t.clave);
         setHaciendo((h) => h && { ...h, van: h.van + 1 });
@@ -235,6 +157,12 @@ function Detalle({ id, volver }: { id: number; volver: () => void }) {
     await verCuota().catch(() => null);
   };
 
+  hacerTodas.current = () => void hacer(faltan);
+
+  const guardarTextos = async (nueva: Ficha) => {
+    await pedir(`/${id}/ficha`, { ficha: nueva });
+    setPagina({ ...pagina, ficha: nueva });
+  };
   const votar = (lamina: string, voto: Voto) => {
     setPagina({ ...pagina, votos: { ...pagina.votos, [lamina]: voto } });
     void pedir(`/${id}/voto`, { lamina, voto }).catch((e: unknown) => setFallos([mensajeDelTaller(codigoDe(e))]));
@@ -256,28 +184,30 @@ function Detalle({ id, volver }: { id: number; volver: () => void }) {
         <button type="button" className={`text-sm ${ENLACE}`} disabled={haciendo !== null} onClick={() => window.confirm("¿Borrar esta página con sus fotos? No se puede deshacer.") && void pedir(`/${id}/borrar`, {}).then(volver)}>Borrar</button>
       </div>
       <Panel titulo={ficha.nombre} ayuda={`${ficha.laminas.length} láminas que salen de ${ficha.tomas.length} fotos. El modelo solo dibuja; el texto lo pone la plataforma, así que no sale con errores.`}>
-        {cuota && !cuota.disponible && <div className="mb-4"><ErrorBloque titulo="Faltan los modelos">{mensajeDelTaller("sin_ia")}</ErrorBloque></div>}
+        {cuota && !listo && <div className="mb-4"><ErrorBloque titulo="Faltan los modelos">{mensajeDelTaller(pagado ? "sin_openrouter" : "sin_ia")}</ErrorBloque></div>}
+        {cuota && !cuota.openrouter && !pagado && <p className="mb-4 text-sm text-tinta"><Estado tono="alerta">Con el modelo gratis</Estado> {mensajeDelTaller("sin_openrouter")}</p>}
         <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
           <Campo id="modelo" etiqueta="Modelo">
             <select id="modelo" className={ENTRADA} value={modelo} disabled={haciendo !== null} onChange={(e) => setModelo(e.target.value)}>
-              {MODELOS.filter((m) => m.usa_foto).map((m) => <option key={m.clave} value={m.clave}>{m.nombre}{m.clave === ECONOMICO ? " (económico)" : ""}</option>)}
+              {MODELOS.filter((m) => m.usa_foto).map((m) => <option key={m.clave} value={m.clave}>{m.nombre}{m.dolares ? ` (${enDolares(m.dolares)} por foto)` : m.clave === ECONOMICO ? " (gratis, básico)" : " (cuota gratis)"}</option>)}
             </select>
           </Campo>
-          {faltan.length > 0 && <button type="button" className={PRINCIPAL} disabled={haciendo !== null || !cuota?.disponible} onClick={() => void hacer(faltan)}>{haciendo ? "Trabajando…" : faltan.length === ficha.tomas.length ? `Hacer las ${faltan.length} fotos` : faltan.length === 1 ? "Hacer la que falta" : `Hacer las ${faltan.length} que faltan`}</button>}
+          {faltan.length > 0 && <button type="button" className={PRINCIPAL} disabled={haciendo !== null || !listo} onClick={() => void hacer(faltan)}>{haciendo ? "Trabajando…" : faltan.length === ficha.tomas.length ? `Hacer las ${faltan.length} fotos` : faltan.length === 1 ? "Hacer la que falta" : `Hacer las ${faltan.length} que faltan`}</button>}
           <button type="button" className={SECUNDARIO} disabled={Object.keys(laminas).length === 0} onClick={abrirVista}>Ver la página</button>
         </div>
         <p className="cifras mt-3 text-sm text-tenue">
-          {faltan.length > 0 && `Gasta unas ${num(gasto(faltan))} neuronas. `}{quedan !== null && `Hoy quedan ${num(quedan)} de ${num(TALLER.cuota_diaria)}. `}{`Una página completa con este modelo gasta ${num(gasto(ficha.tomas))}.`}
+          {pagado ? <>{faltan.length > 0 && `Cuesta unos ${enPlata(faltan)}. `}{saldo && fraseDelSaldo(saldo)}</> : <>{faltan.length > 0 && `Gasta unas ${num(gasto(faltan))} neuronas. `}{quedan !== null && `Hoy quedan ${num(quedan)} de ${num(TALLER.cuota_diaria)}. `}{`Una página completa con este modelo gasta ${num(gasto(ficha.tomas))}.`}</>}
         </p>
         <p role="status" className="mt-1 text-sm text-tinta">{haciendo ? `Van ${haciendo.van} de ${haciendo.de}. No cierres esta página.` : tardo && `Terminó en ${tardo}.`}</p>
         {fallos.length > 0 && <div className="mt-3"><ErrorBloque titulo="No salieron todas">{fallos.map((f) => <span key={f} className="block">{f}</span>)}</ErrorBloque></div>}
         {pendientesDePublicar.length > 0 && <p className="mt-3 text-sm text-tinta"><Estado tono="alerta">Antes de publicarla falta</Estado> {pendientesDePublicar.join(", ")}.</p>}
       </Panel>
+      <TextosDePagina ficha={ficha} guardar={guardarTextos} />
       {conReferencia > 0 && <p className="text-sm text-tinta">Comparación: gana la nuestra en {cuenta("nuestra")}, {otra} en {cuenta("referencia")} e iguales en {cuenta("igual")}, de {conReferencia}.</p>}
       <div className="grid items-start gap-4 xl:grid-cols-[1fr_400px]">
         <ul className="grid gap-4 md:grid-cols-2">
           {ficha.laminas.map((l) => (
-            <Comparada key={l.clave} l={l} otra={otra} nuestra={laminas[l.clave] ?? null} referencia={ficha.referencias?.[l.clave]} voto={pagina.votos[l.clave]} votar={(v) => votar(l.clave, v)} ocupada={haciendo !== null || !cuota?.disponible}
+            <Comparada key={l.clave} l={l} otra={otra} nuestra={laminas[l.clave] ?? null} referencia={ficha.referencias?.[l.clave]} voto={pagina.votos[l.clave]} votar={(v) => votar(l.clave, v)} ocupada={haciendo !== null || !listo}
               avance={haciendo ? "En camino…" : "Falta hacerla"} repetir={() => void hacer(ficha.tomas.filter((t) => tomasDe(l).includes(t.clave)))} />
           ))}
         </ul>
@@ -294,6 +224,7 @@ export default function Paginas() {
   const [direccion, setDireccion] = useSearchParams();
   const [lista, setLista] = useState<Resumen[] | "cargando" | "local" | "error">("cargando");
   const id = Number(direccion.get("id"));
+  const [recien, setRecien] = useState<number | null>(null); // la que se acaba de pedir: sus fotos arrancan solas
   const cargar = useCallback(async () => {
     try {
       setLista(((await (await pedir("")).json()) as { paginas: Resumen[] }).paginas);
@@ -303,12 +234,15 @@ export default function Paginas() {
   }, []);
   useEffect(() => void (id ? null : cargar()), [id, cargar]);
 
-  if (id) return <Detalle key={id} id={id} volver={() => setDireccion({})} />;
+  if (id) return <Detalle key={id} id={id} arrancar={id === recien} volver={() => setDireccion({})} />;
   if (lista === "cargando") return <Esqueleto filas={5} />;
   if (lista === "local") return <Vacio titulo="Esto se ve en la plataforma publicada">En esta copia local no hay modelos ni base de datos.</Vacio>;
   if (lista === "error") return <ErrorBloque titulo="No se pudieron leer las páginas" alReintentar={() => void cargar()}>{mensajeDelTaller("base")}</ErrorBloque>;
+  const elegido = direccion.get("producto");
+  const nueva = <NuevaPagina key={elegido} elegido={elegido} alCrear={(creada, hacerFotos) => { setRecien(hacerFotos ? creada : null); setDireccion({ id: String(creada) }); }} />;
   return (
     <>
+      {elegido && nueva}
       {lista.length > 0 && (
         <Panel titulo="Tus páginas">
           <ul className="divide-y divide-linea">
@@ -316,7 +250,7 @@ export default function Paginas() {
           </ul>
         </Panel>
       )}
-      <Nueva alCrear={(nueva) => setDireccion({ id: String(nueva) })} />
+      {!elegido && nueva}
     </>
   );
 }
