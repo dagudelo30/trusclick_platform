@@ -87,9 +87,21 @@ describe("ofrecer el pago adelantado", () => {
     expect(await visitar("/lampara-de-prueba")).not.toContain("Pagar ahora");
   });
   it("la prueba dice de qué cuenta es la llave, si se deja leer", async () => {
-    expect(await (await enviar("/api/tienda/whop", {})).json()).toMatchObject({ cuenta: { nombre: "Cuenta de prueba", verificada: true, cobra: true }, enlace: expect.stringContaining("whop.com/checkout") });
+    expect(await (await enviar("/api/tienda/whop", {})).json()).toMatchObject({ termina: "ueba", cuenta: { nombre: "Cuenta de prueba", verificada: true, cobra: true }, enlace: expect.stringContaining("whop.com/checkout") });
+    expect(whop.visto.cobros.at(-1)?.datos).toMatchObject({ account_id: "biz_prueba" });
     whop.caso.sinCuenta = true;
-    expect(await (await enviar("/api/tienda/whop", {})).json()).toMatchObject({ cuenta: null });
+    expect(await (await enviar("/api/tienda/whop", {})).json()).toMatchObject({ cuenta: null, enlace: expect.any(String) });
+    expect((await encender()).status).toBe(200); // no hace falta para cobrar
+  });
+  it("dice cuál de los permisos falta, sin mostrar la llave", async () => {
+    whop.caso.fallar = { ruta: "/checkout_configurations", estado: 403, mensaje: "You are not authorized" };
+    const texto = await (await enviar("/api/tienda/whop", {})).text();
+    expect(texto).not.toContain("llave-de-prueba");
+    const { pasos, enlace } = JSON.parse(texto) as { pasos: { ok: boolean; permisos: string[]; detalle?: string }[]; enlace: null };
+    expect([pasos.map((p) => p.ok), pasos[0].detalle, pasos[0].permisos.includes("plan:create"), enlace]).toEqual([[false, true, true], "You are not authorized", true, null]);
+    whop.caso.fallar = { ruta: "/payments", estado: 403 };
+    expect(await (await enviar("/api/tienda/whop", {})).json()).toMatchObject({ pasos: [{ ok: true }, { ok: false, codigo: "whop_permiso" }, { ok: true }] });
+    expect((await encender()).status).toBe(502);
   });
 });
 

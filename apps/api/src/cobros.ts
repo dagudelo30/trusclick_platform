@@ -3,7 +3,7 @@
 import { leerPago, numeroDe, PAGOS, SIN_PAGO, type AjustePago } from "../../web/src/lib/tienda";
 import type { Buscar } from "./oauth";
 import type { Env } from "./tipos";
-import { pedirAWhop, type CodigoWhop } from "./whop";
+import { pedirAWhop, type CodigoWhop, type RespuestaDeWhop } from "./whop";
 
 const DE_WHOP = /^https:\/\/([a-z0-9-]+\.)?whop\.com\//;
 const ahora = () => new Date().toISOString();
@@ -20,8 +20,9 @@ export async function abrirCobro(env: Env, id: number, tienda: string, buscar: B
   const p = await env.TIENDA.prepare("SELECT intento, producto, total, pago, enlace_pago FROM pedidos WHERE id = ?").bind(id).first<{ intento: string; producto: string; total: number; pago: string; enlace_pago: string | null }>();
   if (p?.pago !== "pendiente") return null;
   if (p.enlace_pago) return p.enlace_pago;
+  const cuenta = await env.TIENDA.prepare("SELECT valor FROM ajustes WHERE clave = 'whop_cuenta'").first<{ valor: string }>();
   const r = await pedirAWhop(env, buscar, "/checkout_configurations", {
-    mode: "payment", redirect_url: `${tienda}/pago/${p.intento}`, metadata: { pedido: String(numeroDe(id)), intento: p.intento },
+    mode: "payment", ...(cuenta ? { account_id: cuenta.valor } : {}), redirect_url: `${tienda}/pago/${p.intento}`, metadata: { pedido: String(numeroDe(id)), intento: p.intento },
     variant: { title: `Pedido ${numeroDe(id)}: ${p.producto}`.slice(0, 80), billing_type: "one_time", initial_price: p.total, currency: "cop", visibility: "hidden" },
   }, `${p.intento}-${id}`);
   if ("codigo" in r) return null;
@@ -74,20 +75,38 @@ export async function revisarPagos(env: Env, { dias = PAGOS.dias_para_pagar, bus
 
 const CADA = 8_000; // la página de regreso se recarga sola: no hace falta preguntar más seguido
 export interface CuentaWhop { nombre: string; verificada: boolean | null; cobra: boolean | null }
-/** Comprueba, sin cobrarle a nadie, que la llave abre cobros en pesos y lee pagos. Deja un enlace para ver cómo se ve. */
-export async function probarWhop(env: Env, buscar: Buscar = (d, o) => fetch(d, o)): Promise<{ cuenta: CuentaWhop | null; enlace: string } | { codigo: CodigoWhop; detalle?: string }> {
-  const lectura = await pedirAWhop(env, buscar, "/payments?first=1");
-  if ("codigo" in lectura) return lectura;
-  const cobro = await pedirAWhop(env, buscar, "/checkout_configurations", { mode: "payment", metadata: { prueba: "si" }, variant: { title: "Prueba de Trusclick", billing_type: "one_time", initial_price: 10_000, currency: "cop", visibility: "hidden" } }, `prueba-${ahora().slice(0, 10)}`);
-  if ("codigo" in cobro) return cobro;
-  const enlace = String(cobro.cuerpo.purchase_url ?? "");
-  if (!DE_WHOP.test(enlace)) return { codigo: "whop_fallo" };
-  // El nombre de la cuenta es para que los socios vean que es la correcta. Si la llave no lo deja leer, no importa.
-  const r = await pedirAWhop(env, buscar, "/accounts/me");
-  if ("codigo" in r) return { cuenta: null, enlace };
-  const v = r.cuerpo.verification as { individual?: { status?: unknown } | null; business?: { status?: unknown } | null } | null | undefined;
-  const rieles = Object.entries((r.cuerpo.capabilities ?? {}) as Record<string, unknown>).filter(([k]) => k.startsWith("accept_"));
-  return { enlace, cuenta: { nombre: String(r.cuerpo.title ?? ""), verificada: v ? [v.individual?.status, v.business?.status].includes("approved") : null, cobra: rieles.length > 0 ? rieles.some(([, x]) => x === "active") : null } };
+/** Una consulta de prueba: qué se intentó, qué permisos usa y qué contestó Whop si no se pudo. */
+export interface PasoWhop { que: string; ok: boolean; necesario: boolean; permisos: string[]; codigo?: CodigoWhop; detalle?: string }
+export interface PruebaWhop { pasos: PasoWhop[]; termina: string; cuenta: CuentaWhop | null; enlace: string | null }
+
+/** Comprueba, sin cobrarle a nadie, lo que la llave puede hacer. Prueba todo aunque algo falle, para decir qué falta de una vez. */
+export async function probarWhop(env: Env, buscar: Buscar = (d, o) => fetch(d, o)): Promise<PruebaWhop | { codigo: "sin_whop" }> {
+  const llave = env.WHOP_API_KEY?.trim();
+  if (!llave) return { codigo: "sin_whop" };
+  const paso = (que: string, necesario: boolean, permisos: string[], r: RespuestaDeWhop): PasoWhop => ({ que, necesario, permisos, ok: !("codigo" in r), ...("codigo" in r ? { codigo: r.codigo, ...(r.detalle ? { detalle: r.detalle } : {}) } : {}) });
+
+  const yo = await pedirAWhop(env, buscar, "/accounts/me");
+  const id = "cuerpo" in yo && /^biz_\w+$/.test(String(yo.cuerpo.id)) ? String(yo.cuerpo.id) : null;
+  const pagos = await pedirAWhop(env, buscar, "/payments?first=1");
+  const cobro = await pedirAWhop(env, buscar, "/checkout_configurations", { mode: "payment", ...(id ? { account_id: id } : {}), metadata: { prueba: "si" }, variant: { title: "Prueba de Trusclick", billing_type: "one_time", initial_price: 10_000, currency: "cop", visibility: "hidden" } }, crypto.randomUUID());
+  const direccion = "cuerpo" in cobro ? String(cobro.cuerpo.purchase_url ?? "") : "";
+  const enlace = DE_WHOP.test(direccion) ? direccion : null;
+  if (id) await env.TIENDA.prepare("INSERT INTO ajustes (clave, valor) VALUES ('whop_cuenta', ?1) ON CONFLICT (clave) DO UPDATE SET valor = ?1").bind(id).run();
+
+  let cuenta: CuentaWhop | null = null;
+  if ("cuerpo" in yo) {
+    const v = yo.cuerpo.verification as { individual?: { status?: unknown } | null; business?: { status?: unknown } | null } | null | undefined;
+    const rieles = Object.entries((yo.cuerpo.capabilities ?? {}) as Record<string, unknown>).filter(([k]) => k.startsWith("accept_"));
+    cuenta = { nombre: String(yo.cuerpo.title ?? ""), verificada: v ? [v.individual?.status, v.business?.status].includes("approved") : null, cobra: rieles.length > 0 ? rieles.some(([, x]) => x === "active") : null };
+  }
+  return {
+    termina: llave.slice(-4), cuenta, enlace,
+    pasos: [
+      paso("Abrir un cobro en pesos", true, ["checkout_configuration:create", "checkout_configuration:basic:read", "plan:create", "access_pass:create", "access_pass:update"], "cuerpo" in cobro && !enlace ? { codigo: "whop_fallo", detalle: "Whop no devolvió el enlace de pago" } : cobro),
+      paso("Saber si un pago entró", true, ["payment:basic:read"], pagos),
+      paso("Ver de qué cuenta es la llave", false, ["company:basic:read"], yo),
+    ],
+  };
 }
 
 /** Para la página a la que vuelve el cliente. */

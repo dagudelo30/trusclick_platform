@@ -27,6 +27,11 @@ export function useTienda() {
 }
 export type Tienda = ReturnType<typeof useTienda>;
 
+export interface PruebaWhop {
+  termina: string; enlace: string | null;
+  cuenta: { nombre: string; verificada: boolean | null; cobra: boolean | null } | null;
+  pasos: { que: string; ok: boolean; necesario: boolean; permisos: string[]; codigo?: string; detalle?: string }[];
+}
 export interface PaginaDePedido { pagina: number; nombre: string; ruta: string; producto: string | null }
 export interface Preparado {
   producto: { id: string; nombre: string; costo: number | null; stock: number | null };
@@ -46,7 +51,7 @@ const MENSAJES: Record<string, string> = {
   pago_devuelto: "Whop devolvió este pago, así que no se envió a Dropi. Pásalo a pago al recibir o cancélalo.",
   sin_whop: "Falta la llave de Whop. Se guarda en GitHub como WHOP_API_KEY y entra en el siguiente despliegue.",
   whop_llave: "Whop no reconoció la llave. Crea otra en Whop y reemplaza WHOP_API_KEY en GitHub.",
-  whop_permiso: "A la llave de Whop le falta un permiso. Necesita checkout_configuration:create y payment:basic:read.",
+  whop_permiso: "A la llave de Whop le falta un permiso. Arriba está cuál.",
   whop_ocupado: "Whop no respondió. Prueba de nuevo en un minuto.",
   whop_fallo: "Whop no aceptó abrir el cobro.",
   dato_malo: "Hay un dato que no se entiende. Revísalo.",

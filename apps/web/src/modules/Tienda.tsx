@@ -5,7 +5,7 @@ import { Afuera, Campo, ENLACE, ENTRADA, ErrorBloque, Esqueleto, Estado, Panel, 
 import { cop, num } from "../lib/formato";
 import { comisionDe, faltaDelVendedor, MEDIOS, PAGOS, precioAdelantado, type Vendedor } from "../lib/tienda";
 import { Fallo } from "../lib/taller";
-import { codigoDe, mensajeDePedido, pedirTienda, useTienda, type Tienda as DeLaTienda } from "../lib/tienda-api";
+import { codigoDe, mensajeDePedido, pedirTienda, useTienda, type PruebaWhop, type Tienda as DeLaTienda } from "../lib/tienda-api";
 
 const CAMPOS: { k: keyof Vendedor; etiqueta: string; ayuda?: string; ejemplo?: string }[] = [
   { k: "marca", etiqueta: "Marca", ayuda: "La que ve el cliente en la página." },
@@ -18,14 +18,13 @@ const CAMPOS: { k: keyof Vendedor; etiqueta: string; ayuda?: string; ejemplo?: s
   { k: "pixel", etiqueta: "Identificador del pixel de Meta (opcional)", ayuda: "Solo los números. Sirve para medir los anuncios." },
 ];
 
-type Prueba = { cuenta: { nombre: string; verificada: boolean | null; cobra: boolean | null } | null; enlace: string };
 const siNo = (x: boolean | null, si: string, no: string) => (x === null ? null : <Estado tono={x ? "ok" : "alerta"}>{x ? si : no}</Estado>);
 
 function PagoAdelantado({ tienda }: { tienda: DeLaTienda }) {
   const pago = tienda.datos?.pago;
   const [porcentaje, setPorcentaje] = useState(String(Math.round((pago?.descuento ?? PAGOS.descuento_sugerido) * 100)));
   const [ocupado, setOcupado] = useState<string | null>(null);
-  const [prueba, setPrueba] = useState<Prueba | null>(null);
+  const [prueba, setPrueba] = useState<PruebaWhop | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
   if (!pago) return null;
   const descuento = Math.round(Number(porcentaje)) / 100;
@@ -37,8 +36,12 @@ function PagoAdelantado({ tienda }: { tienda: DeLaTienda }) {
     await tarea().catch((e: unknown) => setFallo(`${mensajeDePedido(codigoDe(e))}${e instanceof Fallo && e.detalle ? ` Dijo: ${e.detalle}` : ""}`));
     setOcupado(null);
   };
-  const probar = () => hacer("probar", async () => setPrueba((await (await pedirTienda("/whop", {})).json()) as Prueba));
-  const guardar = (activo: boolean) => hacer("guardar", async () => { await pedirTienda("/pago", { activo, descuento }); await tienda.cargar(); });
+  const mirar = async () => setPrueba((await (await pedirTienda("/whop", {})).json()) as PruebaWhop);
+  const probar = () => hacer("probar", mirar);
+  const guardar = (activo: boolean) => hacer("guardar", async () => {
+    await pedirTienda("/pago", { activo, descuento }).catch(async (e: unknown) => { await mirar().catch(() => null); throw e; });
+    await tienda.cargar();
+  });
   return (
     <Panel titulo="Pago adelantado" ayuda={`El cliente escoge en la página: pagar al recibir, o pagar antes con descuento en Whop (${MEDIOS}). Pagar al recibir siempre queda disponible.`}>
       <p className="text-sm">{!tienda.datos?.whop ? <Estado tono="neutro">Falta la llave de Whop</Estado> : pago.activo ? <Estado tono="ok">{`Encendido, con ${Math.round(pago.descuento * 100)} % de descuento`}</Estado> : <Estado tono="neutro">Apagado: la página solo ofrece pagar al recibir</Estado>}</p>
@@ -53,8 +56,15 @@ function PagoAdelantado({ tienda }: { tienda: DeLaTienda }) {
           <p className="cifras mt-3 max-w-[70ch] text-sm text-tenue">{valido ? `De una venta de ${cop(80_000)}, el cliente paga ${cop(ejemplo)} y Whop se queda con unos ${cop(comisionDe(ejemplo))}. A cambio, la plata entra antes de despachar.` : `Entre 1 y ${PAGOS.descuento_maximo * 100} %.`}</p>
           {prueba && (
             <div className="mt-3 max-w-[70ch] rounded-lg border border-linea p-3 text-sm text-tinta" role="status">
-              <p className="flex flex-wrap items-center gap-2"><Estado tono="ok">Whop contestó</Estado>{prueba.cuenta?.nombre && <span>Cuenta: {prueba.cuenta.nombre}</span>}{siNo(prueba.cuenta?.verificada ?? null, "Identidad verificada", "Falta verificar la identidad en Whop")}{siNo(prueba.cuenta?.cobra ?? null, "Puede cobrar", "Whop todavía no la deja cobrar")}</p>
-              <p className="mt-2"><Afuera a={prueba.enlace}>Ver un cobro de prueba por $10.000</Afuera> para revisar que salgan los medios de pago. Abrirlo no cuesta; si lo pagas, el cobro es de verdad.</p>
+              <p className="flex flex-wrap items-center gap-2">La llave que usa la plataforma termina en <b className="cifras">{prueba.termina}</b>{prueba.cuenta?.nombre && <span>y es de «{prueba.cuenta.nombre}»</span>}{siNo(prueba.cuenta?.verificada ?? null, "Identidad verificada", "Falta verificar la identidad en Whop")}{siNo(prueba.cuenta?.cobra ?? null, "Puede cobrar", "Whop todavía no la deja cobrar")}</p>
+              <ul className="mt-2 space-y-2">{prueba.pasos.map((p) => (
+                <li key={p.que}>
+                  <span className="flex flex-wrap items-center gap-2"><Estado tono={p.ok ? "ok" : p.necesario ? "riesgo" : "neutro"}>{p.ok ? "Funciona" : p.necesario ? "No se pudo" : "Opcional"}</Estado>{p.que}</span>
+                  {!p.ok && <p className="mt-1 text-tenue">{p.codigo === "whop_permiso" ? <>Permisos que usa: <span className="break-words font-mono text-[13px]">{p.permisos.join(", ")}</span>.</> : mensajeDePedido(p.codigo ?? "")}{p.detalle && <> Whop dijo: {p.detalle}</>}</p>}
+                </li>
+              ))}</ul>
+              {prueba.pasos.some((p) => p.codigo === "whop_permiso" && p.necesario) && <p className="mt-2 text-tenue">Si en Whop esa llave ya tiene los permisos, compara los cuatro últimos caracteres: si no coinciden, la plataforma tiene otra. Cambia WHOP_API_KEY en GitHub y corre «Despliegue» en Actions.</p>}
+              {prueba.enlace && <p className="mt-2"><Afuera a={prueba.enlace}>Ver un cobro de prueba por $10.000</Afuera> para revisar que salgan los medios de pago. Abrirlo no cuesta; si lo pagas, el cobro es de verdad.</p>}
             </div>
           )}
           <p className="mt-3 max-w-[70ch] text-sm text-tenue">Los pedidos pagos salen de Dropi sin recaudo: el producto y el envío se descuentan del saldo de la empresa en Dropi, así que tiene que haber saldo.</p>

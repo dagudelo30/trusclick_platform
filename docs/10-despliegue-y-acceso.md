@@ -128,7 +128,7 @@ npm run dev                                     # http://localhost:8787
 | Data Center dice «Falta la llave que cifra el permiso» | El despliegue no pudo consultar los secretos del Worker | Lanzar Despliegue otra vez. Si sigue, revisar los permisos del token |
 | Data Center dice «Hay que conectar de nuevo» | DropKiller anuló el permiso, o se cambió la llave | «Conectar de nuevo», desde la sesión de quien tiene la cuenta |
 | «La app de Meta sigue en modo de desarrollo» | Meta no deja crear anuncios con una app sin publicar | developers.facebook.com → la app → Configuración: poner el enlace `/privacidad` de la tienda y publicarla. Después, «Seguir donde iba» |
-| Whop dice que a la llave le falta un permiso | La llave se creó sin alguno de los dos que se usan | Crear otra con los permisos de `docs/09`, reemplazar `WHOP_API_KEY` en GitHub y correr «Despliegue» |
+| Whop dice que a la llave le falta un permiso | La llave se creó sin alguno de los que se usan | Agregarle en Whop los permisos de `docs/09`. Si toca crear otra, reemplazar `WHOP_API_KEY` en GitHub y correr «Despliegue» |
 | La tienda pide un código al correo | Access quedó cubriendo toda la cuenta y no solo `control` | Zero Trust → Access controls → Applications: la aplicación debe decir `control`, no `*.<subdominio>.workers.dev` |
 | Un pedido queda en «Revisar en Dropi» | Dropi no contestó claro y no se sabe si creó la orden | «Buscarla en Dropi». Si no aparece, mirar en la página de Dropi y solo entonces «Ya miré: no está en Dropi» |
 | «Hace falta iniciar sesión» | Se quitó la protección de Access del Worker | Repetir el paso 4 |

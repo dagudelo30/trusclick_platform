@@ -65,6 +65,8 @@ export function rutasDeTienda(buscar: Buscar = (d, o) => fetch(d, o)) {
     if (pago.activo) {
       const r = await probarWhop(c.env, buscar);
       if ("codigo" in r) return c.json(r, 502, SIN_CACHE);
+      const falla = r.pasos.find((p) => p.necesario && !p.ok);
+      if (falla) return c.json({ codigo: falla.codigo, detalle: falla.detalle }, 502, SIN_CACHE);
     }
     await c.env.TIENDA.prepare("INSERT INTO ajustes (clave, valor) VALUES ('pago', ?1) ON CONFLICT (clave) DO UPDATE SET valor = ?1").bind(JSON.stringify(pago)).run();
     return c.json({ pago }, 200, SIN_CACHE);
