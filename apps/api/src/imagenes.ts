@@ -78,9 +78,12 @@ export function rutasDeImagenes(buscar: Buscar = (d, o) => fetch(d, o)) {
     const escena = texto(p?.escena, 10, 2_000);
     const foto = p?.foto ?? null;
     if (!modelo || !formato || !escena || (foto !== null && !imagenValida(foto, FOTO_MAXIMA))) return c.json({ codigo: "respuesta_inesperada" }, 400, SIN_CACHE);
-    const conFoto = foto !== null && modelo.usa_foto;
+    // «apoyos» son otras fotos que el modelo debe respetar: la misma prenda sin motas, por ejemplo.
+    const apoyos = Array.isArray(p?.apoyos) ? (p.apoyos as unknown[]) : [];
+    if (apoyos.length > 2 || !apoyos.every((a) => imagenValida(a, FOTO_MAXIMA))) return c.json({ codigo: "respuesta_inesperada" }, 400, SIN_CACHE);
+    const fotos = modelo.usa_foto ? [...(foto === null ? [] : [foto]), ...(apoyos as string[])] : [];
 
-    const neuronas = neuronasDe(modelo, formato, conFoto);
+    const neuronas = neuronasDe(modelo, formato, fotos.length);
     // Lo gastado se anota también en los rechazos: Cloudflare no dice si los cobra. Si no se puede anotar, se sigue.
     const anotar = () => c.env.DB.prepare("INSERT INTO uso_ia (dia, modelo, veces, neuronas) VALUES (?1, ?2, 1, ?3) ON CONFLICT (dia, modelo) DO UPDATE SET veces = veces + 1, neuronas = neuronas + ?3").bind(hoyUtc(), modelo.clave, neuronas).run().catch(() => {});
 
@@ -90,7 +93,7 @@ export function rutasDeImagenes(buscar: Buscar = (d, o) => fetch(d, o)) {
       if (modelo.usa_foto) {
         const formulario = new FormData();
         for (const [campo, valor] of Object.entries(pedida)) formulario.append(campo, String(valor));
-        if (conFoto) formulario.append("input_image_0", abrir(foto as string), "producto.jpg");
+        fotos.forEach((f, i) => formulario.append(`input_image_${i}`, abrir(f), `referencia-${i}.jpg`));
         const paquete = new Response(formulario);
         entrada = { multipart: { body: paquete.body, contentType: paquete.headers.get("content-type") } };
       }

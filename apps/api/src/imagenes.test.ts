@@ -48,6 +48,15 @@ describe("generar", () => {
     expect((await resumen()).gastadas).toBe(126 + 105);
   });
 
+  it("manda las fotos de apoyo después de la real y cuenta lo que pesan", async () => {
+    await enviar("/generar", { ...PEDIDO, apoyos: [FOTO] });
+    const { body, contentType } = (correr.mock.calls[0][1] as { multipart: { body: ReadableStream; contentType: string } }).multipart;
+    const formulario = await new Response(body, { headers: { "content-type": contentType } }).formData();
+    expect([formulario.has("input_image_0"), formulario.has("input_image_1"), formulario.has("input_image_2")]).toEqual([true, true, false]);
+    expect((await resumen()).gastadas).toBe(148);
+    for (const apoyos of [["https://otro.test/a.jpg"], [FOTO, FOTO, FOTO]]) expect((await enviar("/generar", { ...PEDIDO, apoyos })).status).toBe(400);
+  });
+
   it("un modelo que no recibe fotos va sin ella y sin formulario", async () => {
     await enviar("/generar", { ...PEDIDO, modelo: "lucid" });
     expect(correr.mock.calls[0][1]).toEqual({ prompt: PEDIDO.escena, width: 896, height: 1120, steps: 20, seed: expect.any(Number) });

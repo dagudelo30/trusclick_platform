@@ -3,6 +3,7 @@
 # no cobra. El conteo se reinicia a las 7 p. m. de Colombia (00:00 UTC).
 
 cuota_diaria: 10000
+economico: klein-4b              # el que se usa por defecto, en el taller y en las páginas
 conservar_dias: 60               # las marcadas como «la mejor» no se borran
 
 # Los tres quedan por debajo de un megapíxel (1.048.576 puntos), que es la unidad mínima de cobro.

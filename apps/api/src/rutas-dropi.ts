@@ -1,6 +1,6 @@
 // Rutas para revisar un producto en Dropi. Pasan por la comprobación de acceso como todas las demás.
 import { Hono } from "hono";
-import { leerVerificaciones, verificar } from "./dropi";
+import { buscarProductos, fotoDeDropi, leerVerificaciones, verificar } from "./dropi";
 import { ErrorConexion, type Buscar } from "./oauth";
 import type { Env, Variables } from "./tipos";
 
@@ -14,6 +14,13 @@ export function rutasDeDropi(buscar?: Buscar) {
     return c.json({ codigo }, codigo === "base" ? 503 : 502, SIN_CACHE);
   });
   rutas.get("/verificaciones", async (c) => c.json({ verificaciones: await leerVerificaciones(c.env) }, 200, SIN_CACHE));
+  rutas.get("/buscar", async (c) => {
+    const texto = (c.req.query("q") ?? "").trim();
+    if (texto.length < 3 || texto.length > 80) return c.json({ codigo: "respuesta_inesperada" }, 400, SIN_CACHE);
+    return c.json({ productos: await buscarProductos(c.env, texto, buscar) }, 200, SIN_CACHE);
+  });
+  // Pasa por aquí porque el navegador no puede leer una imagen de otro sitio para achicarla.
+  rutas.get("/foto", async (c) => (await fotoDeDropi(c.req.query("u") ?? "", buscar)) ?? c.json({ codigo: "sin_foto" }, 404, SIN_CACHE));
   rutas.post("/verificar", async (c) => {
     // Exigir JSON impide que otra página web use la sesión del socio.
     if (!(c.req.header("content-type") ?? "").toLowerCase().startsWith("application/json")) return c.json({ codigo: "respuesta_inesperada" }, 415, SIN_CACHE);

@@ -10,6 +10,7 @@ import { rutasDeDropi } from "./rutas-dropi";
 import { avanzar, hoyEnColombia, leerCorrida } from "./captura";
 import { avanzarExploracion } from "./explorar";
 import { rutasDeImagenes } from "./imagenes";
+import { rutasDePaginas } from "./paginas-de-venta";
 import { rutasDeProductos } from "./productos";
 import type { Buscar } from "./oauth";
 import { anotar, responder } from "./paginas";
@@ -79,6 +80,8 @@ export function crearApp(opciones: Opciones & { buscar?: Buscar } = {}) {
   app.route("/api/productos", rutasDeProductos(opciones.buscar));
 
   app.route("/api/imagenes", rutasDeImagenes(opciones.buscar));
+
+  app.route("/api/paginas", rutasDePaginas());
 
   app.all("/api/*", (c) => c.json({ error: "Esa ruta de la API no existe" }, 404));
 

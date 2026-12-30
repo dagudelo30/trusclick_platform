@@ -104,3 +104,25 @@ export async function leerVerificaciones(env: Env): Promise<Verificacion[]> {
   const { results } = await env.DB.prepare("SELECT datos FROM verificaciones_dropi ORDER BY fecha DESC LIMIT 200").bind().all<{ datos: string }>();
   return results.map((f) => JSON.parse(f.datos) as Verificacion);
 }
+
+const FOTOS = "https://d39ru7awumhhs2.cloudfront.net/"; // donde Dropi guarda las fotos del catálogo
+
+export async function buscarProductos(env: Env, texto: string, buscar?: Buscar) {
+  const consultas = await dropi.conectar(env, { buscar });
+  const r = (await consultas.consultar("list_products", { search: texto, page_size: 40, get_stock: true })) as { items?: unknown };
+  return lista(r.items).map((p) => {
+    const { nombre, costo, stock } = leerProducto(p);
+    const foto = lista(p.gallery).map((g) => String(g.urlS3 ?? "")).find((u) => u.startsWith(FOTOS)) ?? null;
+    return { id: String(p.id), nombre, costo, stock, foto };
+  });
+}
+
+/** Solo fotos del catálogo de Dropi: cualquier otra dirección se rechaza. */
+export async function fotoDeDropi(direccion: string, buscar: Buscar = (d, o) => fetch(d, o)): Promise<Response | null> {
+  if (!URL.canParse(direccion) || !new URL(direccion).href.startsWith(FOTOS)) return null;
+  const r = await buscar(new URL(direccion).href, { headers: { accept: "image/*" }, redirect: "manual" }).catch(() => null);
+  const tipo = r?.headers.get("content-type") ?? "";
+  // Al subirlas, algunas quedan sin tipo: el navegador comprueba al abrirla si de verdad es una imagen.
+  if (!r?.ok || !/^(image\/(webp|jpeg|png|avif)|(application|binary)\/octet-stream)/.test(tipo)) return null;
+  return new Response(r.body, { headers: { "content-type": tipo.startsWith("image/") ? tipo : "application/octet-stream", "cache-control": "private, max-age=3600" } });
+}

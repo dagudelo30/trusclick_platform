@@ -160,3 +160,21 @@ it("lee sin inventar cuando Dropi no manda un dato", () => {
   expect(leerProducto({ name: "x" })).toMatchObject({ costo: null, stock: null, sugerido: null, para_cotizar: null });
   expect(leerCotizacion("Cali", null)).toEqual({ ciudad: "Cali", minimo: null, maximo: null, transportadora: null, cotizan: 0, motivo: null });
 });
+
+describe("buscar para una página", () => {
+  const FOTO = "https://d39ru7awumhhs2.cloudfront.net/colombia/products/123/a%20b.webp";
+  it("trae nombre, costo, existencias y foto", async () => {
+    productos = () => SIMPLE.replace("    stock: 528", `    stock: 528\n    gallery[1]{urlS3}:\n      "${FOTO}"`);
+    await conectar();
+    expect(await (await app.request(pedir("/api/dropi/buscar?q=quitamotas", sesion), {}, env)).json()).toEqual({ productos: [{ id: "77", nombre: "quitamotas de mesa", costo: 18_000, stock: 99, foto: null }, { id: "123", nombre: "Quitamotas eléctrico", costo: 16_000, stock: 528, foto: FOTO }] });
+    expect((await app.request(pedir("/api/dropi/buscar?q=a", sesion), {}, env)).status).toBe(400);
+  });
+  it("solo trae fotos del catálogo de Dropi", async () => {
+    const vistas: string[] = [];
+    app = crearApp({ llaves: emisor.llaves, buscar: async (d) => { vistas.push(d); return new Response("bytes", { headers: { "content-type": "image/webp" } }); } });
+    const foto = async (u: string) => (await app.request(pedir(`/api/dropi/foto?u=${encodeURIComponent(u)}`, sesion), {}, env)).status;
+    expect(await foto(FOTO)).toBe(200);
+    for (const mala of ["https://otro.test/a.webp", "http://d39ru7awumhhs2.cloudfront.net/a.webp", "https://d39ru7awumhhs2.cloudfront.net@otro.test/a", "https://d39ru7awumhhs2.cloudfront.net.otro.test/a", "", "file:///etc/passwd"]) expect(await foto(mala), mala).toBe(404);
+    expect(vistas).toEqual([FOTO]);
+  });
+});

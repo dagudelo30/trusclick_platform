@@ -71,6 +71,7 @@ Esquema unificado para D1. Conserva los nombres del plan v4 y agrega las tablas 
 | `imagenes`, `uso_ia` | Las imágenes que hizo cada modelo, para compararlas, y cuánto se gastó de la cuota gratis | 1 |
 | `encargos`, `permisos_externos` | Las imágenes pedidas a ChatGPT mientras llegan, y el permiso renovado, cifrado | 1 |
 | `verificaciones_dropi` | Lo que Dropi dijo de cada producto la última vez que se revisó | 1 |
+| `paginas`, `pagina_fotos` | La ficha de cada página de venta, con la foto real, y las fotos que hizo el modelo | 1 |
 | `decisiones` | Qué producto se eligió o se descartó, quién, cuándo, por qué y hasta cuándo | 1 |
 | `fuentes`, `ejecuciones`, `calidad_datos` | Estado, frescura y resultado de cada conector y de cada control de calidad | 1 |
 
@@ -115,6 +116,7 @@ Lo que existe hoy en `apps/api`. Donde difiera de las secciones anteriores, vale
 - **Qué se mueve.** `explorar.ts` hace trece consultas al día, una por llamada, después de la captura de los cinco; si una falla, sigue con las demás y la reintenta hasta seis veces. `GET /api/productos/explorar` dice qué hay, `GET …/explorar/:fecha/:clave` entrega los productos de una consulta (`nuevos-EC`, `vendidos-US-0`) y `POST …/explorar/avanzar` hace la que sigue. Con los cinco suman unas 21 consultas al día, 640 al mes de las 10.000 del plan.
 - **Taller de imágenes.** `imagenes.ts` le pide cada imagen a Workers AI por el enlace `AI` de `wrangler.json`, sin llaves. La respuesta pasa al navegador sin abrirse, porque el plan gratis da 10 ms de procesador; el navegador la comprime y la devuelve para guardarla en D1. Los modelos, sus tarifas y las escenas están en `config/imagenes.yaml`: agregar otro de Workers AI es agregar una entrada. En el computador no hay modelos.
 - **Dropi.** `servicio.ts` tiene la autorización y la renovación, iguales para DropKiller y Dropi; `dropi.ts` pregunta por un producto cuando un socio toca «Revisar en Dropi». Responde en TOON, no en JSON. En productos con variantes el stock general viene en 0 y se suman las variantes.
+- **Páginas de venta.** Una ficha en JSON trae los textos, las tomas (qué fotos hacer) y las láminas (cómo se arman). El modelo hace las tomas sin texto; `laminas.ts` las compone en el navegador y `plantilla.ts` arma la página como un solo HTML, sin librerías ni tipografías externas. Una toma puede apoyarse en otra, para que el «después» sea la misma prenda del «antes». Los textos no van en el repositorio: la ficha se sube desde la pantalla y vive en la base.
 - **Imágenes con ChatGPT.** `encargos.ts` anota el pedido y lanza `.github/workflows/imagenes.yml`; ese flujo lee y escribe la base por la API de Cloudflare y corre Codex. Es el único proceso fuera del Worker que escribe en la base. Detalle en `docs/12`.
 - **Pruebas.** 102 casos en `apps/api`: cada forma de quedarse fuera, cada ruta, la conexión y la captura con un DropKiller simulado y las piezas del despliegue. Corren en Node, con sesiones firmadas por llaves locales con la misma forma que las de Access.
 

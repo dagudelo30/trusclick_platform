@@ -5,6 +5,7 @@ import Dashboard from "./modules/Dashboard";
 import DataCenter from "./modules/DataCenter";
 import LogisticsIntelligence from "./modules/LogisticsIntelligence";
 import MarketingIntelligence from "./modules/MarketingIntelligence";
+import Paginas from "./modules/Paginas";
 import ProblemIntelligence from "./modules/ProblemIntelligence";
 import ProductDetail from "./modules/ProductDetail";
 import ProductIntelligence from "./modules/ProductIntelligence";
@@ -22,6 +23,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
         <Route path="productos-de-hoy" element={<ProductosDeHoy />} />
+        <Route path="paginas" element={<Paginas />} />
         <Route path="taller-de-imagenes" element={<TallerDeImagenes />} />
         <Route path="product-intelligence" element={<ProductIntelligence />} />
         <Route path="product-intelligence/:id" element={<ProductDetail />} />

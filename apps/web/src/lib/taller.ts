@@ -19,6 +19,9 @@ export const MENSAJES: Record<string, string> = {
   chatgpt_tarde: "ChatGPT no respondió a tiempo. Pídela otra vez.",
   chatgpt_fallo: "ChatGPT no entregó la imagen. El motivo está en GitHub, pestaña Actions.",
   sin_foto: "No se pudo traer la foto del proveedor. Descárgala y súbela tú.",
+  sin_apoyo: "Le falta la foto en que se apoya, que tampoco salió. Haz primero esa.",
+  ficha_mala: "La plataforma no aceptó la ficha. Pásale este aviso a Claude.",
+  no_existe: "Esa página ya no está. Recarga la lista.",
   foto_invalida: "Ese archivo no se pudo leer como imagen.",
   base: "La base de datos no respondió. Prueba de nuevo.",
   sin_respuesta: "No hubo conexión. Prueba de nuevo.",
@@ -26,10 +29,10 @@ export const MENSAJES: Record<string, string> = {
 export const mensajeDelTaller = (codigo: string): string => MENSAJES[codigo] ?? "Algo falló y no se sabe qué. Prueba de nuevo.";
 
 /** Una petición a la API del taller. Si falla, lanza el código que respondió. */
-export async function pedir(ruta: string, cuerpo?: unknown): Promise<Response> {
+export async function pedir(ruta: string, cuerpo?: unknown, base = "/api/imagenes"): Promise<Response> {
   let r: Response;
   try {
-    r = await fetch(`/api/imagenes${ruta}`, cuerpo === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
+    r = await fetch(`${base}${ruta}`, cuerpo === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
   } catch {
     throw new Fallo("sin_respuesta");
   }

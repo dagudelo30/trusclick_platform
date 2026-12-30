@@ -58,17 +58,17 @@ pip install -e "pipelines[dev]"
 pytest pipelines                              # 26 casos de la metodología
 ruff check pipelines
 python -m trusclick.exportar_config --check   # la web usa la misma configuración que config/
-python db/check_migrations.py                 # 29 tablas en una base vacía
+python db/check_migrations.py                 # 31 tablas en una base vacía
 
 cd apps/web
 npm run typecheck
-npm test                                      # 62 casos: la metodología en pantalla da lo mismo que en Python
+npm test                                      # 72 casos: la metodología en pantalla da lo mismo que en Python
 npm run build
 
 cd ../api
 npm ci
 npm run typecheck
-npm test                                      # 126 casos: quién entra, rutas, conexión con DropKiller y Dropi, captura diaria, países, imágenes, decisiones y despliegue
+npm test                                      # 133 casos: quién entra, rutas, conexión con DropKiller y Dropi, captura diaria, países, imágenes, decisiones y despliegue
 npm run empaquetar                            # arma el Worker sin publicarlo
 ```
 

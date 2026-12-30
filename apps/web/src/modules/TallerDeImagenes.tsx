@@ -5,7 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import { Campo, ENLACE, ENTRADA, ErrorBloque, Esqueleto, Estado, Panel, PRINCIPAL, Vacio } from "../components/ui";
 import { fechaCorta } from "../lib/conexion";
 import { num } from "../lib/formato";
-import { agrupar, formatoDe, FORMATOS, marcador, MODELOS, modeloDe, neuronasDe, nombreDeModelo, TALLER, type Encargada, type Guardada } from "../lib/imagenes";
+import { agrupar, ECONOMICO, formatoDe, FORMATOS, marcador, MODELOS, modeloDe, neuronasDe, nombreDeModelo, TALLER, type Encargada, type Guardada } from "../lib/imagenes";
 import { useProductos } from "../lib/productos";
 import { escoger } from "../lib/seleccion";
 import { Fallo, leerImagen, mensajeDelTaller, paraChatgpt, paraGuardar, paraReferencia, pedir } from "../lib/taller";
@@ -102,7 +102,7 @@ export default function TallerDeImagenes() {
   const [claveEscena, setClaveEscena] = useState(TALLER.escenas[0].clave);
   const [instruccion, setInstruccion] = useState(TALLER.escenas[0].texto);
   const [formato, setFormato] = useState(FORMATOS[0].clave);
-  const [modelos, setModelos] = useState<string[]>(MODELOS.filter((m) => m.usa_foto).map((m) => m.clave));
+  const [modelos, setModelos] = useState<string[]>([ECONOMICO]);
   const [conChatgpt, setConChatgpt] = useState(false);
   const [avance, setAvance] = useState<string | null>(null);
   const [avisos, setAvisos] = useState<string[]>([]);
@@ -195,7 +195,7 @@ export default function TallerDeImagenes() {
   return (
     <>
       {!taller.disponible && <ErrorBloque titulo="Faltan los modelos">{mensajeDelTaller("sin_ia")}</ErrorBloque>}
-      <Panel titulo="Nueva comparación" ayuda="La misma escena, hecha por cada modelo que marques. Los de Cloudflare son gratis: cuando se acaba la cuota se detienen y no cobran.">
+      <Panel titulo="Nueva comparación" ayuda="La misma escena, hecha por cada modelo que marques. Viene marcado el más económico; los demás gastan entre 12 y 26 veces más cuota. Cuando se acaba, se detienen y no cobran.">
         <fieldset disabled={avance !== null} className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-4">
             <Campo id="producto" etiqueta="Producto">

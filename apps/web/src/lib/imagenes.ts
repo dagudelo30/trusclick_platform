@@ -11,12 +11,15 @@ export const FORMATOS = TALLER.formatos as Formato[];
 export const modeloDe = (clave: string): Modelo | undefined => MODELOS.find((m) => m.clave === clave);
 export const formatoDe = (clave: string): Formato | undefined => FORMATOS.find((f) => f.clave === clave);
 
-/** Neuronas aproximadas de una imagen, con las tarifas publicadas. La foto de referencia cuenta como un cuadro de 512×512. */
-export function neuronasDe(m: Modelo, f: Formato, conFoto: boolean): number {
+/** El modelo que alcanza para más páginas: es el que se usa si nadie escoge otro. */
+export const ECONOMICO = TALLER.economico;
+
+/** Neuronas aproximadas de una imagen, con las tarifas publicadas. Cada foto de referencia cuenta como un cuadro de 512×512. */
+export function neuronasDe(m: Modelo, f: Formato, fotos: number | boolean): number {
   const t = m.neuronas;
   const cuadros = (f.ancho * f.alto) / (512 * 512);
   const pasos = m.pasos ?? 0;
-  const foto = conFoto && m.usa_foto ? (t.por_foto ?? 0) + (t.por_foto_y_paso ?? 0) * pasos : 0;
+  const foto = m.usa_foto ? ((t.por_foto ?? 0) + (t.por_foto_y_paso ?? 0) * pasos) * Number(fotos) : 0;
   return Math.ceil((t.por_imagen ?? 0) + (t.por_paso ?? 0) * pasos * cuadros + (t.por_cuadro ?? 0) * Math.ceil(cuadros) + (t.por_paso_fijo ?? 0) * pasos + foto);
 }
 

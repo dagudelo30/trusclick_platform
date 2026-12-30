@@ -803,6 +803,7 @@
   },
   "imagenes": {
     "cuota_diaria": 10000,
+    "economico": "klein-4b",
     "conservar_dias": 60,
     "formatos": [
       {
