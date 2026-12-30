@@ -72,7 +72,7 @@ npm run build
 cd ../api
 npm ci
 npm run typecheck
-npm test                                      # 192 casos: quién entra, rutas, conexión con DropKiller y Dropi, captura diaria, países, imágenes, decisiones, tienda, pedidos, campañas, cobros y despliegue
+npm test                                      # 193 casos: quién entra, rutas, conexión con DropKiller y Dropi, captura diaria, países, imágenes, decisiones, tienda, pedidos, campañas, cobros y despliegue
 npm run empaquetar                            # arma los dos Workers sin publicarlos
 ```
 

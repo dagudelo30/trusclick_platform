@@ -1,6 +1,6 @@
 # Trusclick · Estado y decisiones
 
-Actualizado: 29 de diciembre de 2026.
+Actualizado: 30 de diciembre de 2026.
 
 Este archivo es lo primero que lee quien retome el trabajo, sea una persona o una sesión de Claude, y lo último que se actualiza al terminar cada sesión. Si contradice a otro documento, prevalece este.
 
@@ -208,6 +208,8 @@ El POS de 24 indicadores no se construye todavía: la lista se ordena con la uti
 - **25 dic 2026, noche.** Diego activó Zero Trust Free con su tarjeta débito; cobro de cero. Se vuelve a Cloudflare Access como inicio de sesión.
 - **25 dic 2026, paquete de cambios 05.** El Worker valida de nuevo la sesión de Cloudflare Access; se retira el inicio de sesión con GitHub. `/api/me` entrega la dirección de salida de Access y la web la usa en «Cerrar sesión». `docs/10` reescrito con los pasos de Access, lo que mantiene el costo en cero y la historia de las tres variantes. La entrada con Access real queda por confirmar.
 - **29 dic 2026, paquete de cambios 06.** Profit Calculator con la fórmula de Andrés, en Python y en pantalla, con sus casos dorados; valores por defecto que se mueven con barra o se escriben, compartidos (`GET` y `PUT /api/calculadora`, tabla `parametros`, sin migración nueva); precio con barra, precios alternativos, paquetes y efecto de la entrega; enlace desde la ficha de producto y búsqueda en Mercado Libre; la compuerta de economía de los datos sintéticos se calcula en lugar de escribirse a mano; versión 0.3 de la metodología; orden de trabajo nuevo. Probado en Node y con el Worker y la base en local; falta verlo en la plataforma publicada.
+- **30 dic 2026, paquete de cambios 21.3, repositorio completo.** La primera campaña real quedó en Meta con su conjunto y sus fotos, en pausa; los anuncios no, porque la app sigue sin publicar. Si se crean por fuera en ese mismo conjunto, con un nombre que empiece por `TC-<campaña> | <clave> |`, «Seguir donde iba» los adopta. El escritor de anuncios pone los dos signos de las preguntas.
+- **30 dic 2026.** Paquete 21.2 comprobado en GitHub, con CI y Despliegue en verde. Pago adelantado encendido con la llave real de Whop.
 - **29 dic 2026, paquete de cambios 21.2, repositorio completo.** «Anuncios» ya no pide escribir el identificador de la cuenta, que no servía: si el usuario del sistema no tiene cuentas asignadas, dice su nombre y los pasos en Meta.
 - **29 dic 2026.** Paquete 21.1 comprobado en GitHub.
 - **29 dic 2026, paquete de cambios 21.1, repositorio completo.** Primera prueba con la llave real de Whop: la reconoce, y contesta «You are not authorized». «Probar Whop» ahora revisa cada permiso por separado, dice en qué caracteres termina la llave que usa la plataforma y manda el identificador de la cuenta en cada cobro.

@@ -93,7 +93,7 @@ async function crearCreativo(env: Env, buscar: Buscar, cx: ConexionMeta, a: Anun
   }
 }
 
-async function crearEnMeta(env: Env, buscar: Buscar, f: Fila, cx: ConexionMeta, enlace: string): Promise<Resultados> {
+async function crearEnMeta(env: Env, buscar: Buscar, f: Fila, cx: ConexionMeta, enlace: string): Promise<{ leido: Resultados; aviso: string | null }> {
   const m = JSON.parse(f.meta) as EnMeta;
   const guardar = () => env.DB.prepare("UPDATE campanas SET meta = ?, actualizado = ? WHERE id = ?").bind(JSON.stringify(m), new Date().toISOString(), f.id).run();
   const buscarAntes = (m.intentos ?? 0) > 0;
@@ -116,9 +116,28 @@ async function crearEnMeta(env: Env, buscar: Buscar, f: Fila, cx: ConexionMeta, 
   } });
   await guardar();
   const van = (JSON.parse(f.anuncios) as Anuncio[]).filter((a) => a.activo);
+  // Mientras Meta no publique la app, los anuncios se pueden crear por fuera, en este mismo conjunto. Si el nombre empieza
+  // por el de aquí, se adoptan: así la campaña se sigue desde la plataforma.
+  if (buscarAntes) {
+    const hechos = datosDe(exigir(await pedirAMeta(env, buscar, `${m.conjunto}/ads`, undefined, { fields: "id,name", limit: "100" })));
+    for (const a of van) {
+      const suyo = hechos.find((x) => String(x.name).startsWith(`TC-${f.id} | ${a.clave} |`));
+      if (suyo) (m.anuncios ??= {})[a.clave] ??= String(suyo.id);
+    }
+    await guardar();
+  }
+  const faltan: string[] = [];
   for (const a of van) {
+    if (m.anuncios?.[a.clave]) continue;
     const suyo = `TC-${f.id} | ${a.clave} | ${seguro(a.angulo)}`;
-    (m.creativos ??= {})[a.clave] ??= await crearCreativo(env, buscar, cx, a, suyo, (m.imagenes ?? {})[a.clave], enlace);
+    try {
+      (m.creativos ??= {})[a.clave] ??= await crearCreativo(env, buscar, cx, a, suyo, (m.imagenes ?? {})[a.clave], enlace);
+    } catch (e) {
+      // Con la app sin publicar no se pueden agregar más, pero los que ya están sirven.
+      if (!(e instanceof FalloMeta) || e.codigo !== "app_en_desarrollo" || Object.keys(m.anuncios ?? {}).length === 0) throw e;
+      faltan.push(a.titulo);
+      continue;
+    }
     await guardar();
     (m.anuncios ??= {})[a.clave] = await paso(env, buscar, { ya: m.anuncios[a.clave], buscarAntes, donde: `${m.conjunto}/ads`, crear: `${cuenta}/ads`, nombre: suyo, datos: { adset_id: m.conjunto, creative: { creative_id: m.creativos[a.clave] }, status: "PAUSED" } });
     await guardar();
@@ -127,7 +146,7 @@ async function crearEnMeta(env: Env, buscar: Buscar, f: Fila, cx: ConexionMeta, 
   // No basta con que Meta diga que sí: se vuelve a leer lo que quedó guardado.
   const leido = await leerDeMeta(env, buscar, m, false);
   if (leido.presupuesto !== f.presupuesto) throw new FalloMeta("presupuesto_distinto", `Meta guardó ${leido.presupuesto ?? "nada"} y se pidió ${f.presupuesto}`);
-  return leido;
+  return { leido, aviso: faltan.length > 0 ? `Quedaron por fuera: ${faltan.join(", ")}. La app de Meta sigue sin publicar.` : null };
 }
 
 // ---------- Leer cómo va ----------
@@ -310,8 +329,8 @@ export function rutasDeCampanas(buscar: Buscar = (d, o) => fetch(d, o)) {
       return c.env.DB.prepare("UPDATE campanas SET estado = ?, aviso = ?, resultados = ?, revisada = ?, actualizado = ? WHERE id = ? RETURNING *").bind(estado, aviso, resultados && JSON.stringify(resultados), resultados && fecha, fecha, f.id).first<Fila>();
     };
     try {
-      const r = await crearEnMeta(c.env, buscar, tomada, cx, `${direccionDeLaTienda(c.req.url)}/${publicada.ruta}`);
-      return c.json((await paraLaPantalla(c.env, [(await cerrar("creada", null, r)) as Fila]))[0], 200, SIN_CACHE);
+      const { leido, aviso } = await crearEnMeta(c.env, buscar, tomada, cx, `${direccionDeLaTienda(c.req.url)}/${publicada.ruta}`);
+      return c.json((await paraLaPantalla(c.env, [(await cerrar("creada", aviso, leido)) as Fila]))[0], 200, SIN_CACHE);
     } catch (e) {
       const fallo = e instanceof FalloMeta ? e : null;
       await cerrar("incompleta", fallo ? fallo.detalle || fallo.codigo : "La base de datos no respondió", null);

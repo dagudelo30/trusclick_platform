@@ -120,6 +120,16 @@ describe("crear en pausa", () => {
     expect((await crear()).status).toBe(200);
     expect([escritos("campaigns").length, escritos("adsets").length, escritos("ads").length]).toEqual([1, 1, 2]);
   });
+  it("con la app sin publicar, adopta los anuncios creados por fuera y dice cuáles faltaron", async () => {
+    await lista();
+    meta.caso.fallar = { borde: "adcreatives", error: [100, "app that is in development mode", { error_subcode: 1885183 }] };
+    await crear();
+    const conjunto = [...meta.objetos.values()].find((o) => o.tipo === "conjunto") as { id: string };
+    meta.objetos.set("777", { id: "777", tipo: "anuncio", name: "TC-1 | a2 | hecho por fuera", adset_id: conjunto.id, campaign_id: [...meta.objetos.values()].find((o) => o.tipo === "campana")?.id, status: "PAUSED", effective_status: "PAUSED" });
+    meta.objetos.set("778", { id: "778", tipo: "anuncio", name: "Uno ajeno", adset_id: conjunto.id });
+    expect(await (await crear()).json()).toMatchObject({ estado: "creada", aviso: expect.stringContaining("Quedaron por fuera"), resultados: { anuncios: [{ clave: "a2" }] } });
+    expect(escritos("ads")).toHaveLength(0);
+  });
   it("si se pierde la respuesta, busca lo que alcanzó a quedar en lugar de duplicarlo", async () => {
     await lista();
     for (const borde of ["campaigns", "adsets", "ads"]) {
