@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import ArmarCampana from "../components/ArmarCampana";
 import PanelDeMeta from "../components/ConexionMeta";
 import { Afuera, ENLACE, ErrorBloque, Esqueleto, Estado, Panel, SECUNDARIO, Vacio } from "../components/ui";
-import { ANUNCIOS, estadoEnMeta, fechaDeSalida, lecturaDe, LECTURAS, type Campana } from "../lib/anuncios";
+import { ANUNCIOS, APP_CERRADA, estadoEnMeta, faltaLaApp, fechaDeSalida, lecturaDe, LECTURAS, type Campana } from "../lib/anuncios";
 import { explicarCampana, pedirCampanas, type DatosDeCampanas } from "../lib/campanas-api";
 import { fechaCorta } from "../lib/conexion";
 import { cop, num } from "../lib/formato";
@@ -34,7 +34,7 @@ function Tarjeta({ c, cuenta, vende, cambiar, abrir, recargar }: { c: Campana; c
       </div>
       {encendida && !vende && <p className="mt-3 text-sm text-riesgo">Está encendida y la página no está vendiendo. Páusala, o completa los datos en <Link className={ENLACE} to="/tienda">Tienda</Link>.</p>}
       {apagados && <p className="mt-3 text-sm text-riesgo">La campaña está encendida, pero sus anuncios siguen en pausa: así no sale nada. Enciende también el conjunto y los anuncios.</p>}
-      {c.aviso && <p className="mt-2 text-sm text-riesgo">{c.aviso}</p>}
+      {c.aviso && <p className="mt-2 text-sm text-riesgo">{faltaLaApp(c) ? APP_CERRADA : c.aviso}</p>}
       {c.estado === "creada" && r && (
         <>
           <dl className="cifras mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-5">
@@ -51,7 +51,7 @@ function Tarjeta({ c, cuenta, vende, cambiar, abrir, recargar }: { c: Campana; c
       )}
       {fallo && <p role="alert" className="mt-2 text-sm text-riesgo">{fallo}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {c.estado !== "creada" && c.estado !== "creando" && <button type="button" className={SECUNDARIO} disabled={ocupado} onClick={() => abrir(c.id)}>{c.estado === "incompleta" ? "Seguir donde iba" : "Abrir"}</button>}
+        {c.estado !== "creada" && c.estado !== "creando" && <button type="button" className={SECUNDARIO} disabled={ocupado} onClick={() => abrir(c.id)}>{faltaLaApp(c) ? "Subir los anuncios" : c.estado === "incompleta" ? "Seguir donde iba" : "Abrir"}</button>}
         {c.estado === "creada" && boton("Ver cómo va", () => void mandar("/revisar", (x) => cambiar(x as Campana)))}
         {encendida && boton("Pausar", () => { if (window.confirm("¿Pausar esta campaña en Meta? Se puede volver a prender allá.")) void mandar("/pausar", (x) => cambiar(x as Campana)); })}
         {c.estado !== "borrador" && boton("Hacer una copia", () => void mandar("/copiar", async (x) => { await recargar(); abrir((x as Campana).id); }))}
@@ -88,10 +88,11 @@ export default function Anuncios() {
   const pagina = abierta?.pagina ?? Number(direccion.get("pagina"));
   const conexion = datos.tiene_token ? <PanelDeMeta guardada={datos.conexion} alGuardar={async () => { await Promise.all([cargar(), tienda.cargar()]); }} /> : <ErrorBloque titulo="Meta todavía no está conectado">Falta el token. Guárdalo en los secretos de GitHub con el nombre META_ACCESS_TOKEN y vuelve a lanzar el Despliegue.</ErrorBloque>;
 
+  const ruta = publicadas.find((p) => p.pagina === pagina)?.ruta;
   if (pagina) return (
     <>
       {conexion}
-      <ArmarCampana key={`${pagina}`} pagina={pagina} campana={abierta} abierta={vende(pagina)} marca={vendedor.marca} conectada={datos.conexion !== null} volver={() => setDireccion({})}
+      <ArmarCampana key={`${pagina}`} pagina={pagina} campana={abierta} abierta={vende(pagina)} marca={vendedor.marca} cuenta={datos.conexion?.cuenta ?? null} enlace={ruta ? `${tienda.datos.direccion}/${ruta}` : null} volver={() => setDireccion({})}
         alCambiar={async (c) => { cambiar(c); if (c.estado === "creada") setDireccion({}); else { setDireccion({ id: String(c.id) }); await cargar(); } }} />
     </>
   );

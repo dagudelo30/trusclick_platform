@@ -1,7 +1,7 @@
 // Un borrador: los anuncios se escriben, se corrigen y se aprueban aquí. El botón final crea todo en pausa.
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ANUNCIOS, DESCRIPCION, fechaDeSalida, presupuestoSugerido, salidaDe, type Anuncio, type Campana } from "../lib/anuncios";
+import { ANUNCIOS, APP_CERRADA, DESCRIPCION, faltaLaApp, fechaDeSalida, presupuestoSugerido, salidaDe, type Anuncio, type Campana } from "../lib/anuncios";
 import { escribirAnuncios, explicarCampana, pedirCampanas } from "../lib/campanas-api";
 import { cop, num } from "../lib/formato";
 import { armarImagenDeAnuncio } from "../lib/laminas";
@@ -9,6 +9,7 @@ import { cpaMaximo } from "../lib/metodologia";
 import type { Ficha } from "../lib/pagina";
 import { pedir } from "../lib/taller";
 import { useValores } from "../lib/valores";
+import SubirAMano from "./SubirAMano";
 import { Campo, ENLACE, ENTRADA, ErrorBloque, Esqueleto, Estado, Panel, PRINCIPAL, SECUNDARIO } from "./ui";
 
 interface Pagina { id: number; nombre: string; ficha: Ficha; fotos: { clave: string }[] }
@@ -48,7 +49,7 @@ function Tarjeta({ a, foto, claves, marca, cambiar, fija }: { a: Anuncio; foto: 
   );
 }
 
-export default function ArmarCampana({ pagina: idPagina, campana, abierta, marca, conectada, volver, alCambiar }: { pagina: number; campana: Campana | null; abierta: boolean; marca: string; conectada: boolean; volver: () => void; alCambiar: (c: Campana) => Promise<void> }) {
+export default function ArmarCampana({ pagina: idPagina, campana, abierta, marca, cuenta, enlace, volver, alCambiar }: { pagina: number; campana: Campana | null; abierta: boolean; marca: string; cuenta: string | null; enlace: string | null; volver: () => void; alCambiar: (c: Campana) => Promise<void> }) {
   const { valores, origen } = useValores();
   const [pagina, setPagina] = useState<Pagina | null>(null);
   const [fotos, setFotos] = useState<Record<string, string>>({});
@@ -57,6 +58,8 @@ export default function ArmarCampana({ pagina: idPagina, campana, abierta, marca
   const [diario, setDiario] = useState<string>(campana ? String(campana.presupuesto) : "");
   const [avance, setAvance] = useState<string | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
+  const conectada = cuenta !== null;
+  const aMano = campana !== null && cuenta !== null && enlace !== null && faltaLaApp(campana);
   const fija = campana !== null && campana.estado !== "borrador"; // si Meta ya tiene una parte, los textos no se tocan
 
   useEffect(() => {
@@ -94,7 +97,7 @@ export default function ArmarCampana({ pagina: idPagina, campana, abierta, marca
   });
   const guardar = async (cuales = anuncios): Promise<Campana> => (await (await pedirCampanas("/guardar", { ...(campana ? { id: campana.id } : {}), pagina: idPagina, anuncios: cuales, presupuesto, cpa_maximo: cpa })).json()) as Campana;
   const crear = () => {
-    if (!window.confirm(`Se va a crear en Meta una campaña en pausa, con ${van.length} ${van.length === 1 ? "anuncio" : "anuncios"} y ${cop(presupuesto)} al día en toda la campaña. Queda programada para el ${fechaDeSalida(salidaDe(new Date()))} a las ${ANUNCIOS.hora_de_salida} a. m., pero solo sale si la enciendes en Meta. ¿La creo?`)) return;
+    if (!aMano && !window.confirm(`Se va a crear en Meta una campaña en pausa, con ${van.length} ${van.length === 1 ? "anuncio" : "anuncios"} y ${cop(presupuesto)} al día en toda la campaña. Queda programada para el ${fechaDeSalida(salidaDe(new Date()))} a las ${ANUNCIOS.hora_de_salida} a. m., pero solo sale si la enciendes en Meta. ¿La creo?`)) return;
     void hacer("Guardando…", async () => {
       const c = fija && campana ? campana : await guardar();
       try {
@@ -116,10 +119,10 @@ export default function ArmarCampana({ pagina: idPagina, campana, abierta, marca
       <button type="button" className={`text-sm ${ENLACE}`} disabled={avance !== null} onClick={volver}>← Todas las campañas</button>
       <Panel titulo={`Anuncios de ${pagina.nombre}`} ayuda="Usan las fotos que ya tiene la página. El modelo escribe el texto y tú lo apruebas; el precio y las condiciones no los escribe él.">
         {!abierta && <p className="mb-4 max-w-[75ch] text-sm text-tinta"><Estado tono="alerta">La página no está vendiendo</Estado> <span className="ml-1">Está en prueba, pausada o sin publicar. Puedes dejar la campaña lista en pausa, pero no la enciendas: pagarías visitas que no pueden comprar. Se arregla en <Link className={ENLACE} to="/tienda">Tienda</Link>.</span></p>}
-        {fija && <p className="mb-4 text-sm text-tinta"><Estado tono="alerta">A medio crear</Estado> <span className="ml-1">{campana?.aviso ?? "No terminó."} Los textos ya no se cambian aquí; para cambiarlos, haz una copia desde la lista.</span></p>}
+        {fija && <p className="mb-4 text-sm text-tinta"><Estado tono="alerta">A medio crear</Estado> <span className="ml-1">{campana && faltaLaApp(campana) ? APP_CERRADA : (campana?.aviso ?? "No terminó.")} Los textos ya no se cambian aquí; para cambiarlos, haz una copia desde la lista.</span></p>}
         <div className="grid gap-4 sm:grid-cols-3">
-          <Campo id="c-costo" etiqueta="Costo del producto"><input id="c-costo" className={ENTRADA} inputMode="numeric" disabled={fija} placeholder="Lo que cobra el proveedor" value={costo} onChange={(e) => setCosto(e.target.value.replace(/\D/g, ""))} /></Campo>
-          <Campo id="c-diario" etiqueta="Presupuesto al día"><input id="c-diario" className={ENTRADA} inputMode="numeric" disabled={fija} value={diario} placeholder={cpa && cpa > 0 ? `Sugerido: ${num(presupuestoSugerido(cpa))}` : ""} onChange={(e) => setDiario(e.target.value.replace(/\D/g, ""))} /></Campo>
+          <Campo id="c-costo" etiqueta="Costo del producto"><input id="c-costo" autoComplete="off" className={ENTRADA} inputMode="numeric" disabled={fija} placeholder="Lo que cobra el proveedor" value={costo} onChange={(e) => setCosto(e.target.value.replace(/\D/g, ""))} /></Campo>
+          <Campo id="c-diario" etiqueta="Presupuesto al día"><input id="c-diario" autoComplete="off" className={ENTRADA} inputMode="numeric" disabled={fija} value={diario} placeholder={cpa && cpa > 0 ? `Sugerido: ${num(presupuestoSugerido(cpa))}` : ""} onChange={(e) => setDiario(e.target.value.replace(/\D/g, ""))} /></Campo>
           <div className="cifras self-end text-sm text-tinta">{cpa === null ? <span className="text-tenue">Escribe el costo para saber cuánto puedes pagar por pedido.</span> : cpa <= 0 ? <Estado tono="riesgo">No queda para anuncios</Estado> : <>CPA máximo <span className="font-semibold">{cop(cpa)}</span><span className="block text-tenue">vendiendo una a {cop(precio)}{origen === "equipo" ? ", con sus valores de la calculadora" : ""}</span></>}</div>
         </div>
         {cpa !== null && cpa > 0 && presupuesto > 0 && <p className="cifras mt-3 max-w-[75ch] text-sm text-tenue">A {cop(presupuesto)} al día, en {num(Math.ceil((3 * cpa) / presupuesto))} días habrás gastado tres veces el CPA máximo. Ahí ya se puede decidir: con 0 o 1 pedido se apaga, con 6 o más se le sube. El tope de la plataforma es {cop(ANUNCIOS.tope_diario)} al día.</p>}
@@ -130,13 +133,13 @@ export default function ArmarCampana({ pagina: idPagina, campana, abierta, marca
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {!fija && <button type="button" className={anuncios.length === 0 ? PRINCIPAL : SECUNDARIO} disabled={avance !== null || claves.length === 0 || cpa === null || cpa <= 0} onClick={() => void escribir()}>{anuncios.length === 0 ? `Escribir ${ANUNCIOS.cuantos} anuncios` : "Escribir otros"}</button>}
           {!fija && anuncios.length > 0 && <button type="button" className={SECUNDARIO} disabled={avance !== null || !cpa || cpa <= 0} onClick={() => void hacer("Guardando…", async () => alCambiar(await guardar()))}>Guardar borrador</button>}
-          {anuncios.length > 0 && <button type="button" className={PRINCIPAL} disabled={avance !== null || van.length === 0 || !listas || !conectada || !cpa || cpa <= 0 || presupuesto > ANUNCIOS.tope_diario} onClick={crear}>{fija ? "Seguir donde iba" : "Crear campaña en pausa"}</button>}
+          {anuncios.length > 0 && !aMano && <button type="button" className={PRINCIPAL} disabled={avance !== null || van.length === 0 || !listas || !conectada || !cpa || cpa <= 0 || presupuesto > ANUNCIOS.tope_diario} onClick={crear}>{fija ? "Seguir donde iba" : "Crear campaña en pausa"}</button>}
           <p role="status" className="text-sm text-tenue">{avance ?? (!conectada ? "Primero conecta Meta, arriba." : presupuesto > ANUNCIOS.tope_diario ? "El presupuesto pasa el tope." : anuncios.length === 0 ? "Cuesta uno o dos centavos de dólar." : "")}</p>
         </div>
       </Panel>
-      <ul className="grid gap-4 xl:grid-cols-2">
+      {aMano ? <SubirAMano c={campana} cuenta={cuenta} enlace={enlace} fotos={fotos} ocupado={avance !== null} reconocer={crear} /> : <ul className="grid gap-4 xl:grid-cols-2">
         {anuncios.map((a) => <Tarjeta key={a.clave} a={a} foto={fotos[a.toma]} claves={claves} marca={marca} fija={fija} cambiar={(x) => setAnuncios((todos) => todos.map((y) => (y.clave === a.clave ? { ...y, ...x } : y)))} />)}
-      </ul>
+      </ul>}
     </>
   );
 }

@@ -12,7 +12,7 @@ export const pedirCampanas = (ruta: string, cuerpo?: unknown) => pedir(ruta, cue
 const MENSAJES: Record<string, string> = {
   sin_meta: "Falta el token de Meta. Guárdalo en los secretos de GitHub con el nombre META_ACCESS_TOKEN y vuelve a lanzar el Despliegue.",
   token_malo: "Meta ya no acepta el token. Genera otro en el usuario del sistema «trusclick» y reemplázalo en los secretos de GitHub.",
-  app_en_desarrollo: "La app de Meta sigue en modo de desarrollo, y así no deja crear anuncios. En developers.facebook.com, ponle el enlace de privacidad de la tienda y publícala. Después toca «Seguir donde iba».",
+  app_en_desarrollo: "Meta no encontró anuncios de esta campaña, y no deja crearlos desde aquí mientras nuestra app siga sin publicar. La campaña y el conjunto sí quedaron, en pausa. Abajo están los anuncios listos para subirlos a mano.",
   sin_ciclo_de_vida: "Meta no aceptó la estrategia de ciclo de vida en esta cuenta.",
   sin_permiso: "Al usuario del sistema «trusclick» le falta un permiso o que le asignen la cuenta, la página o el pixel, en el administrador comercial de Meta.",
   limite: "Meta pidió esperar por tantas consultas seguidas. Prueba en unos minutos; lo hecho no se pierde.",

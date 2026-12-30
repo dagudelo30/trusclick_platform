@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { fechaDeSalida, salidaDe, type Campana } from "../../web/src/lib/anuncios";
+import { APP_CERRADA, fechaDeSalida, salidaDe, type Campana } from "../../web/src/lib/anuncios";
 import { fichaDePrueba } from "../../web/src/lib/ficha-de-prueba";
 import { baseReal, dondeSeUsa } from "./base-de-prueba.mjs";
 import { revisarCampanas } from "./campanas";
@@ -120,7 +120,7 @@ describe("crear en pausa", () => {
     await lista();
     meta.caso.fallar = { borde: "adcreatives", error: [100, "Ads creative post was created by an app that is in development mode", { error_subcode: 1885183 }] };
     expect(await (await crear()).json()).toMatchObject({ codigo: "app_en_desarrollo" });
-    expect((await campanas())[0]).toMatchObject({ estado: "incompleta", aviso: expect.stringContaining("development mode") });
+    expect((await campanas())[0]).toMatchObject({ estado: "incompleta", aviso: APP_CERRADA, conjunto_meta: expect.any(String) });
     meta.caso.fallar = null;
     expect((await crear()).status).toBe(200);
     expect([escritos("campaigns").length, escritos("adsets").length, escritos("ads").length]).toEqual([1, 1, 2]);
@@ -161,6 +161,15 @@ describe("crear en pausa", () => {
     expect(r.campana_meta).not.toBe("501");
     expect(escritos("ads")).toMatchObject([{ creative: { creative_id: "900" }, status: "PAUSED" }]);
     expect(meta.objetos.get("501")).toMatchObject({ status: "PAUSED", name: "TC-1 | Lámpara de prueba" }); // la vieja no se toca
+  });
+  it("si en Meta ya le pasaron el presupuesto a la campaña vieja, sigue con esa misma", async () => {
+    await lista();
+    meta.objetos.set("501", { id: "501", tipo: "campana", name: "TC-1 | 31/12", daily_budget: 45_000, status: "PAUSED" });
+    meta.objetos.set("502", { id: "502", tipo: "conjunto", name: "TC-1 | x", campaign_id: "501", attribution_spec: [{ event_type: "CLICK_THROUGH", window_days: 1 }], start_time: "2026-12-31T06:00:00-0500", status: "PAUSED" });
+    for (const clave of ["a1", "a2"]) meta.objetos.set(`60${clave}`, { id: `60${clave}`, tipo: "anuncio", name: `TC-1 | ${clave} | x`, adset_id: "502", creative: { creative_id: "900" }, status: "ACTIVE" });
+    await env.DB.prepare("UPDATE campanas SET estado = 'incompleta', meta = json_patch(meta, ?)").bind(JSON.stringify({ campana: "501", conjunto: "502", intentos: 2 })).run();
+    expect(await (await crear()).json()).toMatchObject({ estado: "creada", campana_meta: "501", aviso: null, resultados: { anuncios: [{ clave: "a1" }, { clave: "a2" }] } });
+    expect(["campaigns", "adsets", "ads"].flatMap(escritos)).toEqual([]);
   });
   it("si se pierde la respuesta, busca lo que alcanzó a quedar en lugar de duplicarlo", async () => {
     await lista();

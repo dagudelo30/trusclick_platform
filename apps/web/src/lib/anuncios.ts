@@ -7,6 +7,14 @@ import type { Ficha } from "./pagina";
 
 export const ANUNCIOS = config.anuncios;
 /** Va debajo del título en todos los anuncios. No la escribe el modelo: es una condición de venta. */
+/** Van pegadas al enlace de cada anuncio. Son las que dicen después de cuál salió cada pedido. */
+export const ETIQUETAS = "utm_source=meta&utm_medium=paid&utm_campaign={{campaign.id}}&utm_content={{ad.id}}&utm_term={{adset.id}}";
+export const seguro = (nombre: string): string => nombre.replace(/[|{}]/g, " ").slice(0, 60);
+/** Lo que va antes de la segunda barra es lo que se usa para reconocerlo. */
+export const nombreDeAnuncio = (campana: number, a: { clave: string; angulo: string }): string => `TC-${campana} | ${a.clave} | ${seguro(a.angulo)}`;
+/** Así queda el aviso de una campaña cuando lo único que falta es que Meta publique la app. */
+export const APP_CERRADA = "Meta no deja crear los anuncios desde aquí mientras nuestra app siga sin publicar. La campaña y el conjunto sí quedaron, en pausa.";
+export const faltaLaApp = (c: Campana): boolean => c.estado === "incompleta" && c.conjunto_meta !== null && c.salida !== null && (c.aviso === APP_CERRADA || /development mode/i.test(c.aviso ?? ""));
 export const DESCRIPCION = "Pagas al recibir, envío incluido";
 
 export interface Anuncio { clave: string; angulo: string; toma: string; titulo_imagen: string; tono: "claro" | "oscuro"; texto: string; titulo: string; activo: boolean }
@@ -14,7 +22,7 @@ export type EstadoDeCampana = "borrador" | "creando" | "incompleta" | "creada";
 export interface Resultados { estado: string; presupuesto: number | null; gasto: number; impresiones: number; clics: number; anuncios: { clave: string; estado: string; gasto: number; impresiones: number; clics: number }[] }
 export interface Campana {
   id: number; pagina: number; nombre: string; anuncios: Anuncio[]; presupuesto: number; cpa_maximo: number; estado: EstadoDeCampana; aviso: string | null;
-  campana_meta: string | null; imagenes: string[]; salida: string | null; resultados: Resultados | null; revisada: string | null; fecha: string;
+  campana_meta: string | null; imagenes: string[]; conjunto_meta: string | null; salida: string | null; resultados: Resultados | null; revisada: string | null; fecha: string;
   pedidos: { total: number; por_anuncio: Record<string, number> };
 }
 

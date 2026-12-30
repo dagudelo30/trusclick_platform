@@ -1,7 +1,7 @@
 // Campañas de Meta: escribir los anuncios, crear la campaña en pausa y leer cómo le va. Nada de aquí enciende una
 // campaña ni le sube el presupuesto: eso lo hace una persona en el administrador de anuncios.
 import { Hono } from "hono";
-import { ANUNCIOS, DESCRIPCION, fechaDeSalida, leerAnuncios, mensajesDeAnuncios, salidaDe, type Anuncio, type Campana, type EstadoDeCampana, type Resultados } from "../../web/src/lib/anuncios";
+import { ANUNCIOS, APP_CERRADA, DESCRIPCION, ETIQUETAS, fechaDeSalida, leerAnuncios, mensajesDeAnuncios, nombreDeAnuncio, salidaDe, seguro, type Anuncio, type Campana, type EstadoDeCampana, type Resultados } from "../../web/src/lib/anuncios";
 import { ESCRITOR } from "../../web/src/lib/escritor";
 import type { Ficha } from "../../web/src/lib/pagina";
 import { dropi, encontrar, leerProducto } from "./dropi";
@@ -62,7 +62,6 @@ async function opciones(env: Env, buscar: Buscar, pedida: string | null) {
 
 // ---------- Crear ----------
 
-const seguro = (nombre: string) => nombre.replace(/[|{}]/g, " ").slice(0, 60);
 const nombreDe = (f: Fila, salida: string) => `TC-${f.id} | ${fechaDeSalida(salida)} | ${seguro(f.nombre)} | CBO`;
 
 /** Un paso ya hecho no se repite. Si antes hubo una respuesta dudosa, primero se busca por el nombre, que es único. */
@@ -84,8 +83,7 @@ async function crearCreativo(env: Env, buscar: Buscar, cx: ConexionMeta, a: Anun
         page_id: cx.pagina, ...(cx.instagram ? { instagram_user_id: cx.instagram } : {}),
         link_data: { image_hash: imagen, link: enlace, message: a.texto, name: a.titulo, description: DESCRIPCION, call_to_action: { type: ANUNCIOS.boton, value: { link: enlace } } },
       },
-      // Estas etiquetas son las que dicen después de qué anuncio salió cada pedido.
-      url_tags: "utm_source=meta&utm_medium=paid&utm_campaign={{campaign.id}}&utm_content={{ad.id}}&utm_term={{adset.id}}",
+      url_tags: ETIQUETAS,
       degrees_of_freedom_spec: { creative_features_spec: Object.fromEntries(apagadas.map((k) => [k, { enroll_status: "OPT_OUT" }])) },
       contextual_multi_ads: { enroll_status: "OPT_OUT" },
     });
@@ -109,6 +107,14 @@ async function crearEnMeta(env: Env, buscar: Buscar, f: Fila, cx: ConexionMeta, 
 
   // Quedó a medias con otra forma: se arma una campaña nueva y se aprovechan los anuncios que la vieja ya tenga.
   // La vieja se queda en Meta, en pausa; borrarla es de una persona.
+  // Si alguien ya le pasó el presupuesto a la campaña en Meta, se sigue con esa misma.
+  if (m.campana && m.conjunto && m.forma !== FORMA) {
+    const [c, s] = [exigir(await pedirAMeta(env, buscar, m.campana, undefined, { fields: "daily_budget" })), exigir(await pedirAMeta(env, buscar, m.conjunto, undefined, { fields: "start_time" }))];
+    if (Number(c.daily_budget) > 0) {
+      m.forma = FORMA;
+      m.salida = typeof s.start_time === "string" ? s.start_time : undefined;
+    }
+  }
   if (m.campana && m.forma !== FORMA) {
     if (m.conjunto) {
       const hechos = datosDe(exigir(await pedirAMeta(env, buscar, `${m.conjunto}/ads`, undefined, { fields: "id,name,creative{id}", limit: "100" })));
@@ -170,7 +176,7 @@ async function crearEnMeta(env: Env, buscar: Buscar, f: Fila, cx: ConexionMeta, 
   let cerrada: FalloMeta | null = null;
   for (const a of van) {
     if (m.anuncios?.[a.clave]) continue;
-    const suyo = `TC-${f.id} | ${a.clave} | ${seguro(a.angulo)}`;
+    const suyo = nombreDeAnuncio(f.id, a);
     try {
       (m.creativos ??= {})[a.clave] ??= await crearCreativo(env, buscar, cx, a, suyo, (m.imagenes ?? {})[a.clave], enlace);
       await guardar();
@@ -255,7 +261,7 @@ async function paraLaPantalla(env: Env, filas: Fila[]): Promise<Campana[]> {
     const vencida = f.estado === "creando" && Date.now() - Date.parse((filas[i] as Fila & { actualizado: string }).actualizado) > CREANDO_VENCE;
     return {
       id: f.id, pagina: f.pagina, nombre: f.nombre, presupuesto: f.presupuesto, cpa_maximo: f.cpa_maximo, aviso: f.aviso, revisada: f.revisada, fecha: f.fecha, estado: vencida ? "incompleta" : f.estado,
-      anuncios: JSON.parse(f.anuncios) as Anuncio[], campana_meta: m.campana ?? null, salida: m.forma === FORMA ? (m.salida ?? null) : null, imagenes: Object.keys(m.imagenes ?? {}), resultados: f.resultados ? (JSON.parse(f.resultados) as Resultados) : null,
+      anuncios: JSON.parse(f.anuncios) as Anuncio[], campana_meta: m.campana ?? null, conjunto_meta: m.conjunto ?? null, salida: m.forma === FORMA ? (m.salida ?? null) : null, imagenes: Object.keys(m.imagenes ?? {}), resultados: f.resultados ? (JSON.parse(f.resultados) as Resultados) : null,
       pedidos: { total: p?.total ?? 0, por_anuncio: Object.fromEntries(Object.entries(m.anuncios ?? {}).map(([clave, id]) => [clave, p?.por_anuncio[id] ?? 0])) },
     };
   });
@@ -385,7 +391,7 @@ export function rutasDeCampanas(buscar: Buscar = (d, o) => fetch(d, o)) {
       return c.json((await paraLaPantalla(c.env, [(await cerrar("creada", aviso, leido)) as Fila]))[0], 200, SIN_CACHE);
     } catch (e) {
       const fallo = e instanceof FalloMeta ? e : null;
-      await cerrar("incompleta", fallo ? fallo.detalle || fallo.codigo : "La base de datos no respondió", null);
+      await cerrar("incompleta", fallo ? (fallo.codigo === "app_en_desarrollo" ? APP_CERRADA : fallo.detalle || fallo.codigo) : "La base de datos no respondió", null);
       throw e;
     }
   });
