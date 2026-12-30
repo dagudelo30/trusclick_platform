@@ -4,7 +4,7 @@ import { Fallo, MENSAJES as DEL_TALLER, pedir } from "./taller";
 
 export interface ConexionMeta { cuenta: string; pagina: string; pixel: string; instagram: string | null }
 export interface Opcion { id: string; nombre: string }
-export interface OpcionesDeMeta { cuentas: (Opcion & { moneda: string; activa: boolean; minimo: number | null })[]; cuenta: string | null; paginas: Opcion[]; pixeles: Opcion[]; instagram: Opcion[] }
+export interface OpcionesDeMeta { usuario?: string | null; cuentas: (Opcion & { moneda: string; activa: boolean; minimo: number | null })[]; cuenta: string | null; paginas: Opcion[]; pixeles: Opcion[]; instagram: Opcion[] }
 export interface DatosDeCampanas { conexion: ConexionMeta | null; tiene_token: boolean; campanas: Campana[] }
 
 export const pedirCampanas = (ruta: string, cuerpo?: unknown) => pedir(ruta, cuerpo, "/api/campanas");

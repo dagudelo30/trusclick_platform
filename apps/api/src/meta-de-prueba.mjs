@@ -1,6 +1,6 @@
 // Un Meta simulado, con la forma de las respuestas reales de su API. Sirve para las pruebas y para el computador.
 export function crearMeta() {
-  const caso = { moneda: "COP", token: "token-de-prueba", fallar: null, perder: null, desconocida: "image_uncrop", presupuesto: null };
+  const caso = { sinCuentas: false, moneda: "COP", token: "token-de-prueba", fallar: null, perder: null, desconocida: "image_uncrop", presupuesto: null };
   const visto = { escrituras: [], rutas: [] };
   const objetos = new Map(); // id → lo que se creó
   let n = 120_250_000_000_000_000n;
@@ -17,7 +17,8 @@ export function crearMeta() {
       if (u.search.includes("access_token")) return error(1, "el token no va en la dirección");
       if (solicitud.headers.get("authorization") !== `Bearer ${caso.token}`) return error(190, "Error validating access token", {}, 401);
       if (solicitud.method === "GET") {
-        if (ruta === "me/adaccounts") return json({ data: [{ account_id: "2690000000001", name: "Cuenta de prueba", currency: caso.moneda, account_status: 1, min_daily_budget: 3465 }] });
+        if (ruta === "me") return json({ id: "1220000000001", name: "usuario-de-prueba" });
+        if (ruta === "me/adaccounts") return json({ data: caso.sinCuentas ? [] : [{ account_id: "2690000000001", name: "Cuenta de prueba", currency: caso.moneda, account_status: 1, min_daily_budget: 3465 }] });
         if (ruta.endsWith("/promote_pages")) return json({ data: [{ id: "1510000000001", name: "Marca" }] });
         if (ruta === "me/accounts") return error(200, "Requires pages_show_list permission", {}, 403);
         if (ruta.endsWith("/adspixels")) return json({ data: [{ id: "1050000000001", name: "Pixel" }] });

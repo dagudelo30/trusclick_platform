@@ -42,6 +42,11 @@ export async function leerConexion(env: Env): Promise<ConexionMeta | null> {
 async function opciones(env: Env, buscar: Buscar, pedida: string | null) {
   const cuentas = datosDe(exigir(await pedirAMeta(env, buscar, "me/adaccounts", undefined, { fields: "account_id,name,currency,account_status,min_daily_budget", limit: "50" })))
     .map((c) => ({ id: String(c.account_id), nombre: String(c.name ?? c.account_id), moneda: String(c.currency ?? ""), activa: c.account_status === 1, minimo: Number(c.min_daily_budget) || null }));
+  if (cuentas.length === 0) {
+    // Sin cuentas no hay nada que escoger. El nombre dice a qué usuario del sistema hay que asignárselas.
+    const yo = await pedirAMeta(env, buscar, "me", undefined, { fields: "name" });
+    return { cuentas, cuenta: null, paginas: [], pixeles: [], instagram: [], usuario: "codigo" in yo ? null : String(yo.cuerpo.name ?? "") || null };
+  }
   const cuenta = cuentas.find((c) => c.id === pedida)?.id ?? (cuentas.length === 1 ? cuentas[0].id : null);
   const leer = async (ruta: string, fields: string) => {
     const r = await pedirAMeta(env, buscar, ruta, undefined, { fields, limit: "50" });

@@ -56,6 +56,10 @@ const crear = (presupuesto = 45_000, extra: object = {}) => enviar("/campanas/1/
 const escritos = (borde: string) => meta.visto.escrituras.filter(([r]) => r.endsWith(`/${borde}`)).map(([, d]) => d as Record<string, unknown>);
 
 describe("conexión con Meta", () => {
+  it("sin una cuenta asignada, dice a qué usuario de Meta hay que asignársela", async () => {
+    meta.caso.sinCuentas = true;
+    expect(await leer("/conexion")).toMatchObject({ cuentas: [], cuenta: null, usuario: "usuario-de-prueba" });
+  });
   it("muestra lo que el token alcanza a ver; lo que no puede leer llega vacío, no rompe", async () => {
     expect(await leer("/conexion")).toEqual({ cuentas: [{ id: CUENTA.cuenta, nombre: "Cuenta de prueba", moneda: "COP", activa: true, minimo: 3465 }], cuenta: CUENTA.cuenta, paginas: [{ id: CUENTA.pagina, nombre: "Marca" }], pixeles: [{ id: CUENTA.pixel, nombre: "Pixel" }], instagram: [] });
   });
