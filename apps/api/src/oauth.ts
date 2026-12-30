@@ -1,16 +1,17 @@
 // Autorización de un servidor MCP, según su especificación (2025-11-25): se descubre dónde autoriza el
 // servicio, la plataforma se registra como cliente y la persona aprueba en la página del servicio. La
-// contraseña se escribe allá; aquí solo llegan permisos. No sabe nada de DropKiller ni de la base.
+// contraseña se escribe allá; aquí solo llegan permisos. No sabe nada de cada servicio ni de la base.
 import { aleatorio, huella } from "./cifrado";
 
 /** Los textos para la persona están en apps/web/src/lib/conexion.ts. */
 export type Codigo =
   | "sin_llave" | "sin_conectar" | "sin_respuesta" | "respuesta_inesperada" | "sin_registro" | "sin_pkce"
   | "cancelada" | "autorizacion_vencida" | "rechazada" | "sin_renovacion" | "permiso_vencido" | "ocupada"
-  | "sin_plan" | "sin_cupo" | "herramienta_fallo" | "base";
+  | "sin_plan" | "sin_cupo" | "herramienta_fallo" | "otro_pais" | "base";
 
 export class ErrorConexion extends Error {
-  constructor(readonly codigo: Codigo, detalle = "") {
+  /** «respuesta» es lo que dijo la herramienta al fallar. No va en el mensaje, para que no llegue a los registros. */
+  constructor(readonly codigo: Codigo, detalle = "", readonly respuesta = "") {
     super(detalle ? `${codigo}: ${detalle}` : codigo);
     this.name = "ErrorConexion";
   }

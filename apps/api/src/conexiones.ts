@@ -1,7 +1,7 @@
-// Rutas de la conexión con DropKiller. Pasan por la comprobación de acceso como todas las demás.
+// Rutas de cada conexión (DropKiller, Dropi). Pasan por la comprobación de acceso como todas las demás.
 import { Hono, type Context } from "hono";
-import { desconectar, empezar, resumen, revisar, terminar } from "./dropkiller";
 import { ErrorConexion, type Buscar } from "./oauth";
+import type { Conector } from "./servicio";
 import type { Env, Variables } from "./tipos";
 
 type C = Context<{ Bindings: Env; Variables: Variables }>;
@@ -13,7 +13,8 @@ const codigoDe = (error: unknown) => {
   return error instanceof ErrorConexion ? error.codigo : "base";
 };
 
-export function rutasDeConexiones(buscar?: Buscar) {
+/** «aviso» es el nombre con que vuelve el resultado a Data Center. */
+export function rutasDeConexiones({ desconectar, empezar, resumen, revisar, terminar }: Conector, aviso: string, buscar?: Buscar) {
   const rutas = new Hono<{ Bindings: Env; Variables: Variables }>();
 
   // Exigir JSON impide que otra página web use la sesión del socio para conectar o desconectar.
@@ -42,7 +43,7 @@ export function rutasDeConexiones(buscar?: Buscar) {
     return conResumen(c);
   }));
 
-  // Aquí devuelve DropKiller a la persona después de aprobar o cancelar.
+  // Aquí devuelve el servicio a la persona después de aprobar o cancelar.
   rutas.get("/regreso", async (c) => {
     let resultado = "ok";
     try {
@@ -53,7 +54,7 @@ export function rutasDeConexiones(buscar?: Buscar) {
       resultado = codigoDe(error);
     }
     c.header("cache-control", "no-store");
-    return c.redirect(`/data-center?conexion=${resultado}`, 303);
+    return c.redirect(`/data-center?${aviso}=${resultado}`, 303);
   });
 
   return rutas;

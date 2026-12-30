@@ -23,8 +23,12 @@ function abrir(datos: string): Blob {
   return new Blob([Uint8Array.from(atob(cuerpo), (l) => l.charCodeAt(0))], { type: cabeza.slice(5, cabeza.indexOf(";")) });
 }
 
-/** Cloudflare avisa que se acabó la cuota gratis con el código 3036 o 4006. */
-const codigoDe = (mensaje: string, estado = 0): string => (estado === 429 || /3036|4006|daily free allocation/i.test(mensaje) ? "cuota" : /nsfw|flagged|3030/i.test(mensaje) ? "rechazada" : "modelo_fallo");
+/**
+ * La cuota gratis agotada llega con el código 3036 o 4006. El 3030 lo usan para varias cosas, así que el rechazo se
+ * reconoce por sus palabras.
+ */
+const codigoDe = (mensaje: string, estado = 0): string => (estado === 429 || /\b(3036|4006)\b|daily free allocation/i.test(mensaje) ? "cuota" : /nsfw|flagged/i.test(mensaje) ? "rechazada" : "modelo_fallo");
+const INTENTOS = 3; // el filtro de FLUX.2 rechaza a ratos imágenes normales, y la misma solicitud pasa enseguida
 
 export function rutasDeImagenes(buscar: Buscar = (d, o) => fetch(d, o)) {
   const rutas = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -76,31 +80,41 @@ export function rutasDeImagenes(buscar: Buscar = (d, o) => fetch(d, o)) {
     if (!modelo || !formato || !escena || (foto !== null && !imagenValida(foto, FOTO_MAXIMA))) return c.json({ codigo: "respuesta_inesperada" }, 400, SIN_CACHE);
     const conFoto = foto !== null && modelo.usa_foto;
 
-    let entrada: Record<string, unknown> = { prompt: escena, width: formato.ancho, height: formato.alto, ...(modelo.pasos ? { steps: modelo.pasos } : {}) };
-    if (modelo.usa_foto) {
-      const formulario = new FormData();
-      for (const [campo, valor] of Object.entries(entrada)) formulario.append(campo, String(valor));
-      if (conFoto) formulario.append("input_image_0", abrir(foto as string), "producto.jpg");
-      const paquete = new Response(formulario);
-      entrada = { multipart: { body: paquete.body, contentType: paquete.headers.get("content-type") } };
-    }
-
-    let respuesta: Response;
-    try {
-      respuesta = (await c.env.AI.run(modelo.modelo as keyof AiModels, entrada as never, { returnRawResponse: true })) as unknown as Response;
-    } catch (error) {
-      const codigo = codigoDe(error instanceof Error ? error.message : "");
-      return c.json({ codigo }, codigo === "cuota" ? 429 : 502, SIN_CACHE);
-    }
-    if (!respuesta.ok) {
-      const codigo = codigoDe((await respuesta.text()).slice(0, 2_000), respuesta.status);
-      console.warn(`Taller: ${modelo.clave} respondió ${respuesta.status} (${codigo})`);
-      return c.json({ codigo }, codigo === "cuota" ? 429 : 502, SIN_CACHE);
-    }
     const neuronas = neuronasDe(modelo, formato, conFoto);
-    // Si no se puede anotar el gasto, la imagen igual se entrega: ya se gastó.
-    await c.env.DB.prepare("INSERT INTO uso_ia (dia, modelo, veces, neuronas) VALUES (?1, ?2, 1, ?3) ON CONFLICT (dia, modelo) DO UPDATE SET veces = veces + 1, neuronas = neuronas + ?3").bind(hoyUtc(), modelo.clave, neuronas).run().catch(() => {});
-    return new Response(respuesta.body, { headers: { ...SIN_CACHE, "content-type": respuesta.headers.get("content-type") ?? "application/json", "x-neuronas": String(neuronas) } });
+    // Lo gastado se anota también en los rechazos: Cloudflare no dice si los cobra. Si no se puede anotar, se sigue.
+    const anotar = () => c.env.DB.prepare("INSERT INTO uso_ia (dia, modelo, veces, neuronas) VALUES (?1, ?2, 1, ?3) ON CONFLICT (dia, modelo) DO UPDATE SET veces = veces + 1, neuronas = neuronas + ?3").bind(hoyUtc(), modelo.clave, neuronas).run().catch(() => {});
+
+    for (let intento = 1; ; intento++) {
+      const pedida: Record<string, unknown> = { prompt: escena, width: formato.ancho, height: formato.alto, seed: Math.floor(Math.random() * 1_000_000_000), ...(modelo.pasos ? { steps: modelo.pasos } : {}) };
+      let entrada = pedida;
+      if (modelo.usa_foto) {
+        const formulario = new FormData();
+        for (const [campo, valor] of Object.entries(pedida)) formulario.append(campo, String(valor));
+        if (conFoto) formulario.append("input_image_0", abrir(foto as string), "producto.jpg");
+        const paquete = new Response(formulario);
+        entrada = { multipart: { body: paquete.body, contentType: paquete.headers.get("content-type") } };
+      }
+      let mensaje: string;
+      let estado = 0;
+      try {
+        const respuesta = (await c.env.AI.run(modelo.modelo as keyof AiModels, entrada as never, { returnRawResponse: true })) as unknown as Response;
+        if (respuesta.ok) {
+          await anotar();
+          return new Response(respuesta.body, { headers: { ...SIN_CACHE, "content-type": respuesta.headers.get("content-type") ?? "application/json", "x-neuronas": String(neuronas) } });
+        }
+        estado = respuesta.status;
+        mensaje = (await respuesta.text()).slice(0, 2_000);
+      } catch (error) {
+        mensaje = error instanceof Error ? error.message : "";
+      }
+      const codigo = codigoDe(mensaje, estado);
+      console.warn(`Taller: ${modelo.clave}, intento ${intento}, ${codigo}: ${mensaje.slice(0, 200)}`);
+      if (codigo === "rechazada") {
+        await anotar();
+        if (intento < INTENTOS) continue;
+      }
+      return c.json({ codigo, ...(codigo === "modelo_fallo" ? { detalle: mensaje.slice(0, 160) } : {}) }, codigo === "cuota" ? 429 : 502, SIN_CACHE);
+    }
   });
 
   // Con ChatGPT: queda encargada y GitHub la trae después. La pantalla pregunta hasta que aparezca.

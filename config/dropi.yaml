@@ -1,0 +1,10 @@
+# Revisión de un producto directo en Dropi: existencias, costo y envío contra entrega de una unidad.
+# Las ciudades llevan el identificador y el código DANE con que Dropi las conoce (leídos el 29 dic 2026).
+ciudades:
+  - {nombre: Bogotá, id: 50, dane: "11001000"}
+  - {nombre: Medellín, id: 266, dane: "05001000"}
+  - {nombre: Cali, id: 1221, dane: "76001000"}
+  - {nombre: Barranquilla, id: 42, dane: "08001000"}
+  - {nombre: Pasto, id: 321, dane: "52001000"}
+stock_minimo: 100                # por debajo, se avisa: el mismo piso de la lista diaria
+conservar_dias: 60

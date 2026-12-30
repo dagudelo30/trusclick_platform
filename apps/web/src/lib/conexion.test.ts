@@ -7,6 +7,8 @@ describe("conexión con DropKiller", () => {
     const codigos = [...(/export type Codigo =([\s\S]*?);/.exec(fuente)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
     expect(codigos.length).toBeGreaterThan(10);
     for (const codigo of codigos) expect(mensajeDe(codigo), codigo).not.toContain("no se sabe qué");
+    expect(mensajeDe("sin_respuesta", "Dropi")).toContain("Dropi no respondió");
+    expect(mensajeDe("cancelada")).not.toContain("{");
     expect(mensajeDe("inventado")).toContain("no se sabe qué");
   });
 

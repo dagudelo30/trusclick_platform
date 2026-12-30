@@ -1,13 +1,14 @@
 // Lo que el taller hace en el navegador: achicar la foto, leer lo que devuelve cada modelo y hablar con la API.
 export class Fallo extends Error {
-  constructor(readonly codigo: string) {
+  /** «detalle» es lo que dijo el servicio, cuando no se sabe explicar de otra forma. */
+  constructor(readonly codigo: string, readonly detalle = "") {
     super(codigo);
   }
 }
 
 export const MENSAJES: Record<string, string> = {
   cuota: "Se acabó la cuota gratis de hoy. Se reinicia a las 7 p. m. No se cobra nada.",
-  rechazada: "El modelo se negó a hacer esa imagen. Cambia la instrucción.",
+  rechazada: "el filtro automático de Cloudflare la bloqueó tres veces seguidas. Se equivoca seguido, sobre todo con fotos que traen marcas, letreros o personas. Prueba con una foto limpia del producto o con otro modelo.",
   modelo_fallo: "El modelo no respondió bien. Prueba de nuevo.",
   sin_ia: "La plataforma todavía no tiene acceso a los modelos de Cloudflare.",
   sin_chatgpt: "ChatGPT todavía no está conectado. Los pasos están en docs/12 del repositorio.",
@@ -33,7 +34,10 @@ export async function pedir(ruta: string, cuerpo?: unknown): Promise<Response> {
     throw new Fallo("sin_respuesta");
   }
   const tipo = r.headers.get("content-type") ?? "";
-  if (!r.ok) throw new Fallo(tipo.includes("json") ? (((await r.json()) as { codigo?: string }).codigo ?? "") : "");
+  if (!r.ok) {
+    const { codigo = "", detalle } = (tipo.includes("json") ? await r.json() : {}) as { codigo?: string; detalle?: string };
+    throw new Fallo(codigo, detalle);
+  }
   if (tipo.includes("text/html")) throw new Fallo("local"); // sin la API, el servidor local devuelve la página
   return r;
 }

@@ -1,4 +1,4 @@
-import ConexionDropkiller from "../components/ConexionDropkiller";
+import TarjetaDeConexion, { DROPI, DROPKILLER } from "../components/TarjetaDeConexion";
 import { ErrorBloque, Estado, Panel, Tabla, type Columna } from "../components/ui";
 import config from "../data/config.generated.json";
 import { FUENTES } from "../data/sinteticos";
@@ -20,7 +20,8 @@ export default function DataCenter() {
   ];
   return (
     <>
-      <ConexionDropkiller />
+      <TarjetaDeConexion {...DROPKILLER} />
+      <TarjetaDeConexion {...DROPI} />
       {fallas.map((f) => <ErrorBloque key={f.fuente} titulo={`Ejemplo: ${f.fuente} no se pudo leer`}>{f.detalle}</ErrorBloque>)}
       <Panel titulo="Fuentes, con datos de ejemplo" ayuda="Un dato vencido deja de contar para el puntaje y baja la confianza hasta que se actualice.">
         <Tabla columnas={columnas} filas={FUENTES} clave={(f) => f.fuente} />

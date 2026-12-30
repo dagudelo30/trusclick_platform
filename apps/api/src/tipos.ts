@@ -14,6 +14,8 @@ export interface Env {
   LLAVE_CONEXIONES?: string;
   /** Un DropKiller simulado para probar en el computador. Solo se acepta una dirección http de localhost. */
   DROPKILLER_LOCAL?: string;
+  /** Lo mismo, para un Dropi simulado. */
+  DROPI_LOCAL?: string;
   /** Sesión simulada. Solo se atiende en localhost. */
   DEV_EMAIL?: string;
   /** Repositorio de GitHub, como dueño/nombre. Lo pone el despliegue: no se escribe en el código. */

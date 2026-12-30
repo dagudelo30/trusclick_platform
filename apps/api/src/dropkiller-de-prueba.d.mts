@@ -6,4 +6,4 @@ export interface Falso {
   /** Lo que haría la persona: abrir la dirección, aprobar y volver. Devuelve la dirección de regreso. */
   aprobar(ir: string): string;
 }
-export function crearFalso(base?: string): Falso;
+export function crearFalso(base?: string, opciones?: { ruta?: string; responder?: ((herramienta: string, argumentos: Record<string, unknown>) => { texto: string; fallo?: boolean }) | null }): Falso;

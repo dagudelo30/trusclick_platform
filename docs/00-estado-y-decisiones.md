@@ -20,7 +20,7 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 | 29 dic 2026 | Por ahora, sin dominio | Por costos. La página de venta sale en un Worker aparte y público, bajo el subdominio gratuito de la cuenta, y se pasa a un dominio propio cuando lo haya. Falta comprobar cómo lo recibe Meta. |
 | 29 dic 2026 | Imágenes: primero los modelos gratis | Con posibilidad de cambiar de modelo y comparar. Un modelo de pago se agrega solo si los gratis no alcanzan, y lo deciden los socios. |
 | 29 dic 2026 | Pago adelantado con Whop, directo | Los socios todavía no tienen los documentos que pide Wompi. Whop pide verificar la identidad de una persona. Falta que su soporte confirme que acepta productos físicos por dropshipping. |
-| 29 dic 2026 | Dropi, directo | Su conector oficial usa la misma forma de autorización que DropKiller (registro automático, PKCE y permiso renovable), así que se conecta con el módulo que ya existe. Falta probarlo. |
+| 29 dic 2026 | Dropi, directo y con la cuenta de la empresa | Lo decidió Diego. Usa la misma forma de autorización que DropKiller y el mismo módulo. Por ahora la plataforma solo consulta; crear un pedido espera el permiso de los socios. |
 | 29 dic 2026 | El repositorio pasa a privado al terminar | Mientras sea público, los textos, las imágenes y los pedidos viven en la base, nunca en el repositorio ni en los registros de GitHub Actions. |
 | 29 dic 2026 | «Qué se mueve» no lleva filtros | Lo pidió Diego: ver lo que llega y lo que más se vende en cada país sin descartar nada. Los problemas conocidos solo se avisan con una etiqueta. Reemplaza la idea de proponer tres nuevos al día. |
 | 29 dic 2026 | Países que se miran | Colombia, Ecuador, Chile, México y Guatemala, por Dropi; Estados Unidos, por TikTok Shop. Todos salen de DropKiller, con el mismo permiso. En los demás países de Dropi se vende muy poco. Amazon se mira a mano, con un enlace. |
@@ -67,13 +67,13 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 - Plan maestro, versión 0.2, con las fuentes verificadas el 23 de diciembre de 2026.
 - Motor de la metodología en Python, con 26 casos de prueba que pasan: calculadora de Andrés (costo de la venta, precio sugerido, utilidad, margen, CPA máximo, paquetes), regla de matar, seguir o escalar, ventas estimadas por caída de stock, POS, DCS y evaluador de estrategias.
 - Las diez estrategias y los parámetros como configuración (`config/`).
-- Esquema de la base, 28 tablas en siete migraciones, validado en SQLite (`db/migrations`).
+- Esquema de la base, 29 tablas en ocho migraciones, validado en SQLite (`db/migrations`).
 - Logo, favicons e íconos del kit copiados a `apps/web/public/`, sin modificar.
 - El repositorio está en GitHub, público, con el nombre `trusclick_platform`. Lo subió Diego el 24 de diciembre; su contenido se comparó archivo por archivo con el original.
 - Aplicación web en `apps/web` (React, TypeScript, Tailwind, Vite): los doce módulos navegables en computador y en celular, el logo, los cuatro filtros globales y datos sintéticos rotulados. Corre en el computador de quien la abra y, desde el paquete 03, se publica en Cloudflare.
   - Funcionan de verdad, con las fórmulas de `docs/02`: Profit Calculator, la regla de matar, seguir o escalar de Product Testing, y el POS, el DCS y las estrategias de cada ficha de producto.
   - Settings muestra las diez estrategias y los parámetros tal como están en `config/`, solo para leer.
-  - La aplicación web tiene 60 casos de prueba. Los de la metodología tienen los mismos valores esperados que en Python.
+  - La aplicación web tiene 62 casos de prueba. Los de la metodología tienen los mismos valores esperados que en Python.
   - Profit Calculator mueve el precio con una barra y muestra utilidad, margen, CPA máximo, precio tachado y paquetes de dos y tres unidades. Se abre desde la ficha de un producto con su costo puesto (`/profit-calculator?costo=…&nombre=…`).
 - Integración continua: metodología en Python, aplicación web (tipos, pruebas y compilación), Worker (tipos, pruebas y empaquetado sin publicar), configuración de la web al día y migraciones, en cada cambio.
 - Paquete 02 subido por Diego y comprobado: lo que está en GitHub es idéntico a lo entregado, archivo por archivo.
@@ -90,6 +90,8 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 - «Qué se mueve», dentro de «Productos de hoy» (paquete 11): recién llegados y más vendidos de seis países, sin filtros, con selector de país, búsqueda y categoría. Dice en qué otros países se mueve cada producto y si ya está en Dropi Colombia. Probada en el computador con muestras reales del 29 de diciembre; falta verla con la conexión real.
 - «Taller de imágenes» (paquete 12): la misma escena hecha por varios modelos de Cloudflare, al lado de la foto real, con la cuota gratis a la vista y el voto de la mejor. Probado con respuestas simuladas; **falta la primera imagen real**, que solo se puede hacer en la plataforma publicada.
 - ChatGPT en el Taller (paquete 13): la imagen se encarga, la dibuja Codex en GitHub Actions y vuelve sola. Probado con el Codex real contra servicios simulados; **falta conectarlo** (`docs/12`) y la primera imagen con la cuenta de Diego.
+- Conexión con Dropi en Data Center y «Revisar en Dropi» en cada producto (paquete 14): existencias, costo y envío contra entrega a cinco ciudades, comparados con la lista y con el flete de la calculadora. Probado contra un Dropi simulado con la forma de sus respuestas reales; **falta autorizarlo de verdad**.
+- El filtro de imágenes de Cloudflare rechazó la primera prueba real de Diego, con los dos FLUX.2 klein. Es una falla conocida y pasajera del servicio: desde el paquete 14 se insiste hasta tres veces con otra semilla.
 - La aplicación web muestra en la barra lateral la cuenta con la sesión abierta y el enlace «Cerrar sesión», o «copia local» cuando corre en el computador.
 
 **Construido distinto de lo planeado, a propósito**
@@ -102,6 +104,7 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 **Limpieza opcional**
 
 - `apps/api/src/github.ts` y `apps/api/src/github.test.ts` quedaron como notas de dos líneas, porque un paquete no puede borrar archivos. Diego puede borrarlos en GitHub cuando quiera; no afectan nada.
+- Lo mismo con `apps/web/src/components/ConexionDropkiller.tsx`, desde el paquete 14.
 
 **No empezado**
 
@@ -153,7 +156,7 @@ Orden acordado con Diego el 29 de diciembre.
 4. **Hecho en el paquete 10.** En esa pantalla: elegir y descartar. Falta usarlo unos días y ajustar los filtros con los motivos.
 5. **Hecho en el paquete 11.** «Qué se mueve»: seis países, sin filtros. Falta usarlo unos días y decidir si algo de ahí debe entrar a los cinco.
 6. **Hecho en los paquetes 12 y 13.** Taller de imágenes, con ChatGPT opcional. Falta conectarlo, compararlas de verdad y escoger el modelo.
-7. Conexión directa con Dropi: primero solo lectura; después, un pedido propio que se cancela.
+7. **Hecho en el paquete 14, solo lectura.** Conexión directa con Dropi. Falta autorizarla y verla renovar tres mañanas. Un pedido propio que se cancela va con el paquete de pedidos.
 8. Página propia: plantilla y datos del vendedor, en la dirección gratuita. El dominio, después.
 9. Pedidos: formulario, confirmación por WhatsApp, pixel y orden en Dropi con un toque.
 10. Textos e imágenes de la página desde «Elegir para probar», con dos aprobaciones.
@@ -187,6 +190,8 @@ El POS de 24 indicadores no se construye todavía: la lista se ordena con la uti
 - **25 dic 2026, noche.** Diego activó Zero Trust Free con su tarjeta débito; cobro de cero. Se vuelve a Cloudflare Access como inicio de sesión.
 - **25 dic 2026, paquete de cambios 05.** El Worker valida de nuevo la sesión de Cloudflare Access; se retira el inicio de sesión con GitHub. `/api/me` entrega la dirección de salida de Access y la web la usa en «Cerrar sesión». `docs/10` reescrito con los pasos de Access, lo que mantiene el costo en cero y la historia de las tres variantes. La entrada con Access real queda por confirmar.
 - **29 dic 2026, paquete de cambios 06.** Profit Calculator con la fórmula de Andrés, en Python y en pantalla, con sus casos dorados; valores por defecto que se mueven con barra o se escriben, compartidos (`GET` y `PUT /api/calculadora`, tabla `parametros`, sin migración nueva); precio con barra, precios alternativos, paquetes y efecto de la entrega; enlace desde la ficha de producto y búsqueda en Mercado Libre; la compuerta de economía de los datos sintéticos se calcula en lugar de escribirse a mano; versión 0.3 de la metodología; orden de trabajo nuevo. Probado en Node y con el Worker y la base en local; falta verlo en la plataforma publicada.
+- **29 dic 2026, paquete de cambios 14, repositorio completo.** Dropi directo: `servicio.ts` reúne la conexión que antes era solo de DropKiller, `dropi.ts` revisa productos, `config/dropi.yaml`, migración 0008 (`verificaciones_dropi`). Se agrega `@toon-format/toon`, porque Dropi responde en ese formato. Reintentos ante el filtro de imágenes. Probado en Node y en el navegador.
+- **29 dic 2026.** Paquete 13 comprobado en GitHub, con CI y Despliegue en verde.
 - **29 dic 2026, paquete de cambios 13, repositorio completo.** Incluye el 12, que no se había subido. Imágenes con la suscripción de ChatGPT: encargos en la base (migración 0007: `encargos`, `permisos_externos`), flujo `imagenes.yml`, `docs/12`. Se agrega `sharp` para comprimir. Probado de punta a punta en el computador, con OpenAI y Cloudflare simulados.
 - **29 dic 2026, paquete de cambios 12, repositorio completo.** Taller de imágenes con modelos de Workers AI (`config/imagenes.yaml`, migración 0006: `imagenes`, `uso_ia`). Analizado el proceso de Oktopus y siete tiendas colombianas; acordado hacer propio el proceso de venta. Probado en Node y en el navegador, con los modelos simulados.
 - **29 dic 2026.** Paquete 11 comprobado en GitHub, con CI y Despliegue en verde.

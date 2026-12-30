@@ -4,7 +4,9 @@ import { Hono } from "hono";
 import { decidirAcceso, direccionDeSalida, type Opciones } from "./acceso";
 import { guardarValores, leerValores, validar } from "./calculadora";
 import { rutasDeConexiones } from "./conexiones";
-import { revisar } from "./dropkiller";
+import { dropi } from "./dropi";
+import { dropkiller } from "./dropkiller";
+import { rutasDeDropi } from "./rutas-dropi";
 import { avanzar, hoyEnColombia, leerCorrida } from "./captura";
 import { avanzarExploracion } from "./explorar";
 import { rutasDeImagenes } from "./imagenes";
@@ -69,7 +71,10 @@ export function crearApp(opciones: Opciones & { buscar?: Buscar } = {}) {
     }
   });
 
-  app.route("/api/conexiones/dropkiller", rutasDeConexiones(opciones.buscar));
+  app.route("/api/conexiones/dropkiller", rutasDeConexiones(dropkiller, "conexion", opciones.buscar));
+  app.route("/api/conexiones/dropi", rutasDeConexiones(dropi, "dropi", opciones.buscar));
+
+  app.route("/api/dropi", rutasDeDropi(opciones.buscar));
 
   app.route("/api/productos", rutasDeProductos(opciones.buscar));
 
@@ -106,11 +111,11 @@ const app = crearApp();
 export default {
   fetch: app.fetch,
   // Los horarios están en wrangler.json (triggers.crons), en hora UTC: Colombia es cinco horas menos.
-  //   5:10 a. m.          renueva el permiso de DropKiller y anota si funcionó.
+  //   5:10 a. m.          renueva los permisos de DropKiller y de Dropi, y anota si funcionaron.
   //   5:12 a 5:49 a. m.   cada minuto hace una consulta: primero el catálogo de los cinco del día, página por
   //                       página, y después «Qué se mueve», país por país. Cuando todo está, no hace nada.
   async scheduled(evento, env) {
-    if (evento.cron === "10 10 * * *") await revisar(env, "diaria");
+    if (evento.cron === "10 10 * * *") await Promise.allSettled([dropkiller.revisar(env, "diaria"), dropi.revisar(env, "diaria")]);
     else await turnoDeCaptura(env).catch((error: unknown) => console.warn(`Captura: ${error instanceof Error ? error.message : "error interno"}`));
   },
 } satisfies ExportedHandler<Env>;

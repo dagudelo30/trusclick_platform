@@ -58,14 +58,14 @@ escenas:
     nombre: En uso, en casa
     con_producto: true
     texto: >-
-      Realistic smartphone photo of the exact product from the reference image being used by hands in a normal
-      Colombian home, natural window light, slightly imperfect framing, believable real size. Keep the product
+      Realistic smartphone product photo of the exact product from the reference image in use on a table in a normal
+      Colombian home, one hand operating it, natural window light, slightly imperfect framing, believable real size. Keep the product
       identical to the reference: same shape, color, proportions and parts. No faces. No text, no logos, no watermark.
   - clave: en-la-mano
     nombre: En la mano
     con_producto: true
     texto: >-
-      Close-up realistic photo of an adult hand holding the exact product from the reference image, showing its real
+      Close-up realistic product photo of a hand holding the exact product from the reference image, showing its real
       size, soft daylight, blurred living room behind. Keep the product identical to the reference: same shape, color,
       proportions and parts. Natural fingers. No text, no logos, no watermark.
   - clave: portada

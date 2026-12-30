@@ -11,6 +11,7 @@
     "desplegar": "node scripts/desplegar.mjs"
   },
   "dependencies": {
+    "@toon-format/toon": "^4.4.0",
     "hono": "^5.0.5",
     "jose": "^6.3.1"
   },

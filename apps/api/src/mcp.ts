@@ -43,7 +43,7 @@ async function leerMensaje(r: Response, id: number): Promise<Mensaje> {
 
 export interface Sesion { llamar(herramienta: string, argumentos?: Record<string, unknown>): Promise<unknown> }
 
-export async function abrirSesion(buscar: Buscar, direccion: string, acceso: string): Promise<Sesion> {
+export async function abrirSesion(buscar: Buscar, direccion: string, acceso: string, leer?: (texto: string) => unknown): Promise<Sesion> {
   let numero = 0;
   let sesion: string | null = null;
   let version: string | null = null;
@@ -80,12 +80,19 @@ export async function abrirSesion(buscar: Buscar, direccion: string, acceso: str
   return {
     async llamar(herramienta, argumentos = {}) {
       const resultado = await enviar("tools/call", { name: herramienta, arguments: argumentos });
-      if (resultado.isError) throw new ErrorConexion("herramienta_fallo", herramienta);
-      if (resultado.structuredContent) return resultado.structuredContent;
       const partes = Array.isArray(resultado.content) ? (resultado.content as { type?: string; text?: string }[]) : [];
+      const texto = partes.find((p) => p.type === "text")?.text ?? "";
+      if (resultado.isError) throw new ErrorConexion("herramienta_fallo", herramienta, texto);
+      if (resultado.structuredContent) return resultado.structuredContent;
       try {
-        return JSON.parse(partes.find((p) => p.type === "text")?.text ?? "") as unknown;
+        return JSON.parse(texto) as unknown;
       } catch {
+        try {
+          const leido = texto && leer?.(texto);
+          if (leido && typeof leido === "object") return leido;
+        } catch {
+          // Tampoco era ese formato.
+        }
         throw new ErrorConexion("respuesta_inesperada", herramienta);
       }
     },

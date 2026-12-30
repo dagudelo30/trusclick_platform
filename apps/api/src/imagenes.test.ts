@@ -42,6 +42,7 @@ describe("generar", () => {
     expect(opciones).toEqual({ returnRawResponse: true });
     const formulario = await new Response(entrada.multipart.body, { headers: { "content-type": entrada.multipart.contentType } }).formData();
     expect([formulario.get("prompt"), formulario.get("width"), formulario.get("height"), formulario.get("steps")]).toEqual([PEDIDO.escena, "896", "1120", null]);
+    expect(formulario.get("seed")).toMatch(/^\d+$/);
     expect(await (formulario.get("input_image_0") as File).text()).toBe("foto real");
     await enviar("/generar", { ...PEDIDO, foto: null });
     expect((await resumen()).gastadas).toBe(126 + 105);
@@ -49,7 +50,7 @@ describe("generar", () => {
 
   it("un modelo que no recibe fotos va sin ella y sin formulario", async () => {
     await enviar("/generar", { ...PEDIDO, modelo: "lucid" });
-    expect(correr.mock.calls[0][1]).toEqual({ prompt: PEDIDO.escena, width: 896, height: 1120, steps: 20 });
+    expect(correr.mock.calls[0][1]).toEqual({ prompt: PEDIDO.escena, width: 896, height: 1120, steps: 20, seed: expect.any(Number) });
   });
 
   it("si se acaba la cuota lo dice, y no anota gasto", async () => {
@@ -59,8 +60,22 @@ describe("generar", () => {
     correr.mockRejectedValueOnce(new Error("3036: daily free allocation"));
     expect(await (await enviar("/generar", PEDIDO)).json()).toEqual({ codigo: "cuota" });
     correr.mockResolvedValueOnce(new Response("boom", { status: 500 }));
-    expect(await (await enviar("/generar", PEDIDO)).json()).toEqual({ codigo: "modelo_fallo" });
+    expect(await (await enviar("/generar", PEDIDO)).json()).toEqual({ codigo: "modelo_fallo", detalle: "boom" });
     expect((await resumen()).gastadas).toBe(0);
+  });
+
+  it("si el filtro la rechaza, insiste con otra semilla; a la tercera lo dice", async () => {
+    const rechazo = () => new Response(JSON.stringify({ errors: [{ code: 3030, message: "AiError: Your output has been flagged. Please choose another prompt / input image combination" }] }), { status: 400 });
+    correr.mockResolvedValueOnce(rechazo());
+    expect((await enviar("/generar", PEDIDO)).status).toBe(200);
+    const semillas = await Promise.all(correr.mock.calls.map(async ([, e]) => { const { body, contentType } = (e as { multipart: { body: ReadableStream; contentType: string } }).multipart; return (await new Response(body, { headers: { "content-type": contentType } }).formData()).get("seed"); }));
+    expect(new Set(semillas).size).toBe(2);
+    expect((await resumen()).gastadas).toBe(252); // el rechazo también se cuenta
+    for (let i = 0; i < 3; i++) correr.mockResolvedValueOnce(rechazo());
+    expect(await (await enviar("/generar", PEDIDO)).json()).toEqual({ codigo: "rechazada" });
+    expect(correr).toHaveBeenCalledTimes(5);
+    correr.mockResolvedValueOnce(new Response(JSON.stringify({ errors: [{ code: 3030, message: "input tensor image is not present" }] }), { status: 400 }));
+    expect(await (await enviar("/generar", PEDIDO)).json()).toMatchObject({ codigo: "modelo_fallo" }); // mismo código, otra causa
   });
 
   it("rechaza lo que no reconoce y a quien no debe entrar, sin gastar", async () => {

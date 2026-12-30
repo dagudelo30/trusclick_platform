@@ -23,6 +23,7 @@ Plataforma privada de inteligencia comercial para e-commerce y dropshipping cont
 │  ├─ parameters.yaml    pesos del POS y del DCS, supuestos de la calculadora, regla de pruebas
 │  ├─ seleccion_diaria.yaml  qué se revisa cada mañana y cómo se escogen los cinco
 │  ├─ exploracion.yaml   qué países se miran en «Qué se mueve» y cuántos productos de cada uno
+│  ├─ dropi.yaml         ciudades en que se cotiza el envío
 │  ├─ imagenes.yaml      modelos, tamaños y escenas del taller de imágenes
 │  └─ categories.yaml    grupos de categoría y reglas regulatorias
 ├─ db/
@@ -57,17 +58,17 @@ pip install -e "pipelines[dev]"
 pytest pipelines                              # 26 casos de la metodología
 ruff check pipelines
 python -m trusclick.exportar_config --check   # la web usa la misma configuración que config/
-python db/check_migrations.py                 # 28 tablas en una base vacía
+python db/check_migrations.py                 # 29 tablas en una base vacía
 
 cd apps/web
 npm run typecheck
-npm test                                      # 60 casos: la metodología en pantalla da lo mismo que en Python
+npm test                                      # 62 casos: la metodología en pantalla da lo mismo que en Python
 npm run build
 
 cd ../api
 npm ci
 npm run typecheck
-npm test                                      # 116 casos: quién entra, rutas, conexión con DropKiller, captura diaria, países, imágenes, decisiones y despliegue
+npm test                                      # 126 casos: quién entra, rutas, conexión con DropKiller y Dropi, captura diaria, países, imágenes, decisiones y despliegue
 npm run empaquetar                            # arma el Worker sin publicarlo
 ```
 

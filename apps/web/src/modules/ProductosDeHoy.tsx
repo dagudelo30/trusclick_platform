@@ -2,9 +2,11 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import QueSeMueve from "../components/QueSeMueve";
+import RevisionDropi from "../components/RevisionDropi";
 import { Afuera, ENLACE, ErrorBloque, Esqueleto, Estado, Evidencia, Foto, Opciones, Panel, PRINCIPAL, SECUNDARIO, Tabla, Vacio, type Columna } from "../components/ui";
 import config from "../data/config.generated.json";
 import { FALTA_CONECTAR, fechaCorta, mensajeDe } from "../lib/conexion";
+import { useVerificaciones } from "../lib/dropi";
 import { cop, num, pct } from "../lib/formato";
 import { useProductos, type Corrida, type Datos, type Decision, type Pedido } from "../lib/productos";
 import { escoger, evaluar, type Escogido } from "../lib/seleccion";
@@ -75,7 +77,9 @@ function Botones({ p, decidir }: { p: Escogido; decidir: Decidir }) {
   );
 }
 
-function Tarjeta({ p, puesto, decidir }: { p: Escogido; puesto: number; decidir: Decidir }) {
+type Dropi = ReturnType<typeof useVerificaciones>;
+
+function Tarjeta({ p, puesto, decidir, dropi, flete }: { p: Escogido; puesto: number; decidir: Decidir; dropi: Dropi; flete: number }) {
   return (
     <li className="rounded-xl border border-linea bg-superficie p-4 sm:p-5">
       <div className="flex gap-4">
@@ -101,6 +105,7 @@ function Tarjeta({ p, puesto, decidir }: { p: Escogido; puesto: number; decidir:
         <Afuera a={enDropi(p)}>Ver en Dropi</Afuera>
         <Afuera a={enDropkiller(p)}>Ver en DropKiller</Afuera>
       </p>
+      <RevisionDropi v={dropi.todas[p.id]} verificar={dropi.verificar} producto={p.id} costo={p.costo} precio={p.precio} flete={flete} />
       <Botones p={p} decidir={decidir} />
     </li>
   );
@@ -120,7 +125,7 @@ const dia = (fecha: string) => new Intl.DateTimeFormat("es-CO", { timeZone: "UTC
 const quien = (correo: string) => correo.split("@")[0];
 const motivoDe = (d: Decision) => RAZONES.find(([m]) => m === d.motivo)?.[1] ?? "Sin motivo";
 
-function Decididos({ datos, valores, deshacer }: { datos: Datos; valores: Supuestos; deshacer: (d: Decision) => Promise<void> }) {
+function Decididos({ datos, valores, dropi, deshacer }: { datos: Datos; valores: Supuestos; dropi: Dropi; deshacer: (d: Decision) => Promise<void> }) {
   // Con los datos de hoy si el producto sigue en la lista; si no, con los del día en que se decidió.
   const filas = datos.decisiones.map((d) => ({ d, p: evaluar(datos.lista?.candidatos.find((x) => x.id === d.producto) ?? d.datos, valores) }));
   const elegidos = filas.filter((f) => f.d.decision === "elegido");
@@ -136,6 +141,10 @@ function Decididos({ datos, valores, deshacer }: { datos: Datos; valores: Supues
       {elegidos.length > 0 && (
         <Panel titulo={`Elegidos para probar: ${elegidos.length}`} ayuda="Los que tú o tu socio decidieron probar. Se quedan aquí hasta que los devuelvan a la lista.">
           <Tabla columnas={[producto, plata("Costo", (p) => p.costo), plata("Véndelo a", (p) => p.precio), plata("Te quedan", (p) => p.utilidad), plata("CPA máximo", (p) => p.cpaMax), decidio, imagenes, devolver]} filas={elegidos} clave={(f) => f.d.producto} />
+          <h3 className="mt-5 font-display text-sm font-semibold text-tinta">Antes de pautar, revísalos en Dropi</h3>
+          <ul className="mt-1 divide-y divide-linea">
+            {elegidos.map(({ d, p }) => <li key={d.producto} className="py-3"><p className="text-sm text-tinta">{nombreDe(p)}</p><RevisionDropi v={dropi.todas[d.producto]} verificar={dropi.verificar} producto={d.producto} costo={p.costo} precio={p.precio} flete={valores.flete} /></li>)}
+          </ul>
         </Panel>
       )}
       {descartados.length > 0 && (
@@ -158,6 +167,7 @@ const AVISOS: Record<string, string> = {
 
 function Lista({ datos, enviar }: { datos: Datos; enviar: ReturnType<typeof useProductos>["enviar"] }) {
   const { valores } = useValores();
+  const dropi = useVerificaciones();
   const lista = datos.lista;
   const [ultima, setUltima] = useState<{ texto: string; producto: string } | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -193,10 +203,10 @@ function Lista({ datos, enviar }: { datos: Datos; enviar: ReturnType<typeof useP
       </div>
       {fallo !== null && <ErrorBloque titulo="No se guardó">{AVISOS[fallo] ?? mensajeDe(fallo)}</ErrorBloque>}
       {s.top.length > 0
-        ? <ol className="space-y-4">{s.top.map((p, i) => <Tarjeta key={p.id} p={p} puesto={i + 1} decidir={decidir} />)}</ol>
+        ? <ol className="space-y-4">{s.top.map((p, i) => <Tarjeta key={p.id} p={p} puesto={i + 1} decidir={decidir} dropi={dropi} flete={valores.flete} />)}</ol>
         : decididosHoy ? <Vacio titulo="Ya los revisaste todos">Mañana llega una lista nueva. Lo que elegiste está abajo.</Vacio>
         : <Vacio titulo="Hoy no pasó ninguno">Con los valores actuales de la calculadora ningún producto deja el margen buscado a un precio que se pueda cobrar.</Vacio>}
-      <Decididos datos={datos} valores={valores} deshacer={(d) => deshacer(d.producto)} />
+      <Decididos datos={datos} valores={valores} dropi={dropi} deshacer={(d) => deshacer(d.producto)} />
       {s.siguientes.length > 0 && (
         <Panel titulo="Los que siguen" ayuda="Ordenados por lo que dejan y lo probable que es que sigan vendiendo. No están arriba porque su rango de precio o su categoría ya estaban completos.">
           <Tabla columnas={COLUMNAS} filas={s.siguientes} clave={(p) => p.id} />

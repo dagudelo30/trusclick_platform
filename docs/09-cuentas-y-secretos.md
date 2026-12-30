@@ -52,6 +52,12 @@ DropKiller y Dropi no entregan token ni clave: se autoriza una vez iniciando ses
 - La plataforma solo consulta: el código no deja guardar productos, seguir anunciantes ni pedir investigaciones con créditos.
 - «Desconectar» borra el permiso y le avisa a DropKiller. También se puede quitar desde la cuenta de DropKiller.
 
+**Dropi en la plataforma** (Data Center → «Conectar Dropi»):
+
+- Se conecta con la cuenta de la empresa. Se guarda, se cifra y se renueva igual que la de DropKiller, cada una por su lado.
+- La plataforma solo usa dos consultas: productos y cotización de envíos. El código no deja crear pedidos ni leer los de los clientes. El permiso que muestra Dropi al aprobar puede ser más amplio que eso.
+- Dropi permite una sola sesión por cuenta: si Claude usa la misma, la suya se puede cerrar.
+
 `LLAVE_CONEXIONES` es un secreto del Worker que crea el despliegue, al azar y una sola vez. No está en GitHub, nadie tiene que copiarla y no se debe cambiar a mano: si se cambia o se borra, solo hay que conectar DropKiller de nuevo.
 
 ## Lo que no es secreto pero hay que crear

@@ -886,13 +886,13 @@
         "clave": "en-uso",
         "nombre": "En uso, en casa",
         "con_producto": true,
-        "texto": "Realistic smartphone photo of the exact product from the reference image being used by hands in a normal Colombian home, natural window light, slightly imperfect framing, believable real size. Keep the product identical to the reference: same shape, color, proportions and parts. No faces. No text, no logos, no watermark."
+        "texto": "Realistic smartphone product photo of the exact product from the reference image in use on a table in a normal Colombian home, one hand operating it, natural window light, slightly imperfect framing, believable real size. Keep the product identical to the reference: same shape, color, proportions and parts. No faces. No text, no logos, no watermark."
       },
       {
         "clave": "en-la-mano",
         "nombre": "En la mano",
         "con_producto": true,
-        "texto": "Close-up realistic photo of an adult hand holding the exact product from the reference image, showing its real size, soft daylight, blurred living room behind. Keep the product identical to the reference: same shape, color, proportions and parts. Natural fingers. No text, no logos, no watermark."
+        "texto": "Close-up realistic product photo of a hand holding the exact product from the reference image, showing its real size, soft daylight, blurred living room behind. Keep the product identical to the reference: same shape, color, proportions and parts. Natural fingers. No text, no logos, no watermark."
       },
       {
         "clave": "portada",
@@ -907,5 +907,36 @@
         "texto": "Realistic candid photo of an everyday household problem in a Colombian home that makes a person feel frustrated, natural light, honest documentary style, no product visible, no faces. No text, no logos, no watermark."
       }
     ]
+  },
+  "dropi": {
+    "ciudades": [
+      {
+        "nombre": "Bogotá",
+        "id": 50,
+        "dane": "11001000"
+      },
+      {
+        "nombre": "Medellín",
+        "id": 266,
+        "dane": "05001000"
+      },
+      {
+        "nombre": "Cali",
+        "id": 1221,
+        "dane": "76001000"
+      },
+      {
+        "nombre": "Barranquilla",
+        "id": 42,
+        "dane": "08001000"
+      },
+      {
+        "nombre": "Pasto",
+        "id": 321,
+        "dane": "52001000"
+      }
+    ],
+    "stock_minimo": 100,
+    "conservar_dias": 60
   }
 }

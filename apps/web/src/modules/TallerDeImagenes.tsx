@@ -179,7 +179,7 @@ export default function TallerDeImagenes() {
           await pedir("/guardar", { ...comun, modelo: clave, datos, segundos, neuronas: gasto(clave) });
           await recargar();
         } catch (e) {
-          fallos.push(`${nombreDeModelo(clave)}: ${mensajeDelTaller(codigoDe(e))}`);
+          fallos.push(`${nombreDeModelo(clave)}: ${mensajeDelTaller(codigoDe(e))}${e instanceof Fallo && e.detalle ? ` Dijo: «${e.detalle}».` : ""}`);
         }
       }
     } catch (e) {
@@ -268,7 +268,7 @@ export default function TallerDeImagenes() {
         </div>
         <p role="status" className="mt-2 text-sm text-tinta">{avance}</p>
       </Panel>
-      {avisos.length > 0 && <ErrorBloque titulo="No salieron todas">{avisos.join(" ")}</ErrorBloque>}
+      {avisos.length > 0 && <ErrorBloque titulo="No salieron todas">{avisos.map((a) => <span key={a} className="block">{a}</span>)}</ErrorBloque>}
       {ganan.length > 0 && <p className="text-sm text-tinta">Marcadas como la mejor: {ganan.map(([m, n]) => `${nombreDeModelo(m)}, ${n}`).join("; ")}.</p>}
       {tandas.length === 0
         ? <Vacio titulo="Todavía no hay comparaciones">Escoge un producto y dale a hacer imágenes. La foto real queda al lado para comparar.</Vacio>
