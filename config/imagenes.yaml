@@ -5,7 +5,8 @@
 #   - Cloudflare (Workers AI): 10.000 «neuronas» gratis al día para todo; al llegar al tope se niega, no cobra. El
 #     conteo se reinicia a las 7 p. m. de Colombia (00:00 UTC).
 
-principal: muse-2                # el de las páginas
+principal: seedream-flash        # el de las páginas
+respaldos: [flux-3-klein, nano-banana]   # si el principal no se ofrece en la región, siguen estos, en orden
 economico: klein-4b              # el que viene marcado en el taller, y el de las páginas si falta la llave de OpenRouter
 cuota_diaria: 10000
 conservar_dias: 60               # las marcadas como «la mejor» no se borran
@@ -18,15 +19,36 @@ formatos:
 
 # neuronas: tarifas leídas el 29 dic 2026 en developers.cloudflare.com/workers-ai/platform/pricing
 #   por_imagen: el primer megapíxel · por_foto: la foto de referencia · por_paso: cada paso, por cada 512×512 puntos
-# dolares: precio leído el 29 dic 2026 en openrouter.ai/meta/muse-image-2
+# dolares: lo que cuesta una foto de un megapíxel. Leído el 29 dic 2026 en openrouter.ai/api/v1/images/models/<modelo>/endpoints
+# Muse Image 2, de Meta, no está: OpenRouter respondió que no se ofrece en la región, y las condiciones de Meta prohíben
+# rodear ese límite. Si algún día lo abren, se agrega aquí.
 modelos:
-  - clave: muse-2
-    nombre: Muse Image 2
+  - clave: seedream-flash
+    nombre: Seedream 5.0 Flash
     proveedor: openrouter
-    modelo: meta/muse-image-2
+    modelo: bytedance-seed/seedream-5-0-flash
     nota: El principal. Se paga del saldo de OpenRouter.
     usa_foto: true
-    dolares: 0.01
+    dolares: 0.018
+    resolucion: 1K
+    salida: jpeg
+  - clave: flux-3-klein
+    nombre: FLUX 3 Klein
+    proveedor: openrouter
+    modelo: black-forest-labs/flux-3-image-klein
+    nota: El de pago más barato. Primer respaldo.
+    usa_foto: true
+    dolares: 0.009
+    resolucion: 1K
+    salida: jpeg
+  - clave: nano-banana
+    nombre: Nano Banana 2.1
+    proveedor: openrouter
+    modelo: google/gemini-nano-banana-2.1
+    nota: De Google. Cuesta casi el doble que el principal. Segundo respaldo.
+    usa_foto: true
+    dolares: 0.034
+    resolucion: 1K
   - clave: klein-4b
     nombre: FLUX.2 klein 4B
     modelo: "@cf/black-forest-labs/flux-2-klein-4b"

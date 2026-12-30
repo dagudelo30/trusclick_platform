@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agrupar, formatoDe, FORMATOS, marcador, modeloDe, MODELOS, neuronasDe, TALLER, type Formato, type Modelo } from "./imagenes";
+import { agrupar, PRINCIPAL, respaldoDe, formatoDe, FORMATOS, marcador, modeloDe, MODELOS, neuronasDe, TALLER, type Formato, type Modelo } from "./imagenes";
 import { leerImagen, medidas } from "./taller";
 
 const m = (clave: string) => modeloDe(clave) as Modelo;
@@ -42,5 +42,15 @@ describe("resultados", () => {
   it("achica sin deformar y nunca agranda", () => {
     expect(medidas(2000, 1000, 510)).toEqual([510, 255]);
     expect(medidas(300, 200, 510)).toEqual([300, 200]);
+  });
+});
+
+describe("respaldos", () => {
+  it("todos existen, reciben la foto real y se pagan igual que el principal", () => {
+    const orden: string[] = [];
+    for (let otro = respaldoDe(orden); otro; otro = respaldoDe(orden)) orden.push(otro);
+    expect(orden[0]).toBe(PRINCIPAL);
+    expect(orden.length).toBeGreaterThan(1);
+    for (const m of orden) expect(modeloDe(m), m).toMatchObject({ proveedor: "openrouter", usa_foto: true, dolares: expect.any(Number) });
   });
 });

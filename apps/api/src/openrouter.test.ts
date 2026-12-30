@@ -8,7 +8,7 @@ import type { Env } from "./tipos";
 
 const FOTO = `data:image/jpeg;base64,${btoa("foto real")}`;
 const LLAVE = "llave-de-prueba";
-const IMAGEN = { modelo: "muse-2", formato: "pagina", escena: "Realistic photo of the product", foto: FOTO };
+const IMAGEN = { modelo: "seedream-flash", formato: "pagina", escena: "Realistic photo of the product", foto: FOTO };
 const json = (cuerpo: unknown, status = 200) => new Response(JSON.stringify(cuerpo), { status, headers: { "content-type": "application/json" } });
 
 let emisor: Emisor;
@@ -36,7 +36,7 @@ describe("fotos con OpenRouter", () => {
     expect(externo.mock.calls[0][0]).toBe("https://openrouter.ai/api/v1/images");
     expect((externo.mock.calls[0][1] as { headers: Record<string, string> }).headers.authorization).toBe(`Bearer ${LLAVE}`);
     const referencia = { type: "image_url", image_url: { url: FOTO } };
-    expect(mandado()).toEqual({ model: "meta/muse-image-2", prompt: IMAGEN.escena, aspect_ratio: "3:4", output_format: "jpeg", n: 1, input_references: [referencia, referencia] });
+    expect(mandado()).toEqual({ model: "bytedance-seed/seedream-5-0-flash", prompt: IMAGEN.escena, aspect_ratio: "3:4", resolution: "1K", output_format: "jpeg", n: 1, input_references: [referencia, referencia] });
     await enviar("/api/imagenes/generar", { ...IMAGEN, foto: null });
     expect(mandado(1)).not.toHaveProperty("input_references");
     expect(await (await app.request(pedir("/api/imagenes", sesion), {}, env)).json()).toMatchObject({ gastadas: 0, openrouter: true, disponible: false });
@@ -49,6 +49,7 @@ describe("fotos con OpenRouter", () => {
     expect(codigoDeError(403, '{"error":{"metadata":{"limit_source":"openrouter_key_limit"}}}')).toBe("tope_llave");
     expect(codigoDeError(402, "openrouter_key_limit")).toBe("tope_llave");
     expect(codigoDeError(403, "Key limit exceeded (monthly limit)")).toBe("tope_llave");
+    expect(codigoDeError(403, '{"error":{"message":"This model is not available in your region.","code":403}}')).toBe("otra_region");
     expect(codigoDeError(403, "Your input was flagged by moderation")).toBe("rechazada");
     expect([codigoDeError(401, ""), codigoDeError(529, ""), codigoDeError(500, "")]).toEqual(["llave_mala", "ocupado", "modelo_fallo"]);
     env = { ...env, OPENROUTER_API_KEY: undefined };

@@ -1,4 +1,4 @@
-// Los módulos de la plataforma: «Productos de hoy», «Páginas», «Pedidos», «Tienda», «Taller de imágenes» y los doce del plan. La barra lateral, las rutas y los encabezados salen de aquí.
+// Los módulos de la plataforma: «Productos de hoy», «Páginas», «Anuncios», «Pedidos», «Tienda», «Taller de imágenes» y los doce del plan. La barra lateral, las rutas y los encabezados salen de aquí.
 export interface Modulo {
   ruta: string;
   nombre: string;
@@ -10,6 +10,7 @@ export interface Modulo {
 export const MODULOS: Modulo[] = [
   { ruta: "/productos-de-hoy", nombre: "Productos de hoy", pregunta: "¿Qué pruebo hoy?", datosReales: "todo; las ventas son estimadas por caída de stock", propio: true },
   { ruta: "/paginas", nombre: "Páginas", pregunta: "¿Cómo queda la página de este producto?", datosReales: "todo", propio: true },
+  { ruta: "/anuncios", nombre: "Anuncios", pregunta: "¿Qué campaña hago y cómo va?", datosReales: "todo", propio: true },
   { ruta: "/pedidos", nombre: "Pedidos", pregunta: "¿Qué hay que confirmar y despachar?", datosReales: "todo", propio: true },
   { ruta: "/tienda", nombre: "Tienda", pregunta: "¿Quién vende y qué está publicado?", datosReales: "todo", propio: true },
   { ruta: "/taller-de-imagenes", nombre: "Taller de imágenes", pregunta: "¿Qué modelo muestra mejor el producto?", datosReales: "todo", propio: true },

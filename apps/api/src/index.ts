@@ -7,6 +7,7 @@ import { rutasDeConexiones } from "./conexiones";
 import { dropi } from "./dropi";
 import { dropkiller } from "./dropkiller";
 import { rutasDeDropi } from "./rutas-dropi";
+import { revisarCampanas, rutasDeCampanas } from "./campanas";
 import { avanzar, hoyEnColombia, leerCorrida } from "./captura";
 import { avanzarExploracion } from "./explorar";
 import { rutasDeImagenes } from "./imagenes";
@@ -89,6 +90,8 @@ export function crearApp(opciones: Opciones & { buscar?: Buscar } = {}) {
 
   app.route("/api/pedidos", rutasDePedidos(opciones.buscar));
 
+  app.route("/api/campanas", rutasDeCampanas(opciones.buscar));
+
   app.all("/api/*", (c) => c.json({ error: "Esa ruta de la API no existe" }, 404));
 
   // Todo lo demás es la aplicación web. Las rutas internas (por ejemplo /trend-radar) reciben index.html.
@@ -121,12 +124,13 @@ export default {
   fetch: app.fetch,
   // Los horarios están en wrangler.json (triggers.crons), en hora UTC: Colombia es cinco horas menos.
   //   5:10 a. m.          renueva los permisos de DropKiller y de Dropi, anota si funcionaron y pregunta cómo van los
-  //                       pedidos que están en camino.
+  //                       pedidos que están en camino y las campañas de Meta. Solo lee.
   //   5:12 a 5:49 a. m.   cada minuto hace una consulta: primero el catálogo de los cinco del día, página por
   //                       página, y después «Qué se mueve», país por país. Cuando todo está, no hace nada.
   async scheduled(evento, env) {
     if (evento.cron === "10 10 * * *") {
       await Promise.allSettled([dropkiller.revisar(env, "diaria"), dropi.revisar(env, "diaria")]);
+      await revisarCampanas(env).catch((error: unknown) => console.warn(`Campañas: ${error instanceof Error ? error.name : "error"}`));
       await actualizarPedidos(env).catch((error: unknown) => console.warn(`Pedidos: ${error instanceof Error ? error.name : "error"}`));
     } else await turnoDeCaptura(env).catch((error: unknown) => console.warn(`Captura: ${error instanceof Error ? error.message : "error interno"}`));
   },

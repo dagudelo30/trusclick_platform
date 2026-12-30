@@ -30,7 +30,7 @@ Cuando el repositorio se transfiera a la cuenta oficial de Trusclick hay que com
 | `CHATGPT_AUTH` | ChatGPT, de Diego | Archivo que crea Codex al iniciar sesión en una carpeta aparte (`docs/12`) | Dibujar con la suscripción, desde GitHub Actions. Nunca llega al Worker | Taller de imágenes |
 | `LANZADOR_GITHUB` | GitHub | Token de grano fino: solo este repositorio y solo Actions, leer y escribir. Opcional | El Worker lanza el proceso de imágenes. Al desplegar se guarda también como secreto del Worker | Taller de imágenes |
 | `OPENROUTER_API_KEY` | OpenRouter | `openrouter.ai/settings/keys`, con límite de crédito y reinicio mensual. No sirven las «Management keys» | Fotos y textos de las páginas. Al desplegar se guarda también como secreto del Worker | Páginas |
-| `META_ACCESS_TOKEN` | Meta | Token de un usuario del sistema, con la cuenta publicitaria y la página asignadas y permisos `ads_management` y `ads_read`. Todavía no se usa | Crear campañas en pausa y leer resultados | Paquete 20 |
+| `META_ACCESS_TOKEN` | Meta | Token del usuario del sistema `trusclick`, con la cuenta publicitaria, la página y el pixel asignados, y permisos `ads_management` y `ads_read`. Con `pages_show_list` la plataforma encuentra sola la página | Crear campañas en pausa, pausarlas y leer resultados. Al desplegar se guarda también como secreto del Worker | Anuncios |
 | `WHOP_API_KEY` | Whop | Panel de Whop, Developer, «Account API keys». Todavía no se usa | Cobrar por adelantado | Paquete 21 |
 | `HF_TOKEN` | Hugging Face | Access Tokens, con permiso de escritura | Leer y escribir el lago de datos | F1-11 |
 | `ML_CLIENT_ID` | Mercado Libre | Identificador de la aplicación creada en el portal de desarrolladores de Colombia | Tendencias y más vendidos | F1-10 |

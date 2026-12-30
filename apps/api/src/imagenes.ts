@@ -91,7 +91,7 @@ export function rutasDeImagenes(buscar: Buscar = (d, o) => fetch(d, o)) {
 
     if (modelo.proveedor === "openrouter") {
       const r = await pedirAOpenRouter(c.env, buscar, "/images", {
-        model: modelo.modelo, prompt: escena, aspect_ratio: formato.relacion, output_format: "jpeg", n: 1,
+        model: modelo.modelo, prompt: escena, aspect_ratio: formato.relacion, n: 1, ...(modelo.resolucion ? { resolution: modelo.resolucion } : {}), ...(modelo.salida ? { output_format: modelo.salida } : {}),
         ...(fotos.length > 0 ? { input_references: fotos.map((url) => ({ type: "image_url", image_url: { url } })) } : {}),
       });
       return "codigo" in r ? c.json(r, estadoDe(r.codigo), SIN_CACHE) : new Response(r.respuesta.body, { headers: { ...SIN_CACHE, "content-type": "application/json" } });

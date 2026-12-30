@@ -30,6 +30,10 @@ export interface Env {
   OPENROUTER_API_KEY?: string;
   /** Un OpenRouter simulado para probar en el computador. Solo se acepta una dirección http de localhost. */
   OPENROUTER_LOCAL?: string;
+  /** Token del usuario del sistema de Meta, con la cuenta publicitaria y la página. Crea campañas en pausa y lee resultados. */
+  META_ACCESS_TOKEN?: string;
+  /** Un Meta simulado para probar en el computador. Solo se acepta una dirección http de localhost. */
+  META_LOCAL?: string;
   /** Cambio desplegado; lo pone el proceso de despliegue. */
   VERSION?: string;
 }

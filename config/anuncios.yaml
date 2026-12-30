@@ -1,0 +1,39 @@
+# Cómo se arman las campañas de Meta que crea la plataforma. Todo se crea en pausa; encenderlo es de una persona.
+
+version_api: v27.0               # de la API de Meta; salió el 4 de noviembre de 2026
+cuantos: 4                       # anuncios por campaña, cada uno con un ángulo distinto
+dias_para_decidir: 3             # el presupuesto sugerido gasta 3 veces el CPA máximo en estos días: ahí decide docs/02, sección 3.11
+tope_diario: 200000              # pesos al día por campaña. Es un freno contra un cero de más; lo fijan los socios
+edad_minima: 18
+boton: SHOP_NOW                  # «Comprar»
+seguir_dias: 60                  # pasado este tiempo la revisión de la mañana deja de mirar una campaña
+
+# Departamentos donde no se anuncia, porque las transportadoras casi no llegan. La clave es la de Meta.
+sin_anunciar:
+  - {clave: "716", nombre: Amazonas}
+  - {clave: "725", nombre: Chocó}
+  - {clave: "727", nombre: Guaviare}
+  - {clave: "728", nombre: Guainía}
+  - {clave: "738", nombre: San Andrés y Providencia}
+  - {clave: "743", nombre: Vaupés}
+  - {clave: "744", nombre: Vichada}
+
+# Lo que Meta cambia por su cuenta en un anuncio si no se le dice que no: textos, imagen, fondo, animación. Va apagado
+# para que salga exactamente lo que aprobaron los socios. Nombres leídos el 29 dic 2026 en la guía «Advantage+ Creative».
+mejoras_apagadas:
+  - adapt_to_placement
+  - add_text_overlay
+  - creative_stickers
+  - description_automation
+  - enhance_cta
+  - image_animation
+  - image_background_gen
+  - image_brightness_and_contrast
+  - image_templates
+  - image_text_translation
+  - image_touchups
+  - image_uncrop
+  - inline_comment
+  - product_extensions
+  - reveal_details_over_time
+  - text_optimizations

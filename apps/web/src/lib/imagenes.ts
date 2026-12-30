@@ -4,7 +4,7 @@ import config from "../data/config.generated.json";
 export const TALLER = config.imagenes;
 export interface Tarifa { por_imagen?: number; por_foto?: number; por_paso?: number; por_foto_y_paso?: number; por_cuadro?: number; por_paso_fijo?: number }
 /** Los de OpenRouter tienen precio en dólares; los de Cloudflare, en neuronas. */
-export interface Modelo { clave: string; nombre: string; modelo: string; nota: string; usa_foto: boolean; proveedor?: "openrouter"; dolares?: number; pasos?: number; neuronas?: Tarifa }
+export interface Modelo { clave: string; nombre: string; modelo: string; nota: string; usa_foto: boolean; proveedor?: "openrouter"; dolares?: number; resolucion?: string; salida?: string; pasos?: number; neuronas?: Tarifa }
 export interface Formato { clave: string; nombre: string; ancho: number; alto: number; relacion: string }
 
 export const MODELOS = TALLER.modelos as Modelo[];
@@ -15,6 +15,8 @@ export const formatoDe = (clave: string): Formato | undefined => FORMATOS.find((
 /** El de las páginas. Si falta la llave de OpenRouter, se usa el económico, que es gratis. */
 export const PRINCIPAL = TALLER.principal;
 export const ECONOMICO = TALLER.economico;
+/** Con cuál se sigue cuando uno no se ofrece en la región. null si ya se probaron todos. */
+export const respaldoDe = (probados: string[]): string | null => [PRINCIPAL, ...(TALLER.respaldos as string[])].find((m) => !probados.includes(m)) ?? null;
 export const esDeOpenRouter = (clave: string): boolean => modeloDe(clave)?.proveedor === "openrouter";
 
 /** Neuronas aproximadas de una imagen, con las tarifas publicadas. Cada foto de referencia cuenta como un cuadro de 512×512. */

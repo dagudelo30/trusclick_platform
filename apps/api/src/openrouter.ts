@@ -5,7 +5,7 @@ import type { Env } from "./tipos";
 
 const API = "https://openrouter.ai/api/v1";
 
-export type CodigoOpenRouter = "sin_openrouter" | "llave_mala" | "sin_saldo" | "tope_llave" | "ocupado" | "rechazada" | "modelo_fallo";
+export type CodigoOpenRouter = "sin_openrouter" | "llave_mala" | "sin_saldo" | "tope_llave" | "ocupado" | "rechazada" | "otra_region" | "modelo_fallo";
 export type Resultado = { respuesta: Response } | { codigo: CodigoOpenRouter; detalle?: string };
 
 /** Otra dirección solo se acepta si es local: sirve para probar contra un servicio simulado. */
@@ -17,6 +17,7 @@ function direccion(env: Env): string {
 /** Qué pasó, según el estado y lo que explica el servicio. El límite de la llave llega con 402 o 403, según el caso. */
 export function codigoDeError(estado: number, cuerpo: string): CodigoOpenRouter {
   if (/openrouter_(key_limit|workspace_budget|guardrail_budget)|key limit exceeded/i.test(cuerpo)) return "tope_llave";
+  if (/not available in your (region|country)/i.test(cuerpo)) return "otra_region"; // no se rodea: se usa otro modelo
   if (estado === 401) return "llave_mala";
   if (estado === 402) return "sin_saldo";
   if (/moderation|flagged|safety|content[ _]policy|prohibited/i.test(cuerpo)) return "rechazada";

@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
+import Anuncios from "./modules/Anuncios";
 import CompetitorIntelligence from "./modules/CompetitorIntelligence";
 import Dashboard from "./modules/Dashboard";
 import DataCenter from "./modules/DataCenter";
@@ -26,6 +27,7 @@ export default function App() {
         <Route index element={<Dashboard />} />
         <Route path="productos-de-hoy" element={<ProductosDeHoy />} />
         <Route path="paginas" element={<Paginas />} />
+        <Route path="anuncios" element={<Anuncios />} />
         <Route path="pedidos" element={<Pedidos />} />
         <Route path="tienda" element={<Tienda />} />
         <Route path="taller-de-imagenes" element={<TallerDeImagenes />} />

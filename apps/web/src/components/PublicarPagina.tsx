@@ -54,6 +54,7 @@ export default function PublicarPagina({ pagina, laminas, tienda, alCambiarProdu
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button type="button" className={PRINCIPAL} disabled={avance !== null || !laminas} onClick={() => void publicar()}>{publicada ? "Publicar los cambios" : "Publicar"}</button>
         {publicada && <button type="button" className={SECUNDARIO} disabled={avance !== null} onClick={() => void hacer("Un momento…", () => pedirTienda("/activa", { pagina: pagina.id, activa: publicada.activa !== 1 }))}>{publicada.activa === 1 ? "Pausar" : "Volver a abrir"}</button>}
+        {publicada?.activa === 1 && <Link className={`text-sm ${ENLACE}`} to={`/anuncios?pagina=${pagina.id}`}>Hacer anuncios</Link>}
         <p role="status" className="text-sm text-tenue">{avance ?? (laminas ? "" : "Primero deben estar todas las fotos.")}</p>
       </div>
     </Panel>

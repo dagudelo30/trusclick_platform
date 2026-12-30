@@ -2,7 +2,7 @@
 
 Plataforma privada de inteligencia comercial para e-commerce y dropshipping contraentrega en Colombia, con Estados Unidos como radar de tendencias. Cada semana propone de tres a cinco productos para probar, con su evidencia, su rentabilidad esperada y su riesgo, y aprende de los resultados.
 
-**Estado:** Fase 1 en curso. Hay plan, configuración, motor de la metodología con pruebas, esquema de la base, la aplicación web con los doce módulos sobre datos sintéticos rotulados y el Worker que la publica en Cloudflare, cerrada por defecto. La calculadora de precios ya funciona con cifras propias. Cada mañana trae el catálogo de Dropi por DropKiller y propone cinco productos; al lado muestra lo que se mueve en seis países. De un producto elegido hace la página de venta, la publica en una tienda pública aparte, recibe los pedidos contra entrega y crea la orden en Dropi cuando un socio lo confirma.
+**Estado:** Fase 1 en curso. Hay plan, configuración, motor de la metodología con pruebas, esquema de la base, la aplicación web con los doce módulos sobre datos sintéticos rotulados y el Worker que la publica en Cloudflare, cerrada por defecto. La calculadora de precios ya funciona con cifras propias. Cada mañana trae el catálogo de Dropi por DropKiller y propone cinco productos; al lado muestra lo que se mueve en seis países. De un producto elegido hace la página de venta, la publica en una tienda pública aparte, recibe los pedidos contra entrega y crea la orden en Dropi cuando un socio lo confirma. También arma la campaña de Meta, en pausa, y cada mañana dice si conviene seguirla.
 
 ## Qué hay
 
@@ -25,6 +25,7 @@ Plataforma privada de inteligencia comercial para e-commerce y dropshipping cont
 │  ├─ seleccion_diaria.yaml  qué se revisa cada mañana y cómo se escogen los cinco
 │  ├─ exploracion.yaml   qué países se miran en «Qué se mueve» y cuántos productos de cada uno
 │  ├─ dropi.yaml         ciudades en que se cotiza el envío
+│  ├─ anuncios.yaml      cómo se arman las campañas de Meta, el tope diario y lo que se apaga
 │  ├─ imagenes.yaml      modelos de fotos y textos, tamaños, packs y escenas
 │  └─ categories.yaml    grupos de categoría y reglas regulatorias
 ├─ db/
@@ -60,17 +61,17 @@ pip install -e "pipelines[dev]"
 pytest pipelines                              # 26 casos de la metodología
 ruff check pipelines
 python -m trusclick.exportar_config --check   # la web usa la misma configuración que config/
-python db/check_migrations.py                 # 31 tablas en la base de la plataforma y 5 en la de la tienda
+python db/check_migrations.py                 # 32 tablas en la base de la plataforma y 5 en la de la tienda
 
 cd apps/web
 npm run typecheck
-npm test                                      # 89 casos: la metodología en pantalla da lo mismo que en Python
+npm test                                      # 97 casos: la metodología en pantalla da lo mismo que en Python
 npm run build
 
 cd ../api
 npm ci
 npm run typecheck
-npm test                                      # 160 casos: quién entra, rutas, conexión con DropKiller y Dropi, captura diaria, países, imágenes, decisiones, tienda, pedidos y despliegue
+npm test                                      # 175 casos: quién entra, rutas, conexión con DropKiller y Dropi, captura diaria, países, imágenes, decisiones, tienda, pedidos, campañas y despliegue
 npm run empaquetar                            # arma los dos Workers sin publicarlos
 ```
 

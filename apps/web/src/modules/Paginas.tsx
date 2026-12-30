@@ -7,7 +7,7 @@ import TextosDePagina from "../components/TextosDePagina";
 import { Campo, ENLACE, ENTRADA, ErrorBloque, Esqueleto, Estado, Panel, PRINCIPAL, SECUNDARIO, Vacio } from "../components/ui";
 import { fechaCorta } from "../lib/conexion";
 import { num } from "../lib/formato";
-import { ECONOMICO, enDolares, esDeOpenRouter, formatoDe, FORMATOS, fraseDelSaldo, MODELOS, modeloDe, neuronasDe, PRINCIPAL as MODELO_PRINCIPAL, TALLER, type Saldo } from "../lib/imagenes";
+import { ECONOMICO, enDolares, esDeOpenRouter, formatoDe, FORMATOS, fraseDelSaldo, MODELOS, modeloDe, neuronasDe, PRINCIPAL as MODELO_PRINCIPAL, respaldoDe, TALLER, type Saldo } from "../lib/imagenes";
 import { armarLamina } from "../lib/laminas";
 import { enOrden, escenaDe, tomasDe, type Ficha, type Lamina, type Toma } from "../lib/pagina";
 import { paginaHtml } from "../lib/plantilla";
@@ -22,7 +22,7 @@ interface Pagina extends Omit<Resumen, "fotos"> { producto_nombre: string | null
 const FORMATO = formatoDe("pagina") ?? FORMATOS[0];
 const A_LA_VEZ = 3;
 /** Si pasa una de estas, las que siguen tampoco van a salir. */
-const PARAN = ["cuota", "sin_ia", "sin_openrouter", "llave_mala", "sin_saldo", "tope_llave"];
+const PARAN = ["cuota", "sin_ia", "sin_openrouter", "llave_mala", "sin_saldo", "tope_llave", "otra_region"];
 const codigoDe = (e: unknown) => (e instanceof Fallo ? e.codigo : "");
 const pedir = (ruta: string, cuerpo?: unknown) => pedirAlTaller(ruta, cuerpo, "/api/paginas");
 const gastoDe = (modelo: string, t: Toma) => neuronasDe(modeloDe(modelo) ?? MODELOS[0], FORMATO, Number(t.foto) + (t.apoyo?.length ?? 0));
@@ -57,6 +57,7 @@ function Detalle({ id, arrancar, volver }: { id: number; arrancar: boolean; volv
   const [escogido, setModelo] = useState<string | null>(null);
   const [haciendo, setHaciendo] = useState<{ van: number; de: number; inicio: number } | null>(null);
   const [tardo, setTardo] = useState<string | null>(null);
+  const [cambio, setCambio] = useState<string | null>(null);
   const [fallos, setFallos] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const actuales = useRef(fotos);
@@ -116,12 +117,16 @@ function Detalle({ id, arrancar, volver }: { id: number; arrancar: boolean; volv
     const inicio = performance.now();
     setFallos([]);
     setTardo(null);
+    setCambio(null);
     setHaciendo({ van: 0, de: pedidas.length, inicio });
     const pendientes = enOrden(ficha.tomas).filter((t) => pedidas.includes(t)); // con sus apoyos antes
     const enProceso = new Set<string>();
     const sinHacer = new Map<string, string>();
     let cortar = false;
-    const una = async (t: Toma) => {
+    let actual = modelo;
+    const probados = [modelo];
+    const una = async (t: Toma, modelo: string) => {
+      const pagado = esDeOpenRouter(modelo);
       const achicar = pagado ? paraPagina : paraReferencia;
       const apoyos = await Promise.all((t.apoyo ?? []).map(async (a) => achicar(await (await fetch(actuales.current[a])).blob())));
       const desde = performance.now();
@@ -141,11 +146,25 @@ function Detalle({ id, arrancar, volver }: { id: number; arrancar: boolean; volv
         }
         const [t] = pendientes.splice(i, 1);
         enProceso.add(t.clave);
+        const usado = actual;
         try {
           if ((t.apoyo ?? []).some((a) => !actuales.current[a])) throw new Fallo("sin_apoyo");
-          await una(t);
+          await una(t, usado);
         } catch (e) {
           const codigo = codigoDe(e);
+          // Si no se ofrece aquí, las demás tampoco van a salir con él: se sigue con el respaldo, y se dice.
+          const otro = codigo !== "otra_region" ? null : actual !== usado ? actual : respaldoDe(probados);
+          if (otro) {
+            if (actual === usado) {
+              actual = otro;
+              probados.push(otro);
+              setModelo(otro);
+              setCambio(`${modeloDe(usado)?.nombre} no se ofrece en nuestra región. Seguí con ${modeloDe(otro)?.nombre}, a ${enDolares(modeloDe(otro)?.dolares ?? 0)} por foto.`);
+            }
+            pendientes.unshift(t);
+            enProceso.delete(t.clave);
+            continue;
+          }
           sinHacer.set(t.clave, explicar(e));
           if (PARAN.includes(codigo)) cortar = true;
         }
@@ -202,6 +221,7 @@ function Detalle({ id, arrancar, volver }: { id: number; arrancar: boolean; volv
         <p className="cifras mt-3 text-sm text-tenue">
           {pagado ? <>{faltan.length > 0 && `Cuesta unos ${enPlata(faltan)}. `}{saldo && fraseDelSaldo(saldo)}</> : <>{faltan.length > 0 && `Gasta unas ${num(gasto(faltan))} neuronas. `}{quedan !== null && `Hoy quedan ${num(quedan)} de ${num(TALLER.cuota_diaria)}. `}{`Una página completa con este modelo gasta ${num(gasto(ficha.tomas))}.`}</>}
         </p>
+        {cambio && <p className="mt-1 text-sm text-tinta"><Estado tono="alerta">Cambié de modelo</Estado> {cambio}</p>}
         <p role="status" className="mt-1 text-sm text-tinta">{haciendo ? `Van ${haciendo.van} de ${haciendo.de}. No cierres esta página.` : tardo && `Terminó en ${tardo}.`}</p>
         {fallos.length > 0 && <div className="mt-3"><ErrorBloque titulo="No salieron todas">{fallos.map((f) => <span key={f} className="block">{f}</span>)}</ErrorBloque></div>}
       </Panel>

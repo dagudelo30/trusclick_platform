@@ -2,7 +2,7 @@
 // siempre bien escrito, una misma foto sirve para varias láminas y cambiar una palabra no cuesta otra imagen.
 import type { Lamina } from "./pagina";
 
-const [ANCHO, ALTO] = [960, 1280];
+const [ANCHO, ALTO_DE_PAGINA] = [960, 1280];
 const TINTA = "#0b2a63";
 const FONDO = "#f4f6fb";
 const MARCA = "#1565b0";
@@ -81,7 +81,7 @@ function senal(p: Pincel, bien: boolean, x: number, y: number, tam: number) {
 }
 
 /** Un velo arriba para que el título se lea sobre cualquier foto. */
-function velo(p: Pincel, claro: boolean, alto: number, desdeAbajo = false) {
+function velo(p: Pincel, claro: boolean, alto: number, desdeAbajo = false, ALTO = ALTO_DE_PAGINA) {
   const g = p.createLinearGradient(0, desdeAbajo ? ALTO : 0, 0, desdeAbajo ? ALTO - alto : alto);
   const c = claro ? "255,255,255" : "4,10,31";
   g.addColorStop(0, `rgba(${c},.88)`);
@@ -91,7 +91,7 @@ function velo(p: Pincel, claro: boolean, alto: number, desdeAbajo = false) {
   p.fillRect(0, desdeAbajo ? ALTO - alto : 0, ANCHO, alto);
 }
 
-function dibujar(p: Pincel, l: Lamina, foto: (clave: string) => ImageBitmap) {
+function dibujar(p: Pincel, l: Lamina, foto: (clave: string) => ImageBitmap, ALTO = ALTO_DE_PAGINA) {
   p.fillStyle = FONDO;
   p.fillRect(0, 0, ANCHO, ALTO);
   switch (l.tipo) {
@@ -100,10 +100,10 @@ function dibujar(p: Pincel, l: Lamina, foto: (clave: string) => ImageBitmap) {
     case "titulo": {
       const oscuro = l.tono === "oscuro"; // el color de la letra
       poner(p, foto(l.toma), 0, 0, ANCHO, ALTO);
-      velo(p, oscuro, 420);
+      velo(p, oscuro, 420, false, ALTO);
       escribir(p, l.titulo, 60, 64, ANCHO - 120, { tam: 92, color: oscuro ? TINTA : "#fff", centrado: true });
       if (l.pie) {
-        velo(p, oscuro, 240, true);
+        velo(p, oscuro, 240, true, ALTO);
         escribir(p, l.pie, 60, ALTO - 110, ANCHO - 120, { tam: 44, peso: 700, color: oscuro ? TINTA : "#fff", centrado: true, maximo: 1 });
       }
       return;
@@ -144,7 +144,7 @@ function dibujar(p: Pincel, l: Lamina, foto: (clave: string) => ImageBitmap) {
     }
     case "partes": {
       poner(p, foto(l.toma), 0, 0, ANCHO, ALTO);
-      velo(p, true, 330);
+      velo(p, true, 330, false, ALTO);
       escribir(p, l.titulo, 50, 56, ANCHO - 100, { tam: 96, centrado: true, maximo: 1 });
       const alto = 128;
       const inicio = ALTO - l.partes.length * alto - 44;
@@ -187,16 +187,29 @@ const abrir = (datos: string) => {
   return nueva;
 };
 
-/** La lámina terminada como imagen, o null si todavía le falta alguna foto. */
-export async function armarLamina(l: Lamina, claves: string[], fotos: Record<string, string>): Promise<string | null> {
+async function lienzoCon(l: Lamina, claves: string[], fotos: Record<string, string>, ALTO: number, escala: number): Promise<HTMLCanvasElement | null> {
   if (claves.some((c) => !fotos[c])) return null;
   await Promise.all([document.fonts.load(fuente(80)), document.fonts.load(fuente(40, 700))]).catch(() => null);
   const mapas = new Map(await Promise.all(claves.map(async (c) => [c, await abrir(fotos[c])] as const)));
   const lienzo = document.createElement("canvas");
-  [lienzo.width, lienzo.height] = [ANCHO, ALTO];
+  [lienzo.width, lienzo.height] = [ANCHO * escala, ALTO * escala];
   const pincel = lienzo.getContext("2d");
   if (!pincel) return null;
-  dibujar(pincel, l, (c) => mapas.get(c) as ImageBitmap);
+  pincel.scale(escala, escala);
+  dibujar(pincel, l, (c) => mapas.get(c) as ImageBitmap, ALTO);
+  return lienzo;
+}
+
+/** La lámina terminada como imagen, o null si todavía le falta alguna foto. */
+export async function armarLamina(l: Lamina, claves: string[], fotos: Record<string, string>): Promise<string | null> {
+  const lienzo = await lienzoCon(l, claves, fotos, ALTO_DE_PAGINA, 1);
+  if (!lienzo) return null;
   const webp = lienzo.toDataURL("image/webp", 0.8);
   return webp.startsWith("data:image/webp") ? webp : lienzo.toDataURL("image/jpeg", 0.82); // Safari no guarda en WebP y devolvería un PNG enorme
+}
+
+/** La imagen de un anuncio: 1080×1350, la medida que Meta pide para el celular, en JPEG. */
+export async function armarImagenDeAnuncio(a: { toma: string; titulo_imagen: string; tono: "claro" | "oscuro" }, foto: string): Promise<string | null> {
+  const lienzo = await lienzoCon({ clave: "anuncio", alt: "", tipo: "titulo", toma: a.toma, titulo: a.titulo_imagen, tono: a.tono }, [a.toma], { [a.toma]: foto }, 1200, 1.125);
+  return lienzo?.toDataURL("image/jpeg", 0.88) ?? null;
 }

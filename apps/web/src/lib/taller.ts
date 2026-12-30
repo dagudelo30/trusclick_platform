@@ -18,6 +18,7 @@ export const MENSAJES: Record<string, string> = {
   llave_mala: "OpenRouter no aceptó la llave. Revisa que esté activa, o crea otra y reemplázala en los secretos de GitHub.",
   sin_saldo: "Se acabó el saldo de OpenRouter. Recarga y sigue donde ibas: lo que ya está hecho no se pierde.",
   tope_llave: "La llave llegó a su límite. Súbelo en OpenRouter o espera a que se reinicie.",
+  otra_region: "La empresa de ese modelo no lo ofrece en nuestra región. Escoge otro.",
   ocupado: "El modelo está ocupado. Espera un momento y pide las que faltan.",
   texto_malo: "Los textos salieron incompletos dos veces. Prueba de nuevo.",
   sin_chatgpt: "ChatGPT todavía no está conectado. Los pasos están en docs/12 del repositorio.",

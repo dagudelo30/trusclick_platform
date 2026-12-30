@@ -9,7 +9,7 @@ export function pagina(titulo: string, cuerpo: string, v: Vendedor): string {
   return `<!doctype html><html lang="es-CO"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(titulo)} | ${e(v.marca)}</title><link rel="icon" href="data:,"><style>${ESTILO}</style></head><body><main><h1>${e(titulo)}</h1>${cuerpo}</main><footer>${PIE_LEGAL}</footer></body></html>`;
 }
 
-const pendiente = (v: Vendedor) => (faltaDelVendedor(v).length > 0 ? '<p class="aviso">Esta tienda todavía está en pruebas y no despacha pedidos.</p>' : "");
+const pendiente = (v: Vendedor) => (faltaDelVendedor(v).length > 0 ? '<p class="aviso">Esta tienda todavía está en pruebas: aún no vende al público.</p>' : "");
 const contacto = (v: Vendedor) => [v.whatsapp && `WhatsApp <a href="${e(enWhatsapp(v.whatsapp, "Hola, tengo una pregunta."))}">${e(v.whatsapp)}</a>`, v.correo && `correo <a href="mailto:${e(v.correo)}">${e(v.correo)}</a>`].filter(Boolean).join(" o ") || "los datos de contacto que publicaremos aquí";
 const quien = (v: Vendedor) => `<p><b>${e(v.marca)}</b>${v.nombre ? ` es la marca con la que vende ${e(v.nombre)}` : ""}${v.nit ? `, NIT ${e(v.nit)}` : ""}${v.direccion ? `. Dirección para notificaciones: ${e(v.direccion)}` : ""}. Contacto: ${contacto(v)}.</p>`;
 

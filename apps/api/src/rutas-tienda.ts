@@ -14,6 +14,8 @@ export async function leerAjustes(env: Env): Promise<Vendedor> {
   return r && "vendedor" in r ? r.vendedor : SIN_VENDEDOR;
 }
 
+export const guardarVendedor = (env: Env, v: Vendedor) => env.TIENDA.prepare("INSERT INTO ajustes (clave, valor) VALUES ('vendedor', ?1) ON CONFLICT (clave) DO UPDATE SET valor = ?1").bind(JSON.stringify(v)).run();
+
 /** «control.algo.workers.dev» → «tienda.algo.workers.dev». En el computador, el puerto de al lado. */
 export function direccionDeLaTienda(url: string): string {
   const u = new URL(url);
@@ -45,7 +47,7 @@ export function rutasDeTienda() {
   rutas.post("/vendedor", async (c) => {
     const r = leerVendedor(await cuerpo(c));
     if ("campo" in r) return c.json({ codigo: "dato_malo", detalle: r.campo }, 400, SIN_CACHE);
-    await c.env.TIENDA.prepare("INSERT INTO ajustes (clave, valor) VALUES ('vendedor', ?1) ON CONFLICT (clave) DO UPDATE SET valor = ?1").bind(JSON.stringify(r.vendedor)).run();
+    await guardarVendedor(c.env, r.vendedor);
     return c.json({ vendedor: r.vendedor }, 200, SIN_CACHE);
   });
 

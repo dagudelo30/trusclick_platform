@@ -64,3 +64,5 @@ jobs:
           LANZADOR_GITHUB: ${{ secrets.LANZADOR_GITHUB }}
           # Fotos y textos de las páginas (docs/09). Se entrega al Worker como secreto.
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          # Campañas de Meta, siempre creadas en pausa (docs/09).
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
