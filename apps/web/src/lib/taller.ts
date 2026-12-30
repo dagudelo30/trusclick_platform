@@ -28,6 +28,12 @@ export const MENSAJES: Record<string, string> = {
 };
 export const mensajeDelTaller = (codigo: string): string => MENSAJES[codigo] ?? "Algo falló y no se sabe qué. Prueba de nuevo.";
 
+/** Lo que se le muestra a la persona, con lo que dijo el servicio cuando ayuda a saber qué pasó. */
+export const explicar = (e: unknown): string => {
+  const [codigo, detalle] = e instanceof Fallo ? [e.codigo, e.detalle] : ["", ""];
+  return `${mensajeDelTaller(codigo)}${detalle ? ` (${detalle})` : ""}`;
+};
+
 /** Una petición a la API del taller. Si falla, lanza el código que respondió. */
 export async function pedir(ruta: string, cuerpo?: unknown, base = "/api/imagenes"): Promise<Response> {
   let r: Response;

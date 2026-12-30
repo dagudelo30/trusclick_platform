@@ -177,4 +177,20 @@ describe("buscar para una página", () => {
     for (const mala of ["https://otro.test/a.webp", "http://d39ru7awumhhs2.cloudfront.net/a.webp", "https://d39ru7awumhhs2.cloudfront.net@otro.test/a", "https://d39ru7awumhhs2.cloudfront.net.otro.test/a", "", "file:///etc/passwd"]) expect(await foto(mala), mala).toBe(404);
     expect(vistas).toEqual([FOTO]);
   });
+  it("acepta la foto venga con la etiqueta que venga, y dice por qué cuando no se puede", async () => {
+    let respuesta = new Response("bytes");
+    app = crearApp({ llaves: emisor.llaves, buscar: async () => respuesta });
+    const pedirla = async (tipo: string, estado = 200) => {
+      respuesta = new Response("bytes", { status: estado, headers: tipo ? { "content-type": tipo } : {} });
+      if (!tipo) respuesta.headers.delete("content-type");
+      const r = await app.request(pedir(`/api/dropi/foto?u=${encodeURIComponent(FOTO)}`, sesion), {}, env);
+      return r.ok ? r.headers.get("content-type") : ((await r.json()) as { detalle: string }).detalle;
+    };
+    expect(await pedirla("image/jpg")).toBe("image/jpeg");
+    expect(await pedirla("IMAGE/PNG; charset=binary")).toBe("image/png");
+    for (const raro of ["", "application/octet-stream", "multipart/form-data", "image/*"]) expect(await pedirla(raro), raro).toBe("application/octet-stream");
+    expect(await pedirla("image/svg+xml")).toContain("no es una foto"); // podría traer código adentro
+    expect(await pedirla("text/html")).toContain("no es una foto");
+    expect(await pedirla("image/png", 403)).toContain("403");
+  });
 });

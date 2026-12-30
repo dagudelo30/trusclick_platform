@@ -2,6 +2,7 @@
 import { decode } from "@toon-format/toon";
 import config from "../../web/src/data/config.generated.json";
 import type { EnvioACiudad, Verificacion } from "../../web/src/lib/dropi";
+import { traerFoto, type FotoTraida } from "./fotos";
 import { ErrorConexion, type Buscar } from "./oauth";
 import { crearServicio, type Consultas } from "./servicio";
 import type { Env } from "./tipos";
@@ -118,11 +119,7 @@ export async function buscarProductos(env: Env, texto: string, buscar?: Buscar) 
 }
 
 /** Solo fotos del catálogo de Dropi: cualquier otra dirección se rechaza. */
-export async function fotoDeDropi(direccion: string, buscar: Buscar = (d, o) => fetch(d, o)): Promise<Response | null> {
-  if (!URL.canParse(direccion) || !new URL(direccion).href.startsWith(FOTOS)) return null;
-  const r = await buscar(new URL(direccion).href, { headers: { accept: "image/*" }, redirect: "manual" }).catch(() => null);
-  const tipo = r?.headers.get("content-type") ?? "";
-  // Al subirlas, algunas quedan sin tipo: el navegador comprueba al abrirla si de verdad es una imagen.
-  if (!r?.ok || !/^(image\/(webp|jpeg|png|avif)|(application|binary)\/octet-stream)/.test(tipo)) return null;
-  return new Response(r.body, { headers: { "content-type": tipo.startsWith("image/") ? tipo : "application/octet-stream", "cache-control": "private, max-age=3600" } });
+export async function fotoDeDropi(direccion: string, buscar: Buscar = (d, o) => fetch(d, o)): Promise<FotoTraida> {
+  if (!URL.canParse(direccion) || !new URL(direccion).href.startsWith(FOTOS)) return { detalle: "la dirección no es del catálogo de Dropi" };
+  return traerFoto(buscar, new URL(direccion).href);
 }

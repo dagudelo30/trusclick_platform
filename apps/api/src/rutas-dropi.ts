@@ -20,7 +20,10 @@ export function rutasDeDropi(buscar?: Buscar) {
     return c.json({ productos: await buscarProductos(c.env, texto, buscar) }, 200, SIN_CACHE);
   });
   // Pasa por aquí porque el navegador no puede leer una imagen de otro sitio para achicarla.
-  rutas.get("/foto", async (c) => (await fotoDeDropi(c.req.query("u") ?? "", buscar)) ?? c.json({ codigo: "sin_foto" }, 404, SIN_CACHE));
+  rutas.get("/foto", async (c) => {
+    const foto = await fotoDeDropi(c.req.query("u") ?? "", buscar);
+    return "respuesta" in foto ? foto.respuesta : c.json({ codigo: "sin_foto", detalle: foto.detalle }, 404, SIN_CACHE);
+  });
   rutas.post("/verificar", async (c) => {
     // Exigir JSON impide que otra página web use la sesión del socio.
     if (!(c.req.header("content-type") ?? "").toLowerCase().startsWith("application/json")) return c.json({ codigo: "respuesta_inesperada" }, 415, SIN_CACHE);

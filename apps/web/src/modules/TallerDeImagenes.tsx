@@ -8,7 +8,7 @@ import { num } from "../lib/formato";
 import { agrupar, ECONOMICO, formatoDe, FORMATOS, marcador, MODELOS, modeloDe, neuronasDe, nombreDeModelo, TALLER, type Encargada, type Guardada } from "../lib/imagenes";
 import { useProductos } from "../lib/productos";
 import { escoger } from "../lib/seleccion";
-import { Fallo, leerImagen, mensajeDelTaller, paraChatgpt, paraGuardar, paraReferencia, pedir } from "../lib/taller";
+import { explicar, Fallo, leerImagen, mensajeDelTaller, paraChatgpt, paraGuardar, paraReferencia, pedir } from "../lib/taller";
 import { useValores } from "../lib/valores";
 
 const PROPIA = "propia";
@@ -179,11 +179,11 @@ export default function TallerDeImagenes() {
           await pedir("/guardar", { ...comun, modelo: clave, datos, segundos, neuronas: gasto(clave) });
           await recargar();
         } catch (e) {
-          fallos.push(`${nombreDeModelo(clave)}: ${mensajeDelTaller(codigoDe(e))}${e instanceof Fallo && e.detalle ? ` Dijo: «${e.detalle}».` : ""}`);
+          fallos.push(`${nombreDeModelo(clave)}: ${explicar(e)}`);
         }
       }
     } catch (e) {
-      fallos.push(mensajeDelTaller(codigoDe(e)));
+      fallos.push(explicar(e));
     }
     setAvisos(fallos);
     setAvance(null);

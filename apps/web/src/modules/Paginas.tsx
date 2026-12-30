@@ -9,7 +9,7 @@ import { ECONOMICO, formatoDe, FORMATOS, MODELOS, modeloDe, neuronasDe, TALLER }
 import { armarLamina } from "../lib/laminas";
 import { enOrden, escenaDe, faltaParaPublicar, leerFicha, tomasDe, type Ficha, type Lamina, type Toma } from "../lib/pagina";
 import { paginaHtml } from "../lib/plantilla";
-import { Fallo, leerImagen, mensajeDelTaller, paraGuardar, paraReferencia, pedir as pedirAlTaller } from "../lib/taller";
+import { explicar, Fallo, leerImagen, mensajeDelTaller, paraGuardar, paraReferencia, pedir as pedirAlTaller } from "../lib/taller";
 
 type Voto = "nuestra" | "referencia" | "igual";
 interface Resumen { id: number; nombre: string; producto: string | null; fecha: string; fotos: number }
@@ -32,7 +32,7 @@ function BuscarEnDropi({ escoger }: { escoger: (p: DeDropi, foto: string) => voi
   const hacer = async (accion: () => Promise<void>) => {
     setOcupado(true);
     setFallo(null);
-    await accion().catch((e: unknown) => setFallo(codigoDe(e)));
+    await accion().catch((e: unknown) => setFallo(["sin_foto", "foto_invalida"].includes(codigoDe(e)) ? explicar(e) : mensajeDe(codigoDe(e), "Dropi")));
     setOcupado(false);
   };
   const buscar = () => hacer(async () => setVistos(((await (await pedirAlTaller(`/buscar?q=${encodeURIComponent(texto.trim())}`, undefined, "/api/dropi")).json()) as { productos: DeDropi[] }).productos));
@@ -43,7 +43,7 @@ function BuscarEnDropi({ escoger }: { escoger: (p: DeDropi, foto: string) => voi
         <Campo id="busqueda" etiqueta="Buscar el producto en Dropi"><input id="busqueda" className={ENTRADA} value={texto} minLength={3} maxLength={80} placeholder="quitamotas" onChange={(e) => setTexto(e.target.value)} /></Campo>
         <button type="submit" className={SECUNDARIO} disabled={ocupado || texto.trim().length < 3}>{ocupado ? "Un momento…" : "Buscar"}</button>
       </form>
-      {fallo !== null && <p role="alert" className="mt-2 text-sm text-riesgo">{fallo === "sin_foto" || fallo === "foto_invalida" ? mensajeDelTaller(fallo) : mensajeDe(fallo, "Dropi")}</p>}
+      {fallo !== null && <p role="alert" className="mt-2 text-sm text-riesgo">{fallo}</p>}
       {vistos?.length === 0 && <p className="mt-3 text-sm text-tenue">Dropi no encontró ese nombre. Prueba con una sola palabra.</p>}
       {vistos && vistos.length > 0 && (
         <ul className="mt-3 grid max-h-96 grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-3">
@@ -209,7 +209,7 @@ function Detalle({ id, volver }: { id: number; volver: () => void }) {
           await una(t);
         } catch (e) {
           const codigo = codigoDe(e);
-          sinHacer.set(t.clave, `${mensajeDelTaller(codigo)}${e instanceof Fallo && e.detalle ? ` Dijo: «${e.detalle}».` : ""}`);
+          sinHacer.set(t.clave, explicar(e));
           if (["cuota", "sin_ia"].includes(codigo)) cortar = true;
         }
         enProceso.delete(t.clave);

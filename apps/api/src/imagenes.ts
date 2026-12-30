@@ -3,6 +3,7 @@
 import { Hono } from "hono";
 import { formatoDe, modeloDe, neuronasDe, TALLER } from "../../web/src/lib/imagenes";
 import { anotarEncargo, enCurso, impedimento, lanzar, reencolar } from "./encargos";
+import { traerFoto } from "./fotos";
 import type { Buscar } from "./oauth";
 import type { Env, Variables } from "./tipos";
 
@@ -58,10 +59,8 @@ export function rutasDeImagenes(buscar: Buscar = (d, o) => fetch(d, o)) {
     const fila = await c.env.DB.prepare(`SELECT imagen FROM (SELECT imagen, fecha FROM candidatos WHERE id = ?1 UNION ALL SELECT datos ->> 'imagen', fecha FROM decisiones WHERE producto = ?1)
        WHERE imagen IS NOT NULL ORDER BY fecha DESC LIMIT 1`).bind(c.req.param("producto")).first<{ imagen: string }>();
     if (!fila?.imagen.startsWith("https://")) return c.json({ codigo: "sin_foto" }, 404, SIN_CACHE);
-    const r = await buscar(fila.imagen, { headers: { accept: "image/*" } }).catch(() => null);
-    const tipo = r?.headers.get("content-type") ?? "";
-    if (!r?.ok || !/^image\/(webp|jpeg|png|avif)/.test(tipo)) return c.json({ codigo: "sin_foto" }, 404, SIN_CACHE);
-    return new Response(r.body, { headers: { "content-type": tipo, "cache-control": "private, max-age=3600" } });
+    const foto = await traerFoto(buscar, fila.imagen);
+    return "respuesta" in foto ? foto.respuesta : c.json({ codigo: "sin_foto", detalle: foto.detalle }, 404, SIN_CACHE);
   });
 
   rutas.get("/:id{[0-9]+}", async (c) => {
