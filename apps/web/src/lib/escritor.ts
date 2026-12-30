@@ -146,7 +146,7 @@ export function armarFicha(respuesta: string, ofertas: Oferta[]): { ficha: Ficha
     historia: { titulo: historia.titulo, texto: historia.texto, lamina: "momento" },
     comparar: { ...objeto(b.comparar), antes: "antes", despues: "despues" },
     preguntas: [FIJOS.pago, ...lista(b.preguntas).slice(0, 6), FIJOS.cambio],
-    vendedor: { nombre: "Trusclick" },
+    vendedor: { marca: "Trusclick" },
     // Un apoyo vacío es lo mismo que no tener apoyo.
     tomas: lista(b.tomas).map((t) => { const { apoyo, ...toma } = objeto(t); return lista(apoyo).length > 0 ? { ...toma, apoyo } : toma; }),
     laminas: LAMINAS.map(([clave, tipo, alt]) => {

@@ -26,6 +26,7 @@ dist/
 .wrangler/
 # Archivos temporales del despliegue (apps/api/scripts/desplegar.mjs)
 apps/api/wrangler.despliegue.json
+apps/api/wrangler.despliegue-tienda.json
 apps/api/.secretos.despliegue.json
 apps/api/.empaquetado/
 

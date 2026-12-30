@@ -31,6 +31,8 @@ export const MENSAJES: Record<string, string> = {
   sin_apoyo: "Le falta la foto en que se apoya, que tampoco salió. Haz primero esa.",
   ficha_mala: "La plataforma no aceptó la ficha. Pásale este aviso a Claude.",
   no_existe: "Esa página ya no está. Recarga la lista.",
+  faltan_laminas: "Todavía faltan láminas. Haz primero todas las fotos.",
+  dato_malo: "Hay un dato que no se entiende.",
   foto_invalida: "Ese archivo no se pudo leer como imagen.",
   base: "La base de datos no respondió. Prueba de nuevo.",
   sin_respuesta: "No hubo conexión. Prueba de nuevo.",

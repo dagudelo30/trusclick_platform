@@ -2,19 +2,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import NuevaPagina from "../components/NuevaPagina";
+import PublicarPagina from "../components/PublicarPagina";
 import TextosDePagina from "../components/TextosDePagina";
 import { Campo, ENLACE, ENTRADA, ErrorBloque, Esqueleto, Estado, Panel, PRINCIPAL, SECUNDARIO, Vacio } from "../components/ui";
 import { fechaCorta } from "../lib/conexion";
 import { num } from "../lib/formato";
 import { ECONOMICO, enDolares, esDeOpenRouter, formatoDe, FORMATOS, fraseDelSaldo, MODELOS, modeloDe, neuronasDe, PRINCIPAL as MODELO_PRINCIPAL, TALLER, type Saldo } from "../lib/imagenes";
 import { armarLamina } from "../lib/laminas";
-import { enOrden, escenaDe, faltaParaPublicar, tomasDe, type Ficha, type Lamina, type Toma } from "../lib/pagina";
+import { enOrden, escenaDe, tomasDe, type Ficha, type Lamina, type Toma } from "../lib/pagina";
 import { paginaHtml } from "../lib/plantilla";
+import { conVendedor } from "../lib/tienda";
+import { useTienda } from "../lib/tienda-api";
 import { explicar, Fallo, leerImagen, mensajeDelTaller, paraGuardar, paraPagina, paraReferencia, pedir as pedirAlTaller } from "../lib/taller";
 
 type Voto = "nuestra" | "referencia" | "igual";
 interface Resumen { id: number; nombre: string; producto: string | null; fecha: string; fotos: number }
-interface Pagina extends Omit<Resumen, "fotos"> { ficha: Ficha; foto: string; votos: Record<string, Voto>; fotos: { clave: string; modelo: string }[] }
+interface Pagina extends Omit<Resumen, "fotos"> { producto_nombre: string | null; ficha: Ficha; foto: string; votos: Record<string, Voto>; fotos: { clave: string; modelo: string }[] }
 
 const FORMATO = formatoDe("pagina") ?? FORMATOS[0];
 const A_LA_VEZ = 3;
@@ -87,7 +90,9 @@ function Detalle({ id, arrancar, volver }: { id: number; arrancar: boolean; volv
     return () => { vigente = false; };
   }, [pagina, fotos]);
 
-  const html = useMemo(() => (pagina ? paginaHtml(pagina.ficha, (c) => laminas[c] ?? null, { vista: true }) : ""), [pagina, laminas]);
+  const tienda = useTienda();
+  const vendedor = tienda.datos?.vendedor;
+  const html = useMemo(() => (pagina ? paginaHtml(vendedor ? conVendedor(pagina.ficha, vendedor) : pagina.ficha, (c) => laminas[c] ?? null, { vista: true }) : ""), [pagina, laminas, vendedor]);
   // Recién creada desde «Hacer página»: las fotos arrancan solas, una sola vez.
   const hacerTodas = useRef<() => void>(() => {});
   useEffect(() => {
@@ -170,7 +175,6 @@ function Detalle({ id, arrancar, volver }: { id: number; arrancar: boolean; volv
   const cuenta = (v: Voto) => Object.values(pagina.votos).filter((x) => x === v).length;
   const otra = ficha.comparada_con ?? "la otra";
   const conReferencia = Object.keys(ficha.referencias ?? {}).length;
-  const pendientesDePublicar = faltaParaPublicar(ficha);
   const abrirVista = () => {
     const direccion = URL.createObjectURL(new Blob([html], { type: "text/html" }));
     window.open(direccion, "_blank", "noopener");
@@ -200,8 +204,8 @@ function Detalle({ id, arrancar, volver }: { id: number; arrancar: boolean; volv
         </p>
         <p role="status" className="mt-1 text-sm text-tinta">{haciendo ? `Van ${haciendo.van} de ${haciendo.de}. No cierres esta página.` : tardo && `Terminó en ${tardo}.`}</p>
         {fallos.length > 0 && <div className="mt-3"><ErrorBloque titulo="No salieron todas">{fallos.map((f) => <span key={f} className="block">{f}</span>)}</ErrorBloque></div>}
-        {pendientesDePublicar.length > 0 && <p className="mt-3 text-sm text-tinta"><Estado tono="alerta">Antes de publicarla falta</Estado> {pendientesDePublicar.join(", ")}.</p>}
       </Panel>
+      <PublicarPagina pagina={pagina} laminas={ficha.laminas.every((l) => laminas[l.clave]) ? laminas : null} tienda={tienda} alCambiarProducto={(producto, producto_nombre) => setPagina({ ...pagina, producto, producto_nombre })} />
       <TextosDePagina ficha={ficha} guardar={guardarTextos} />
       {conReferencia > 0 && <p className="text-sm text-tinta">Comparación: gana la nuestra en {cuenta("nuestra")}, {otra} en {cuenta("referencia")} e iguales en {cuenta("igual")}, de {conReferencia}.</p>}
       <div className="grid items-start gap-4 xl:grid-cols-[1fr_400px]">

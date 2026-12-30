@@ -10,7 +10,7 @@ on:
     paths:
       - "apps/**"
       - "config/**"
-      - "db/migrations/**"
+      - "db/**"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
 

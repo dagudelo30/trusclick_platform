@@ -13,13 +13,14 @@ import { useValores } from "../lib/valores";
 import { Afuera, Campo, ENLACE, ENTRADA, ErrorBloque, Estado, Panel, PRINCIPAL as BOTON, SECUNDARIO } from "./ui";
 
 interface DeDropi { id: string; nombre: string; costo: number | null; stock: number | null; foto: string | null }
-interface Producto { datos: string; id: string | null; nombre: string; costo: number | null }
+interface Producto { datos: string; id: string | null; nombre: string; enDropi: string | null; costo: number | null }
 
 const codigoDe = (e: unknown) => (e instanceof Fallo ? e.codigo : "");
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const FOTOS_APROX = 19; // el modelo pide entre 16 y 21
 
-function BuscarEnDropi({ escoger }: { escoger: (p: DeDropi, foto: string) => void }) {
+/** Con «soloDatos» no trae la foto: sirve para cambiar de proveedor. */
+export function BuscarEnDropi({ escoger, soloDatos = false }: { escoger: (p: DeDropi, foto: string) => void; soloDatos?: boolean }) {
   const [texto, setTexto] = useState("");
   const [vistos, setVistos] = useState<DeDropi[] | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -31,7 +32,7 @@ function BuscarEnDropi({ escoger }: { escoger: (p: DeDropi, foto: string) => voi
     setOcupado(false);
   };
   const buscar = () => hacer(async () => setVistos(((await (await pedirAlTaller(`/buscar?q=${encodeURIComponent(texto.trim())}`, undefined, "/api/dropi")).json()) as { productos: DeDropi[] }).productos));
-  const usar = (p: DeDropi) => hacer(async () => escoger(p, await paraPagina(await (await pedirAlTaller(`/foto?${new URLSearchParams({ u: p.foto ?? "", id: p.id, nombre: p.nombre })}`, undefined, "/api/dropi")).blob())));
+  const usar = (p: DeDropi) => hacer(async () => escoger(p, soloDatos ? "" : await paraPagina(await (await pedirAlTaller(`/foto?${new URLSearchParams({ u: p.foto ?? "", id: p.id, nombre: p.nombre })}`, undefined, "/api/dropi")).blob())));
   return (
     <div aria-busy={ocupado}>
       <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void buscar(); }}>
@@ -44,7 +45,7 @@ function BuscarEnDropi({ escoger }: { escoger: (p: DeDropi, foto: string) => voi
         <ul className="mt-3 grid max-h-96 grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-3">
           {vistos.map((p) => (
             <li key={p.id}>
-              <button type="button" disabled={ocupado || !p.foto} className="h-full w-full rounded-lg border border-linea p-2 text-left text-sm hover:bg-fondo disabled:opacity-50" onClick={() => void usar(p)}>
+              <button type="button" disabled={ocupado || (!p.foto && !soloDatos)} className="h-full w-full rounded-lg border border-linea p-2 text-left text-sm hover:bg-fondo disabled:opacity-50" onClick={() => void usar(p)}>
                 {p.foto ? <img src={p.foto} alt="" loading="lazy" className="aspect-square w-full rounded-md bg-fondo object-contain" /> : <span className="flex aspect-square items-center justify-center rounded-md bg-fondo text-tenue">Sin foto</span>}
                 <span className="mt-1.5 line-clamp-2 block text-tinta">{p.nombre}</span>
                 <span className="cifras block text-[13px] text-tenue">{p.costo === null ? "Sin costo" : cop(p.costo)}{p.stock === null ? "" : `, quedan ${num(p.stock)}`}</span>
@@ -70,7 +71,7 @@ function useElegido(id: string | null, alLlegar: (p: Producto) => void, alFallar
         if (vigente) alFallar(explicar(e));
         return "";
       });
-      if (vigente) alLlegar({ datos, id, nombre: mayuscula(elegido.nombre), costo: elegido.costo });
+      if (vigente) alLlegar({ datos, id, nombre: mayuscula(elegido.nombre), enDropi: elegido.nombre, costo: elegido.costo });
     })().catch((e: unknown) => vigente && alFallar(codigoDe(e) === "no_elegido" ? "Ese producto ya no está entre los elegidos. Búscalo aquí en Dropi." : explicar(e)));
     return () => { vigente = false; };
   }, [id, alLlegar, alFallar]);
@@ -97,7 +98,7 @@ export default function NuevaPagina({ elegido, alCrear }: { elegido: string | nu
   useEffect(() => void pedirAlTaller("/saldo").then(async (r) => setSaldo((await r.json()) as Saldo)).catch((e: unknown) => setSaldo(codigoDe(e))), []);
   const usarArchivo = useCallback((archivo: File | undefined) => {
     if (!archivo) return;
-    void paraPagina(archivo).then((foto) => { setProducto((p) => ({ id: p?.id ?? null, nombre: p?.nombre ?? "", costo: p?.costo ?? null, datos: foto })); setFallo(null); }).catch(() => setFallo(mensajeDelTaller("foto_invalida")));
+    void paraPagina(archivo).then((foto) => { setProducto((p) => ({ id: p?.id ?? null, nombre: p?.nombre ?? "", enDropi: p?.enDropi ?? null, costo: p?.costo ?? null, datos: foto })); setFallo(null); }).catch(() => setFallo(mensajeDelTaller("foto_invalida")));
   }, []);
   useEffect(() => {
     const pegar = (e: ClipboardEvent) => usarArchivo([...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith("image/")));
@@ -131,7 +132,7 @@ export default function NuevaPagina({ elegido, alCrear }: { elegido: string | nu
     try {
       const ficha = lista ?? (await escribirFicha({ nombre: nombre.trim(), datos, ofertas, foto: producto.datos }, (letras) => setAvance(letras > 0 ? `Escribiendo los textos… van ${num(letras)} letras de unas 11.000.` : "Mirando la foto…")));
       setAvance("Creando la página…");
-      alCrear(((await (await pedirAlTaller("", { ficha, foto: producto.datos, producto: producto.id }, "/api/paginas")).json()) as { id: number }).id, true);
+      alCrear(((await (await pedirAlTaller("", { ficha, foto: producto.datos, producto: producto.id, producto_nombre: producto.enDropi }, "/api/paginas")).json()) as { id: number }).id, true);
     } catch (e) {
       setFallo(explicar(e));
       setAvance(null);
@@ -144,7 +145,7 @@ export default function NuevaPagina({ elegido, alCrear }: { elegido: string | nu
         <div>
           <h3 className="font-display text-sm font-semibold text-tinta">1. El producto</h3>
           {producto?.datos && <div className="mt-3 flex items-center gap-3"><img src={producto.datos} alt="" className="size-24 rounded-lg border border-linea object-contain" /><p className="text-sm text-tinta"><Estado tono="ok">Foto lista</Estado><span className="mt-1 block">{producto.nombre || "Tu foto"}</span>{costo !== null && <span className="cifras block text-tenue">Te cuesta {cop(costo)}</span>}</p></div>}
-          <div className="mt-3"><BuscarEnDropi escoger={(p, foto) => usar({ datos: foto, id: p.id, nombre: mayuscula(p.nombre), costo: p.costo })} /></div>
+          <div className="mt-3"><BuscarEnDropi escoger={(p, foto) => usar({ datos: foto, id: p.id, nombre: mayuscula(p.nombre), enDropi: p.nombre, costo: p.costo })} /></div>
           <p className="mt-3 text-sm text-tenue">
             <label className={`cursor-pointer ${ENLACE}`}>O sube una foto tuya
               <input type="file" accept="image/*" className="sr-only" onChange={(e) => usarArchivo(e.target.files?.[0])} />

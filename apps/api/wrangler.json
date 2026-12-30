@@ -17,6 +17,12 @@
       "database_name": "trusclick",
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "../../db/migrations"
+    },
+    {
+      "binding": "TIENDA",
+      "database_name": "trusclick-tienda",
+      "database_id": "00000000-0000-0000-0000-000000000001",
+      "migrations_dir": "../../db/tienda"
     }
   ],
   "ai": { "binding": "AI" },

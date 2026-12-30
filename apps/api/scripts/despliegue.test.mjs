@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { configuracionDeDespliegue, extraerLista, faltaLlave, identificadorDe, secretosDeAcceso } from "./despliegue.mjs";
 
+const IDS = { trusclick: "abc-123", "trusclick-tienda": "def-456" };
 const CONFIGURACION = {
   name: "control",
   d1_databases: [{ binding: "DB", database_name: "trusclick", database_id: "00000000-0000-0000-0000-000000000000" }],
@@ -28,24 +30,34 @@ describe("lista de bases que devuelve Wrangler", () => {
 
 describe("configuración que se publica", () => {
   it("lleva el identificador real de la base y la versión corta, sin tocar el original", () => {
-    const lista = configuracionDeDespliegue(CONFIGURACION, "abc-123", "0123456789abcdef");
+    const lista = configuracionDeDespliegue(CONFIGURACION, IDS, "0123456789abcdef");
     expect(lista.d1_databases[0].database_id).toBe("abc-123");
     expect(lista.vars).toEqual({ VERSION: "0123456" });
     expect(CONFIGURACION.d1_databases[0].database_id).toBe("00000000-0000-0000-0000-000000000000");
   });
 
   it("sin versión queda marcada como manual", () => {
-    expect(configuracionDeDespliegue(CONFIGURACION, "abc-123", undefined).vars.VERSION).toBe("manual");
+    expect(configuracionDeDespliegue(CONFIGURACION, IDS, undefined).vars.VERSION).toBe("manual");
   });
 
   it("avisa al Worker si ChatGPT está conectado, sin entregarle el permiso", () => {
-    const vars = (entorno) => configuracionDeDespliegue(CONFIGURACION, "abc-123", "0123456", entorno).vars;
+    const vars = (entorno) => configuracionDeDespliegue(CONFIGURACION, IDS, "0123456", entorno).vars;
     expect(vars({ REPOSITORIO: "socio/plataforma", CHATGPT_LISTO: "true", CHATGPT_AUTH: "secreto" })).toEqual({ VERSION: "0123456", REPOSITORIO: "socio/plataforma", CHATGPT_LISTO: "si" });
     expect(vars({ CHATGPT_LISTO: "false" })).toEqual({ VERSION: "0123456" });
   });
 
-  it("falla si la configuración no declara la base", () => {
-    expect(() => configuracionDeDespliegue({ name: "control" }, "abc-123", "x")).toThrow(/no declara la base/);
+  it("cada base recibe su propio identificador, y una desconocida detiene todo", () => {
+    const dos = { d1_databases: [{ database_name: "trusclick" }, { database_name: "trusclick-tienda" }] };
+    expect(configuracionDeDespliegue(dos, IDS, "x").d1_databases.map((b) => b.database_id)).toEqual(["abc-123", "def-456"]);
+    expect(() => configuracionDeDespliegue({ d1_databases: [{ database_name: "otra" }] }, IDS, "x")).toThrow(/No se conoce la base/);
+    expect(() => configuracionDeDespliegue({ name: "control" }, IDS, "x")).toThrow(/no declara ninguna base/);
+  });
+
+  it("la tienda pública solo tiene su base: ni la de la plataforma, ni modelos, ni secretos", () => {
+    const tienda = JSON.parse(readFileSync(new URL("../wrangler.tienda.json", import.meta.url), "utf8"));
+    const lista = configuracionDeDespliegue(tienda, IDS, "0123456");
+    expect(lista.d1_databases.map((b) => b.database_name)).toEqual(["trusclick-tienda"]);
+    expect([lista.ai, lista.assets, lista.triggers, lista.vars]).toEqual([undefined, undefined, undefined, { VERSION: "0123456" }]);
   });
 });
 

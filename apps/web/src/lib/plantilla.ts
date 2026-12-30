@@ -1,8 +1,9 @@
 // La página de venta, como un solo archivo HTML sin librerías ni tipografías que descargar: por eso abre rápido.
 // Recibe la ficha y de dónde sale cada imagen. Todo texto pasa por «e», que lo escapa.
+import { ESTILO_FORMULARIO, formularioHtml, guionFormulario } from "./formulario";
 import type { Ficha } from "./pagina";
 
-const e = (t: unknown) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const e = (t: unknown) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const pesos = (n: number) => `$ ${Math.round(n).toLocaleString("es-CO")}`;
 
 const ESTILO = `
@@ -46,17 +47,24 @@ r.addEventListener("scroll",()=>{n.textContent=Math.round(r.scrollLeft/r.clientW
 document.querySelectorAll("[name=oferta]").forEach((o)=>o.addEventListener("change",()=>document.querySelectorAll("[data-precio]").forEach((x)=>{x.textContent=x.dataset.precio==="antes"?o.dataset.antes:o.dataset.hoy})));
 const c=$(".antes input");c.addEventListener("input",()=>c.parentElement.style.setProperty("--c",c.value+"%"));`;
 
+/** La ley pide que el comprador tenga a la mano a quién reclamarle. */
+export const PIE_LEGAL = '<p><a href="/condiciones">Compras, envíos y devoluciones</a> · <a href="/privacidad">Privacidad</a> · <a href="https://www.sic.gov.co" rel="noopener">Superintendencia de Industria y Comercio</a></p>';
+
+/** Lo que cambia cuando la página está publicada. «prueba»: todavía faltan los datos de quien vende. */
+export interface EnTienda { ruta: string; prueba: boolean; pixel: string }
+
 /** «imagen» devuelve la dirección de cada lámina. Una que falte se deja en blanco, con su espacio reservado. */
-export function paginaHtml(f: Ficha, imagen: (clave: string) => string | null, { vista = false } = {}): string {
+export function paginaHtml(f: Ficha, imagen: (clave: string) => string | null, { vista = false, tienda = null }: { vista?: boolean; tienda?: EnTienda | null } = {}): string {
   const alt = new Map(f.laminas.map((l) => [l.clave, l.alt]));
   const vacia = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='1280'%3E%3Crect width='100%25' height='100%25' fill='%23dce3f0'/%3E%3C/svg%3E";
   const img = (clave: string, primera = false) => `<img src="${e(imagen(clave) ?? vacia)}" alt="${e(alt.get(clave) ?? "")}" width="960" height="1280" ${primera ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
   const uno = f.ofertas[0];
   const antes = (n: number) => pesos(Math.round((n * (1 - f.adelantado)) / 10) * 10);
   const v = f.vendedor ?? {};
-  const marca = v.nombre ?? "Trusclick";
+  const marca = v.marca || "Trusclick";
   const boton = '<a class="boton" href="#pedir">Pedir y pagar al recibir</a>';
-  return `<!doctype html><html lang="es-CO"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(f.nombre)} | ${e(marca)}</title><meta name="description" content="${e(f.bajada)}">${vista ? '<meta name="robots" content="noindex">' : ""}<style>${ESTILO}</style></head><body>
+  return `<!doctype html><html lang="es-CO"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(f.nombre)} | ${e(marca)}</title><meta name="description" content="${e(f.bajada)}">${vista || tienda?.prueba ? '<meta name="robots" content="noindex">' : ""}<link rel="icon" href="data:,"><style>${ESTILO}${ESTILO_FORMULARIO}</style></head><body>
+${tienda?.prueba ? '<div class="prueba">Página de prueba: todavía no estamos vendiendo.</div>' : ""}
 <div class="franja">${e(f.franja)}</div><header class="marca">${e(marca)}</header><main>
 <div class="caja dos-col" style="padding-top:16px;padding-bottom:30px"><div class="galeria"><div class="riel" tabindex="0" aria-label="Fotos del producto">${f.galeria.map((c, i) => img(c, i === 0)).join("")}</div><span class="cuenta">1 / ${f.galeria.length}</span></div>
 <div><h1 style="margin-top:14px">${e(f.titulo)}</h1><div class="precio"><b data-precio="hoy">${pesos(uno.precio)}</b><span>pagas al recibir${f.entrega ? `, ${e(f.entrega)}` : ""}</span></div>
@@ -71,8 +79,8 @@ ${boton}${f.adelantado > 0 ? `<a class="boton dos" href="#pedir">Pagar ahora con
 <section class="gris"><div class="caja dos-col"><div><h2>${e(f.comparar.titulo)}</h2><p style="margin:10px 0 18px">${e(f.comparar.texto)}</p></div><div class="antes">${img(f.comparar.despues)}${img(f.comparar.antes)}<span style="left:12px">Antes</span><span style="right:12px">Después</span><i></i><input type="range" min="0" max="100" value="50" aria-label="Comparar antes y después"></div></div></section>
 <section><div class="caja"><h2>${e(f.tabla.titulo)}</h2><div class="tabla"><table><thead><tr><th></th>${f.tabla.columnas.map((c) => `<th>${e(c)}</th>`).join("")}</tr></thead><tbody>${f.tabla.filas.map((x) => `<tr>${x.map((y) => `<td>${e(y)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div></section>
 <section class="gris"><div class="caja"><h2>Lo que casi todos preguntan</h2>${f.preguntas.map((q) => `<details><summary>${e(q.p)}</summary><p>${e(q.r)}</p></details>`).join("")}</div></section>
-<section class="fin" id="pedir"><div class="caja"><h2>${e(f.cierre.titulo)}</h2><p style="margin-top:10px">${e(f.cierre.texto)}</p>${vista ? '<p style="margin-top:18px;border:2px dashed #fff8;border-radius:12px;padding:16px">Vista previa: aquí irá el formulario del pedido.</p>' : boton}</div></section></main>
-<footer class="caja pie">${f.avisos.map((a) => `<p>${e(a)}</p>`).join("")}<p><b>${e(marca)}</b>${[v.nit && `NIT ${v.nit}`, v.direccion, v.telefono, v.correo].filter(Boolean).map((x) => `, ${e(x)}`).join("")}</p></footer>
+<section class="fin" id="pedir"><div class="caja"><h2>${e(f.cierre.titulo)}</h2><p style="margin-top:10px">${e(f.cierre.texto)}</p>${formularioHtml(f, vista)}</div></section></main>
+<footer class="caja pie">${f.avisos.map((a) => `<p>${e(a)}</p>`).join("")}<p><b>${e(marca)}</b>${[v.nombre && `vende ${v.nombre}`, v.nit && `NIT ${v.nit}`, v.direccion, v.telefono && `WhatsApp ${v.telefono}`, v.correo].filter(Boolean).map((x) => `, ${e(x)}`).join("")}</p>${tienda ? PIE_LEGAL : ""}</footer>
 <div class="fija"><b data-precio="hoy">${pesos(uno.precio)}</b><a class="boton" href="#pedir">Pedir ahora</a></div>
-<script>${GUION}</script></body></html>`;
+<script>${GUION}${guionFormulario(tienda)}</script></body></html>`;
 }

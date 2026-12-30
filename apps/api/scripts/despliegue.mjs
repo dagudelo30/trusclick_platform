@@ -1,6 +1,8 @@
 // Piezas del despliegue que no tocan la red: se prueban solas en scripts/despliegue.test.mjs.
 
 export const BASE = "trusclick";
+/** La base de la tienda pública. Va aparte: la tienda no puede leer la de la plataforma. */
+export const BASE_TIENDA = "trusclick-tienda";
 export const LLAVE = "LLAVE_CONEXIONES";
 /** Se entregan al Worker si existen. Sin ellos la plataforma funciona igual, con algo menos automático. */
 export const SECRETOS_OPCIONALES = ["LANZADOR_GITHUB", "OPENROUTER_API_KEY"];
@@ -27,13 +29,16 @@ export function identificadorDe(lista, nombre = BASE) {
   return typeof id === "string" && id.length > 0 ? id : null;
 }
 
-/** La configuración del repositorio con el identificador real de la base y la versión que se publica. */
-export function configuracionDeDespliegue(configuracion, identificador, version, entorno = {}) {
+/** La configuración del repositorio con el identificador real de cada base ({ nombre: identificador }) y la versión. */
+export function configuracionDeDespliegue(configuracion, identificadores, version, entorno = {}) {
   const copia = structuredClone(configuracion);
   const bases = copia.d1_databases ?? [];
-  const base = bases.find((b) => b.database_name === BASE);
-  if (!base) throw new Error(`wrangler.json no declara la base «${BASE}»`);
-  base.database_id = identificador;
+  if (bases.length === 0) throw new Error("La configuración no declara ninguna base");
+  for (const base of bases) {
+    const identificador = identificadores[base.database_name];
+    if (!identificador) throw new Error(`No se conoce la base «${base.database_name}»`);
+    base.database_id = identificador;
+  }
   copia.vars = { ...(copia.vars ?? {}), VERSION: (version ?? "").trim().slice(0, 7) || "manual" };
   if (entorno.REPOSITORIO) copia.vars.REPOSITORIO = entorno.REPOSITORIO;
   if (entorno.CHATGPT_LISTO === "true") copia.vars.CHATGPT_LISTO = "si";

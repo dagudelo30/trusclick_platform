@@ -6,6 +6,7 @@ import DataCenter from "./modules/DataCenter";
 import LogisticsIntelligence from "./modules/LogisticsIntelligence";
 import MarketingIntelligence from "./modules/MarketingIntelligence";
 import Paginas from "./modules/Paginas";
+import Pedidos from "./modules/Pedidos";
 import ProblemIntelligence from "./modules/ProblemIntelligence";
 import ProductDetail from "./modules/ProductDetail";
 import ProductIntelligence from "./modules/ProductIntelligence";
@@ -14,6 +15,7 @@ import ProductTesting from "./modules/ProductTesting";
 import ProfitCalculator from "./modules/ProfitCalculator";
 import SalesIntelligence from "./modules/SalesIntelligence";
 import Settings from "./modules/Settings";
+import Tienda from "./modules/Tienda";
 import TallerDeImagenes from "./modules/TallerDeImagenes";
 import TrendRadar from "./modules/TrendRadar";
 
@@ -24,6 +26,8 @@ export default function App() {
         <Route index element={<Dashboard />} />
         <Route path="productos-de-hoy" element={<ProductosDeHoy />} />
         <Route path="paginas" element={<Paginas />} />
+        <Route path="pedidos" element={<Pedidos />} />
+        <Route path="tienda" element={<Tienda />} />
         <Route path="taller-de-imagenes" element={<TallerDeImagenes />} />
         <Route path="product-intelligence" element={<ProductIntelligence />} />
         <Route path="product-intelligence/:id" element={<ProductDetail />} />

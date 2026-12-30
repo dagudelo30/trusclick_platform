@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { baseReal } from "./base-de-prueba.mjs";
+import { baseReal, dondeSeUsa } from "./base-de-prueba.mjs";
 import { dropi, leerCotizacion, leerProducto } from "./dropi";
 import { crearFalso, type Falso } from "./dropkiller-de-prueba.mjs";
 import { crearApp } from "./index";
@@ -110,10 +110,11 @@ describe("conexión con Dropi", () => {
     productos = () => NADA.replace("COP", "MXN");
     expect((await conectar()).headers.get("location")).toContain("otro_pais");
   });
-  it("no puede crear pedidos ni leer los de los clientes", async () => {
+  it("solo usa las herramientas de la lista, y crear una orden está en un solo archivo", async () => {
     await conectar();
     const consultas = await dropi.conectar(env, { buscar });
-    for (const prohibida of ["create_order", "list_orders", "get_order", "get_customer_fingerprint_profile"]) expect(() => consultas.consultar(prohibida)).toThrow(/no usa la herramienta/);
+    for (const prohibida of ["cancel_order", "update_order", "delete_product"]) expect(() => consultas.consultar(prohibida)).toThrow(/no usa la herramienta/);
+    expect(dondeSeUsa('consultar("create_order"')).toEqual(["pedidos.ts"]);
   });
 });
 

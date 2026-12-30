@@ -56,15 +56,16 @@ export function rutasDePaginas(buscar: Buscar = (d, o) => fetch(d, o)) {
     if ("problema" in leida) return c.json({ codigo: "ficha_mala", detalle: leida.problema }, 400, SIN_CACHE);
     if (!imagen(p.foto, FOTO_REAL)) return c.json({ codigo: "foto_invalida" }, 400, SIN_CACHE);
     const producto = typeof p.producto === "string" && /^\d{1,12}$/.test(p.producto) ? p.producto : null;
-    const fila = await c.env.DB.prepare("INSERT INTO paginas (nombre, producto, ficha, autor, fecha, foto) VALUES (?, ?, ?, ?, ?, ?) RETURNING id")
-      .bind(leida.ficha.nombre, producto, JSON.stringify(leida.ficha), c.get("correo"), new Date().toISOString(), p.foto).first<{ id: number }>();
+    const nombreEnDropi = producto && typeof p.producto_nombre === "string" ? p.producto_nombre.trim().slice(0, 200) || null : null;
+    const fila = await c.env.DB.prepare("INSERT INTO paginas (nombre, producto, producto_nombre, ficha, autor, fecha, foto) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id")
+      .bind(leida.ficha.nombre, producto, nombreEnDropi, JSON.stringify(leida.ficha), c.get("correo"), new Date().toISOString(), p.foto).first<{ id: number }>();
     return c.json({ id: fila?.id }, 200, SIN_CACHE);
   });
 
   const id = (x: string) => Number(x);
   rutas.get("/:id{[0-9]+}", async (c) => {
     const [fila, fotos] = await Promise.all([
-      c.env.DB.prepare("SELECT id, nombre, producto, ficha, votos, fecha, foto FROM paginas WHERE id = ?").bind(id(c.req.param("id"))).first<{ ficha: string; votos: string }>(),
+      c.env.DB.prepare("SELECT id, nombre, producto, producto_nombre, ficha, votos, fecha, foto FROM paginas WHERE id = ?").bind(id(c.req.param("id"))).first<{ ficha: string; votos: string }>(),
       c.env.DB.prepare("SELECT clave, modelo, fecha FROM pagina_fotos WHERE pagina = ?").bind(id(c.req.param("id"))).all(),
     ]);
     if (!fila) return c.json({ codigo: "no_existe" }, 404, SIN_CACHE);

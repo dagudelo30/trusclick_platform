@@ -2,7 +2,7 @@
 
 Plataforma privada de inteligencia comercial para e-commerce y dropshipping contraentrega en Colombia, con Estados Unidos como radar de tendencias. Cada semana propone de tres a cinco productos para probar, con su evidencia, su rentabilidad esperada y su riesgo, y aprende de los resultados.
 
-**Estado:** Fase 1 en curso. Hay plan, configuración, motor de la metodología con pruebas, esquema de la base, la aplicación web con los doce módulos sobre datos sintéticos rotulados y el Worker que la publica en Cloudflare, cerrada por defecto. La calculadora de precios ya funciona con cifras propias. Cada mañana trae el catálogo de Dropi por DropKiller y propone cinco productos; al lado muestra lo que se mueve en seis países.
+**Estado:** Fase 1 en curso. Hay plan, configuración, motor de la metodología con pruebas, esquema de la base, la aplicación web con los doce módulos sobre datos sintéticos rotulados y el Worker que la publica en Cloudflare, cerrada por defecto. La calculadora de precios ya funciona con cifras propias. Cada mañana trae el catálogo de Dropi por DropKiller y propone cinco productos; al lado muestra lo que se mueve en seis países. De un producto elegido hace la página de venta, la publica en una tienda pública aparte, recibe los pedidos contra entrega y crea la orden en Dropi cuando un socio lo confirma.
 
 ## Qué hay
 
@@ -15,9 +15,10 @@ Plataforma privada de inteligencia comercial para e-commerce y dropshipping cont
 │     ├─ lib/            la metodología en TypeScript, con sus pruebas
 │     └─ data/           datos sintéticos y la configuración generada desde config/
 ├─ apps/api/             el Worker de Cloudflare: decide quién entra, sirve la web y la API
-│  ├─ src/               reglas de acceso, rutas y sus pruebas
+│  ├─ src/               reglas de acceso, rutas y sus pruebas; tienda/ es el Worker público
 │  ├─ scripts/           el despliegue: base de datos, migraciones y publicación
-│  └─ wrangler.json      configuración del Worker
+│  ├─ wrangler.json      configuración de la plataforma
+│  └─ wrangler.tienda.json  configuración de la tienda pública
 ├─ config/
 │  ├─ strategies.yaml    las diez estrategias de selección, con sus umbrales
 │  ├─ parameters.yaml    pesos del POS y del DCS, supuestos de la calculadora, regla de pruebas
@@ -27,7 +28,8 @@ Plataforma privada de inteligencia comercial para e-commerce y dropshipping cont
 │  ├─ imagenes.yaml      modelos de fotos y textos, tamaños, packs y escenas
 │  └─ categories.yaml    grupos de categoría y reglas regulatorias
 ├─ db/
-│  ├─ migrations/        esquema de Cloudflare D1, en SQL numerado
+│  ├─ migrations/        esquema de la base de la plataforma, en SQL numerado
+│  ├─ tienda/            esquema de la base de la tienda pública
 │  └─ check_migrations.py
 ├─ pipelines/
 │  ├─ trusclick/         calculadora, decisión de pruebas, ventas estimadas, puntajes, estrategias, exportador de config/
@@ -58,18 +60,18 @@ pip install -e "pipelines[dev]"
 pytest pipelines                              # 26 casos de la metodología
 ruff check pipelines
 python -m trusclick.exportar_config --check   # la web usa la misma configuración que config/
-python db/check_migrations.py                 # 31 tablas en una base vacía
+python db/check_migrations.py                 # 31 tablas en la base de la plataforma y 5 en la de la tienda
 
 cd apps/web
 npm run typecheck
-npm test                                      # 79 casos: la metodología en pantalla da lo mismo que en Python
+npm test                                      # 89 casos: la metodología en pantalla da lo mismo que en Python
 npm run build
 
 cd ../api
 npm ci
 npm run typecheck
-npm test                                      # 143 casos: quién entra, rutas, conexión con DropKiller y Dropi, captura diaria, países, imágenes, decisiones y despliegue
-npm run empaquetar                            # arma el Worker sin publicarlo
+npm test                                      # 160 casos: quién entra, rutas, conexión con DropKiller y Dropi, captura diaria, países, imágenes, decisiones, tienda, pedidos y despliegue
+npm run empaquetar                            # arma los dos Workers sin publicarlos
 ```
 
 ## Publicación

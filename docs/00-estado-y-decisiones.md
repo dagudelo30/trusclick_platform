@@ -14,6 +14,9 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 
 | Fecha | Decisión | Detalle |
 |---|---|---|
+| 29 dic 2026 | La tienda es otro Worker, con su propia base | La página de venta es pública y la plataforma no. El Worker `tienda` solo conoce la base `trusclick-tienda`: no puede leer la calculadora, los productos elegidos ni las llaves. |
+| 29 dic 2026 | La orden en Dropi sale con un toque de un socio | Aprobado por Diego con el plan del paquete 19. Nadie más la crea: ni la tienda, ni el proceso de la mañana. Primero se confirma con el cliente por WhatsApp, y la pantalla muestra existencias, costo, envío y qué tal recibe antes de preguntar. |
+| 29 dic 2026 | Sin los datos del vendedor, la página sale como prueba | La ley exige mostrar quién vende. Mientras falte algún dato, la página lleva un aviso, no aparece en buscadores ni mide anuncios, y sus pedidos quedan marcados. |
 | 29 dic 2026 | Las fotos y los textos se pagan por OpenRouter | Lo decidió Diego, con su propio saldo: las fotos con Muse Image 2 (US$0,01 cada una) y los textos con Claude Sonnet 5.6. Una página sale en unos 26 centavos de dólar. El tope lo pone el límite mensual de la llave. Reemplaza «Las páginas usan el modelo más económico»; FLUX.2 klein 4B queda como respaldo gratis. No se hacen más comparaciones de modelos. |
 | 29 dic 2026 | Anuncios antes que pago adelantado | Con contra entrega ya se puede vender. Mientras Whop no funcione, la página no ofrece descuento por pagar antes (`descuento_adelantado: 0`). |
 | 29 dic 2026 | Se empieza a vender como persona natural | Los socios no tienen empresa. La página debe mostrar quién vende: nombre, NIT, dirección, teléfono y correo (Ley 1480, artículo 50). Falta que uno de los dos tenga RUT y escoja la dirección. |
@@ -24,7 +27,7 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 | 29 dic 2026 | Por ahora, sin dominio | Por costos. La página de venta sale en un Worker aparte y público, bajo el subdominio gratuito de la cuenta, y se pasa a un dominio propio cuando lo haya. Falta comprobar cómo lo recibe Meta. |
 | 29 dic 2026 | Imágenes: primero los modelos gratis | Con posibilidad de cambiar de modelo y comparar. Un modelo de pago se agrega solo si los gratis no alcanzan, y lo deciden los socios. |
 | 29 dic 2026 | Pago adelantado con Whop, directo | Los socios todavía no tienen los documentos que pide Wompi. Whop pide verificar la identidad de una persona. Falta que su soporte confirme que acepta productos físicos por dropshipping. |
-| 29 dic 2026 | Dropi, directo y con la cuenta de la empresa | Lo decidió Diego. Usa la misma forma de autorización que DropKiller y el mismo módulo. Por ahora la plataforma solo consulta; crear un pedido espera el permiso de los socios. |
+| 29 dic 2026 | Dropi, directo y con la cuenta de la empresa | Lo decidió Diego. Usa la misma forma de autorización que DropKiller y el mismo módulo. La orden la crea un socio desde «Pedidos». |
 | 29 dic 2026 | El repositorio pasa a privado al terminar | Mientras sea público, los textos, las imágenes y los pedidos viven en la base, nunca en el repositorio ni en los registros de GitHub Actions. |
 | 29 dic 2026 | «Qué se mueve» no lleva filtros | Lo pidió Diego: ver lo que llega y lo que más se vende en cada país sin descartar nada. Los problemas conocidos solo se avisan con una etiqueta. Reemplaza la idea de proponer tres nuevos al día. |
 | 29 dic 2026 | Países que se miran | Colombia, Ecuador, Chile, México y Guatemala, por Dropi; Estados Unidos, por TikTok Shop. Todos salen de DropKiller, con el mismo permiso. En los demás países de Dropi se vende muy poco. Amazon se mira a mano, con un enlace. |
@@ -71,13 +74,13 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 - Plan maestro, versión 0.2, con las fuentes verificadas el 23 de diciembre de 2026.
 - Motor de la metodología en Python, con 26 casos de prueba que pasan: calculadora de Andrés (costo de la venta, precio sugerido, utilidad, margen, CPA máximo, paquetes), regla de matar, seguir o escalar, ventas estimadas por caída de stock, POS, DCS y evaluador de estrategias.
 - Las diez estrategias y los parámetros como configuración (`config/`).
-- Esquema de la base, 31 tablas en nueve migraciones, validado en SQLite (`db/migrations`).
+- Esquema de la base de la plataforma, 31 tablas en diez migraciones (`db/migrations`), y el de la tienda, 5 tablas (`db/tienda`). Los dos se validan en SQLite.
 - Logo, favicons e íconos del kit copiados a `apps/web/public/`, sin modificar.
 - El repositorio está en GitHub, público, con el nombre `trusclick_platform`. Lo subió Diego el 24 de diciembre; su contenido se comparó archivo por archivo con el original.
 - Aplicación web en `apps/web` (React, TypeScript, Tailwind, Vite): los doce módulos navegables en computador y en celular, el logo, los cuatro filtros globales y datos sintéticos rotulados. Corre en el computador de quien la abra y, desde el paquete 03, se publica en Cloudflare.
   - Funcionan de verdad, con las fórmulas de `docs/02`: Profit Calculator, la regla de matar, seguir o escalar de Product Testing, y el POS, el DCS y las estrategias de cada ficha de producto.
   - Settings muestra las diez estrategias y los parámetros tal como están en `config/`, solo para leer.
-  - La aplicación web tiene 79 casos de prueba. Los de la metodología tienen los mismos valores esperados que en Python.
+  - La aplicación web tiene 89 casos de prueba. Los de la metodología tienen los mismos valores esperados que en Python.
   - Profit Calculator mueve el precio con una barra y muestra utilidad, margen, CPA máximo, precio tachado y paquetes de dos y tres unidades. Se abre desde la ficha de un producto con su costo puesto (`/profit-calculator?costo=…&nombre=…`).
 - Integración continua: metodología en Python, aplicación web (tipos, pruebas y compilación), Worker (tipos, pruebas y empaquetado sin publicar), configuración de la web al día y migraciones, en cada cambio.
 - Paquete 02 subido por Diego y comprobado: lo que está en GitHub es idéntico a lo entregado, archivo por archivo.
@@ -98,6 +101,7 @@ El plan completo, versión 0.2, está en `docs/01` a `docs/08`. La versión en p
 - El filtro de imágenes de Cloudflare rechazó la primera prueba real de Diego, con los dos FLUX.2 klein. Es una falla conocida y pasajera del servicio: desde el paquete 14 se insiste hasta tres veces con otra semilla.
 - «Páginas» (paquete 15): de la foto real y una ficha con los textos salen las fotos, las láminas y la página de venta, con vista previa y comparación contra otra versión. Primer caso: el quitamotas, con las 16 láminas de la página hecha en Oktopus. Probada con fotos simuladas; **faltan las primeras fotos reales**. Todavía no se publica ni recibe pedidos.
 - «Hacer página» (paquete 18): desde «Elegidos para probar» o desde el buscador de Dropi, la plataforma escribe los textos, hace las fotos y arma la página, con el costo a la vista antes de empezar. Los textos y los precios se corrigen a mano sin repetir fotos. Probado de punta a punta en el navegador contra un OpenRouter simulado; **falta la primera página con la llave real**.
+- La tienda y los pedidos (paquete 19): «Publicar» en cada página la deja en `https://tienda.<subdominio>.workers.dev/<producto>`, con formulario contra entrega, condiciones de compra y política de privacidad. «Tienda» guarda los datos de quien vende. «Pedidos» confirma por WhatsApp, corrige, crea la orden en Dropi una sola vez y sigue su estado cada mañana. Probado de punta a punta en el navegador, con los dos Workers en local y un Dropi simulado. **Falta la primera orden real en Dropi**: la forma del pedido sale de la documentación de su herramienta, no de una orden creada.
 - La aplicación web muestra en la barra lateral la cuenta con la sesión abierta y el enlace «Cerrar sesión», o «copia local» cuando corre en el computador.
 
 **Construido distinto de lo planeado, a propósito**
@@ -139,7 +143,7 @@ Verificado el 24 de diciembre de 2026 en las páginas oficiales de cada servicio
 **Dropi**
 
 - Dirección del servidor: `https://mcp.dropi.co/mcp`, publicado por Dropi el 6 de noviembre de 2026. La contraseña se escribe solo en `oauth.dropi.co`. No pide tienda ni página web.
-- Hace: listar órdenes y sus estados, cotizar envíos, transportadoras, ciudades, buscar productos, categorías, huella del comprador. También **crea órdenes**: es la única acción que escribe y no la necesitamos.
+- Hace: listar órdenes y sus estados, cotizar envíos, transportadoras, ciudades, buscar productos, categorías, huella del comprador. También **crea órdenes**: es la única acción que escribe. Desde el paquete 19 la usa la plataforma, solo cuando un socio lo confirma en «Pedidos». No hay herramienta para cancelar ni cambiar una orden: eso se hace en la página de Dropi.
 - Una sola sesión abierta por cuenta.
 - Uso acordado: verificar el Top 10 de cada semana (inventario real, variantes activas, flete contraentrega). Más adelante, pedidos propios para Sales y Logistics Intelligence.
 - No usar el paquete `dropi-mcp` de la comunidad: pide el correo y la contraseña de Dropi en un archivo de configuración.
@@ -165,7 +169,7 @@ Orden acordado con Diego el 29 de diciembre.
 7. **Hecho en el paquete 14, solo lectura.** Conexión directa con Dropi. Falta autorizarla y verla renovar tres mañanas. Un pedido propio que se cancela va con el paquete de pedidos.
 8. **Hecho en el paquete 15, sin publicar.** Plantilla de la página y sus láminas. Falta publicarla en la dirección gratuita, con los datos del vendedor; va con el paquete de pedidos.
 9. **Hecho en el paquete 18.** Textos y fotos de la página desde «Elegidos para probar», con OpenRouter. Falta la primera página real.
-10. Paquete 19: publicar la página en la dirección gratuita, formulario, pantalla de pedidos, confirmación por WhatsApp y orden en Dropi con un toque. Necesita los datos del vendedor.
+10. **Hecho en el paquete 19.** Tienda pública, formulario, pedidos, confirmación por WhatsApp y orden en Dropi con un toque. Falta llenar los datos del vendedor y hacer una orden real de prueba, que se cancela en la página de Dropi.
 11. Paquete 20: anuncios y campaña de Meta, siempre en pausa, con pixel y revisión diaria contra el CPA máximo. Necesita `META_ACCESS_TOKEN`.
 12. Paquete 21: pago adelantado con Whop. Necesita `WHOP_API_KEY`.
 13. Paquete 22: repositorio privado y Oktopus fuera, después de un pedido completo entregado.
@@ -197,6 +201,8 @@ El POS de 24 indicadores no se construye todavía: la lista se ordena con la uti
 - **25 dic 2026, noche.** Diego activó Zero Trust Free con su tarjeta débito; cobro de cero. Se vuelve a Cloudflare Access como inicio de sesión.
 - **25 dic 2026, paquete de cambios 05.** El Worker valida de nuevo la sesión de Cloudflare Access; se retira el inicio de sesión con GitHub. `/api/me` entrega la dirección de salida de Access y la web la usa en «Cerrar sesión». `docs/10` reescrito con los pasos de Access, lo que mantiene el costo en cero y la historia de las tres variantes. La entrada con Access real queda por confirmar.
 - **29 dic 2026, paquete de cambios 06.** Profit Calculator con la fórmula de Andrés, en Python y en pantalla, con sus casos dorados; valores por defecto que se mueven con barra o se escriben, compartidos (`GET` y `PUT /api/calculadora`, tabla `parametros`, sin migración nueva); precio con barra, precios alternativos, paquetes y efecto de la entrega; enlace desde la ficha de producto y búsqueda en Mercado Libre; la compuerta de economía de los datos sintéticos se calcula en lugar de escribirse a mano; versión 0.3 de la metodología; orden de trabajo nuevo. Probado en Node y con el Worker y la base en local; falta verlo en la plataforma publicada.
+- **29 dic 2026, paquete de cambios 19, repositorio completo.** Tienda pública (`apps/api/src/tienda`, Worker `tienda`, base `trusclick-tienda`), formulario contra entrega, páginas legales, pantallas «Tienda» y «Pedidos», y órdenes en Dropi (`apps/api/src/pedidos.ts`). Migraciones 0010 de la plataforma y 0001 de la tienda. El despliegue publica los dos Workers y crea la base nueva. Probado en Node y en el navegador, contra un Dropi simulado.
+- **29 dic 2026.** Paquete 18 comprobado en GitHub, con CI y Despliegue en verde.
 - **29 dic 2026, paquete de cambios 18, repositorio completo.** OpenRouter (`apps/api/src/openrouter.ts`, secreto `OPENROUTER_API_KEY`): Muse Image 2 para las fotos y Claude Sonnet 5.6 para los textos (`apps/web/src/lib/escritor.ts`). Botón «Hacer página» en los elegidos, corrección de textos y precios, y saldo de la llave a la vista. Sin migraciones. Probado en Node y en el navegador, contra un OpenRouter simulado.
 - **29 dic 2026.** Paquete 17 comprobado en GitHub.
 - **29 dic 2026, paquete de cambios 17, repositorio completo.** El servidor de fotos de Dropi le respondía 403 a la plataforma. Ahora se identifica al pedirlas; si aun así la niegan, usa la copia de DropKiller del mismo producto (gasta una consulta), y también se puede pegar una imagen copiada. Falta ver cuál de los dos caminos resuelve en la plataforma publicada.

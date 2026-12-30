@@ -2,6 +2,8 @@
 export interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
+  /** La base de la tienda pública: páginas publicadas y pedidos. */
+  TIENDA: D1Database;
   /** Modelos de Cloudflare (Workers AI). No existe cuando la plataforma corre en el computador. */
   AI?: Ai;
   /** Dirección del equipo de Zero Trust: https://<equipo>.cloudflareaccess.com */

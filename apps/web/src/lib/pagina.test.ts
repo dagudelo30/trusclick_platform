@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fichaDePrueba } from "./ficha-de-prueba";
 import { recorte, renglones } from "./laminas";
-import { enOrden, escenaDe, faltaParaPublicar, leerFicha, tomasDe, type Lamina } from "./pagina";
+import { enOrden, escenaDe, leerFicha, tomasDe, type Lamina } from "./pagina";
 import { paginaHtml, pesos } from "./plantilla";
 
 const problema = (cambio: object) => { const r = leerFicha({ ...fichaDePrueba(), ...cambio }); return "problema" in r ? r.problema : null; };
@@ -30,10 +30,6 @@ describe("la ficha", () => {
     const f = (toma: string) => ({ toma, texto: "x" });
     expect(tomasDe({ clave: "a", alt: "a", tipo: "contra", titulo: "x", mal: [f("1"), f("2")], bien: f("3") } as Lamina)).toEqual(["1", "2", "3"]);
     expect(tomasDe(fichaDePrueba().laminas[1])).toEqual(["antes", "despues"]);
-  });
-  it("recuerda lo que falta antes de publicar", () => {
-    expect(faltaParaPublicar(fichaDePrueba())).toHaveLength(6);
-    expect(faltaParaPublicar(fichaDePrueba({ entrega: "2 a 5 días", vendedor: { nombre: "a", nit: "1", direccion: "b", telefono: "3", correo: " " } }))).toEqual(["correo"]);
   });
 });
 

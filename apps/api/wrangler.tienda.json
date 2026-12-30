@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tienda",
+  "main": "src/tienda/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "TIENDA",
+      "database_name": "trusclick-tienda",
+      "database_id": "00000000-0000-0000-0000-000000000001",
+      "migrations_dir": "../../db/tienda"
+    }
+  ],
+  "observability": { "enabled": true }
+}

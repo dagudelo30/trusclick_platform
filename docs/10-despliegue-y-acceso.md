@@ -4,7 +4,7 @@ Cómo se publica la plataforma, cómo entran las tres cuentas y qué hacer cuand
 
 ## Qué se publica
 
-Un solo Worker de Cloudflare, llamado `control`, sirve la aplicación web y la API. Su dirección es `https://control.<subdominio>.workers.dev`; el subdominio de la cuenta está anotado en `docs/00`. Los datos viven en una base D1 llamada `trusclick`. Delante del Worker está Cloudflare Access, que hace el inicio de sesión.
+Dos Workers de Cloudflare. `control` es la plataforma: sirve la aplicación web y la API. `tienda` es la tienda pública, en `https://tienda.<subdominio>.workers.dev`, con su propia base, `trusclick-tienda`; se explica al final. Lo que sigue habla de `control`. Su dirección es `https://control.<subdominio>.workers.dev`; el subdominio de la cuenta está anotado en `docs/00`. Los datos viven en una base D1 llamada `trusclick`. Delante del Worker está Cloudflare Access, que hace el inicio de sesión.
 
 | Pieza | Dónde está |
 |---|---|
@@ -17,13 +17,13 @@ Un solo Worker de Cloudflare, llamado `control`, sirve la aplicación web y la A
 
 ## Cómo se publica
 
-Sola. Cada vez que llega a GitHub un cambio en `apps/`, `config/` o `db/migrations/`, el flujo **Despliegue**:
+Sola. Cada vez que llega a GitHub un cambio en `apps/`, `config/` o `db/`, el flujo **Despliegue**:
 
 1. Prueba y compila la aplicación web.
 2. Revisa tipos y pruebas del Worker.
-3. Busca la base `trusclick` y la crea si no existe.
+3. Busca las bases `trusclick` y `trusclick-tienda` y crea la que falte.
 4. Aplica las migraciones pendientes.
-5. Publica el Worker, con sus tareas diarias: la revisión de DropKiller a las 5:10 a. m. y los productos desde las 5:12: primero los cinco de Colombia y después lo que se mueve en cada país. Si GitHub tiene los tres secretos de acceso, se los entrega. Si el Worker no tiene `LLAVE_CONEXIONES`, crea una y se la entrega sin mostrarla.
+5. Publica los dos Workers. `control` va con sus tareas diarias: la revisión de DropKiller a las 5:10 a. m. y los productos desde las 5:12: primero los cinco de Colombia y después lo que se mueve en cada país. Si GitHub tiene los tres secretos de acceso, se los entrega. Si el Worker no tiene `LLAVE_CONEXIONES`, crea una y se la entrega sin mostrarla.
 
 Para publicar sin cambiar nada: pestaña **Actions → Despliegue → Run workflow**.
 
@@ -127,9 +127,22 @@ npm run dev                                     # http://localhost:8787
 | «Productos de hoy» no tiene la lista del día | Falló la captura de la mañana | La pantalla dice por qué. «Traer los productos de hoy» retoma donde quedó |
 | Data Center dice «Falta la llave que cifra el permiso» | El despliegue no pudo consultar los secretos del Worker | Lanzar Despliegue otra vez. Si sigue, revisar los permisos del token |
 | Data Center dice «Hay que conectar de nuevo» | DropKiller anuló el permiso, o se cambió la llave | «Conectar de nuevo», desde la sesión de quien tiene la cuenta |
+| La tienda pide un código al correo | Access quedó cubriendo toda la cuenta y no solo `control` | Zero Trust → Access controls → Applications: la aplicación debe decir `control`, no `*.<subdominio>.workers.dev` |
+| Un pedido queda en «Revisar en Dropi» | Dropi no contestó claro y no se sabe si creó la orden | «Buscarla en Dropi». Si no aparece, mirar en la página de Dropi y solo entonces «Ya miré: no está en Dropi» |
 | «Hace falta iniciar sesión» | Se quitó la protección de Access del Worker | Repetir el paso 4 |
 
 **Volver a la versión anterior:** Cloudflare → Workers & Pages → `control` → Deployments, y reactivar la anterior. Luego corregir el cambio en GitHub, porque el siguiente despliegue vuelve a publicar lo que haya en la rama principal. Una migración ya aplicada no se deshace sola: se corrige con una migración nueva.
+
+## La tienda pública
+
+`tienda` no tiene Access delante, a propósito: la ve cualquiera. Por eso no comparte nada con la plataforma salvo su propia base, y no recibe secretos. **No se le pone Access ni se le agregan rutas de la plataforma.**
+
+- Cada página se publica, se pausa y se vuelve a abrir desde «Páginas». Lo que se corrige en una ficha no cambia la tienda hasta tocar «Publicar los cambios».
+- Los datos del vendedor se llenan en «Tienda». Mientras falte alguno, las páginas salen con un aviso de prueba y los buscadores no las guardan.
+- Los pedidos traen datos personales. Están solo en `trusclick-tienda`; no se copian al repositorio, a los registros ni a una conversación. Los de un pedido cancelado se pueden borrar desde la pantalla.
+- Cada visita gasta una solicitud del límite gratuito de 100.000 al día, que comparten los dos Workers. Una página pide unas quince. Son unas 6.000 visitas diarias; antes de llegar ahí conviene revisar el plan.
+
+Para probar los dos en el computador, desde `apps/api`: `npx wrangler d1 migrations apply trusclick-tienda --local`, y en otra terminal `npx wrangler dev -c wrangler.tienda.json --port 8788 --persist-to .wrangler/state`.
 
 ## Notas para quien mantenga esto
 

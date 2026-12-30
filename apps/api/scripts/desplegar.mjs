@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Publica la plataforma en Cloudflare. Lo ejecuta GitHub Actions; no hace falta correrlo a mano.
 //
-//   1. Busca la base de datos D1 «trusclick» y la crea si no existe.
-//   2. Aplica las migraciones pendientes de db/migrations.
-//   3. Publica el Worker con la aplicación web ya compilada.
+//   1. Busca las bases de datos D1 «trusclick» y «trusclick-tienda», y crea la que no exista.
+//   2. Aplica las migraciones pendientes de db/migrations y de db/tienda.
+//   3. Publica el Worker «control» con la aplicación web ya compilada, y el Worker público «tienda».
 //   4. Si GitHub tiene los tres secretos de acceso, los entrega al Worker. Si falta alguno, la plataforma
 //      queda publicada y cerrada.
 //   5. Si el Worker no tiene la llave que cifra las conexiones, crea una al azar y se la entrega. No la
@@ -19,10 +19,11 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BASE, configuracionDeDespliegue, extraerLista, faltaLlave, identificadorDe, LLAVE, secretosDeAcceso } from "./despliegue.mjs";
+import { BASE, BASE_TIENDA, configuracionDeDespliegue, extraerLista, faltaLlave, identificadorDe, LLAVE, secretosDeAcceso } from "./despliegue.mjs";
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CONFIGURACION = join(RAIZ, "wrangler.despliegue.json");
+const CONFIGURACION_TIENDA = join(RAIZ, "wrangler.despliegue-tienda.json");
 const SECRETOS = join(RAIZ, ".secretos.despliegue.json");
 const UBICACION = "enam"; // este de Norteamérica: la región de D1 más cercana a Colombia
 const SIMULAR = process.argv.includes("--simular");
@@ -51,17 +52,17 @@ function basesDeDatos(carpeta) {
   return extraerLista(wrangler(["d1", "list", "--json"], { capturar: true, carpeta }));
 }
 
-function asegurarBase() {
+function asegurarBase(nombre) {
   // Fuera de la carpeta del proyecto, para que Wrangler no intente reescribir wrangler.json al crear la base.
   const carpeta = mkdtempSync(join(tmpdir(), "trusclick-d1-"));
   try {
-    let identificador = identificadorDe(basesDeDatos(carpeta));
+    let identificador = identificadorDe(basesDeDatos(carpeta), nombre);
     if (!identificador) {
-      console.log(`\n→ La base «${BASE}» no existe todavía. Se crea.`);
-      wrangler(["d1", "create", BASE, "--location", UBICACION], { carpeta });
-      identificador = identificadorDe(basesDeDatos(carpeta));
+      console.log(`\n→ La base «${nombre}» no existe todavía. Se crea.`);
+      wrangler(["d1", "create", nombre, "--location", UBICACION], { carpeta });
+      identificador = identificadorDe(basesDeDatos(carpeta), nombre);
     }
-    if (!identificador) fallar(`No se pudo crear ni encontrar la base «${BASE}»`);
+    if (!identificador) fallar(`No se pudo crear ni encontrar la base «${nombre}»`);
     return identificador;
   } finally {
     rmSync(carpeta, { recursive: true, force: true });
@@ -72,21 +73,29 @@ if (!existsSync(join(RAIZ, "..", "web", "dist", "index.html"))) {
   fallar("Falta apps/web/dist. Compile la aplicación web antes: cd apps/web && npm ci && npm run build");
 }
 const base = JSON.parse(readFileSync(join(RAIZ, "wrangler.json"), "utf8"));
+const tienda = JSON.parse(readFileSync(join(RAIZ, "wrangler.tienda.json"), "utf8"));
+const escribir = (archivo, configuracion) => writeFileSync(archivo, JSON.stringify(configuracion, null, 2));
 
 try {
   if (SIMULAR) {
-    writeFileSync(CONFIGURACION, JSON.stringify(configuracionDeDespliegue(base, "00000000-0000-0000-0000-000000000000", "simulacro"), null, 2));
+    const inventadas = { [BASE]: "00000000-0000-0000-0000-000000000000", [BASE_TIENDA]: "00000000-0000-0000-0000-000000000001" };
+    escribir(CONFIGURACION, configuracionDeDespliegue(base, inventadas, "simulacro"));
+    escribir(CONFIGURACION_TIENDA, configuracionDeDespliegue(tienda, inventadas, "simulacro"));
     wrangler(["deploy", "--dry-run", "--config", CONFIGURACION, "--outdir", join(RAIZ, ".empaquetado")]);
-    console.log("\n✓ El Worker compila y empaqueta. No se publicó nada.");
+    wrangler(["deploy", "--dry-run", "--config", CONFIGURACION_TIENDA, "--outdir", join(RAIZ, ".empaquetado", "tienda")]);
+    console.log("\n✓ Los dos Workers compilan y empaquetan. No se publicó nada.");
   } else {
     const faltantes = ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"].filter((n) => !(process.env[n] ?? "").trim());
     if (faltantes.length > 0) fallar(`Faltan secretos en GitHub: ${faltantes.join(", ")}. Están descritos en docs/09-cuentas-y-secretos.md`);
 
-    const identificador = asegurarBase();
-    writeFileSync(CONFIGURACION, JSON.stringify(configuracionDeDespliegue(base, identificador, process.env.VERSION, process.env), null, 2));
+    const identificadores = { [BASE]: asegurarBase(BASE), [BASE_TIENDA]: asegurarBase(BASE_TIENDA) };
+    escribir(CONFIGURACION, configuracionDeDespliegue(base, identificadores, process.env.VERSION, process.env));
+    escribir(CONFIGURACION_TIENDA, configuracionDeDespliegue(tienda, identificadores, process.env.VERSION)); // a la tienda no se le entrega nada más
 
-    console.log("\n→ Migraciones de la base");
-    wrangler(["d1", "migrations", "apply", BASE, "--remote", "--config", CONFIGURACION]);
+    for (const nombre of [BASE, BASE_TIENDA]) {
+      console.log(`\n→ Migraciones de la base «${nombre}»`);
+      wrangler(["d1", "migrations", "apply", nombre, "--remote", "--config", CONFIGURACION]);
+    }
 
     const { presentes, faltan } = secretosDeAcceso(process.env);
     const secretos = { ...presentes };
@@ -103,8 +112,10 @@ try {
       argumentos.push("--secrets-file", SECRETOS);
     }
 
-    console.log("\n→ Publicación del Worker");
+    console.log("\n→ Publicación de la plataforma");
     wrangler(argumentos);
+    console.log("\n→ Publicación de la tienda");
+    wrangler(["deploy", "--config", CONFIGURACION_TIENDA]);
 
     console.log(
       faltan.length === 0
@@ -115,4 +126,5 @@ try {
 } finally {
   rmSync(SECRETOS, { force: true });
   rmSync(CONFIGURACION, { force: true });
+  rmSync(CONFIGURACION_TIENDA, { force: true });
 }

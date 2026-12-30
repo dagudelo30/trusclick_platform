@@ -197,5 +197,6 @@ export async function armarLamina(l: Lamina, claves: string[], fotos: Record<str
   const pincel = lienzo.getContext("2d");
   if (!pincel) return null;
   dibujar(pincel, l, (c) => mapas.get(c) as ImageBitmap);
-  return lienzo.toDataURL("image/webp", 0.8);
+  const webp = lienzo.toDataURL("image/webp", 0.8);
+  return webp.startsWith("data:image/webp") ? webp : lienzo.toDataURL("image/jpeg", 0.82); // Safari no guarda en WebP y devolvería un PNG enorme
 }

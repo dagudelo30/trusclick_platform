@@ -18,7 +18,7 @@ export const DROPKILLER: Textos = {
 };
 export const DROPI: Textos = {
   servicio: "Dropi", aviso: "dropi",
-  ayuda: "Sirve para revisar en vivo existencias, costo y envío de un producto. La plataforma solo consulta: no puede crear pedidos.",
+  ayuda: "Sirve para revisar en vivo existencias, costo y envío de un producto, y para crear la orden de un pedido. Solo se crea cuando uno de ustedes lo confirma en «Pedidos».",
   antes: "Conéctala con la cuenta de Dropi de la empresa. Se abre la página de Dropi, inicias sesión allá y apruebas; la plataforma no ve la contraseña. Dropi permite una sola conexión de estas por cuenta: si Claude usa la misma, la suya se puede cerrar.",
   confirmar: "¿Desconectar? Habrá que autorizarla otra vez.",
 };

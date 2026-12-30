@@ -1,4 +1,4 @@
-// Dropi, directo: existencias, costo y envío de un producto. Solo lee; la conexión está en servicio.ts.
+// Dropi, directo: existencias, costo y envío de un producto. Lo de este archivo solo lee; las órdenes están en pedidos.ts.
 import { decode } from "@toon-format/toon";
 import config from "../../web/src/data/config.generated.json";
 import type { EnvioACiudad, Verificacion } from "../../web/src/lib/dropi";
@@ -15,8 +15,8 @@ export const dropi = crearServicio({
   nombre: "Dropi",
   mcp: "https://mcp.dropi.co/mcp",
   local: (env) => env.DROPI_LOCAL,
-  // Solo consultas. «create_order» despacha un paquete de verdad: no entra aquí sin que los socios lo decidan.
-  permitidas: new Set(["list_products", "quote_shipping"]),
+  // «create_order» despacha un paquete de verdad: solo la usa pedidos.ts, cuando un socio lo confirma en la pantalla.
+  permitidas: new Set(["list_products", "quote_shipping", "get_customer_fingerprint_profile", "create_order", "get_order", "list_orders"]),
   leer: (texto) => decode(texto), // Dropi responde en TOON, una tabla de texto más corta que JSON
   async comprobar(consultas) {
     const r = (await consultas.consultar("list_products", { page_size: 1 })) as { currency?: unknown };
@@ -28,7 +28,7 @@ const numero = (x: unknown): number | null => (typeof x === "number" && Number.i
 const lista = (x: unknown): Record<string, unknown>[] => (Array.isArray(x) ? x.filter((v) => typeof v === "object" && v !== null) : []);
 
 /** Dropi solo busca por un pedazo exacto del nombre: primero completo y después por su palabra más larga. */
-async function encontrar(consultas: Consultas, id: string, nombre: string): Promise<Record<string, unknown> | null> {
+export async function encontrar(consultas: Consultas, id: string, nombre: string): Promise<Record<string, unknown> | null> {
   const larga = nombre.split(/[^\p{L}\p{N}]+/u).sort((a, b) => b.length - a.length)[0];
   for (const [search, page_size] of [[nombre.trim(), 20], [larga, 100]] as const) {
     if (!search) continue;

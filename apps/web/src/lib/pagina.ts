@@ -28,7 +28,7 @@ export interface Ficha {
   cierre: { titulo: string; texto: string };
   avisos: string[];
   entrega?: string;
-  vendedor?: { nombre?: string; nit?: string; direccion?: string; telefono?: string; correo?: string };
+  vendedor?: { marca?: string; nombre?: string; nit?: string; direccion?: string; telefono?: string; correo?: string };
   tomas: Toma[]; laminas: Lamina[];
   /** Las imágenes contra las que se compara, por lámina. */
   referencias?: Record<string, string>;
@@ -61,13 +61,6 @@ export function enOrden(tomas: Toma[]): Toma[] {
     faltan = faltan.filter((t) => !listas.has(t.clave));
   }
   return salida;
-}
-
-/** Lo que la ley y el sentido común piden antes de publicar (Ley 1480 de 2011, artículos 47 y 50). */
-export function faltaParaPublicar(f: Ficha): string[] {
-  const v = f.vendedor ?? {};
-  const datos: [string, string | undefined][] = [["nombre del vendedor", v.nombre], ["NIT", v.nit], ["dirección", v.direccion], ["teléfono", v.telefono], ["correo", v.correo], ["tiempo de entrega", f.entrega]];
-  return datos.filter(([, valor]) => !valor?.trim()).map(([nombre]) => nombre);
 }
 
 // ---------- Revisión de un archivo que llega de afuera ----------
