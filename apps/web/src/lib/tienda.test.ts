@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fichaDePrueba } from "./ficha-de-prueba";
 import { paginaHtml } from "./plantilla";
-import { celular, ciudadDe, CIUDADES_PUBLICAS, conVendedor, estadoSegunDropi, faltaDelVendedor, leerDatos, leerVendedor, mensajeParaConfirmar, rutaDe, SIN_VENDEDOR, type Pedido } from "./tienda";
+import { celular, ciudadDe, CIUDADES_PUBLICAS, conPago, conVendedor, estadoSegunDropi, faltaDelVendedor, leerDatos, leerVendedor, mensajeParaConfirmar, precioAdelantado, rutaDe, SIN_PAGO, SIN_VENDEDOR, type Pedido } from "./tienda";
 
 const COMPLETO = { marca: "Marca", nombre: "Ana Prueba", nit: "900.123.456-7", direccion: "Calle 1 # 2-3, Cali", whatsapp: "+57 300 123 4567", correo: "ventas@ejemplo.test", entrega: "Llega en 2 a 6 días hábiles", pixel: "" };
 const DATOS = { nombre: "Ana", apellido: "Prueba", celular: "300 123 4567", ciudad: 1221, direccion: "Calle 10 # 23-45", barrio: "Centro", referencia: "" };
@@ -66,5 +66,20 @@ describe("la página publicada", () => {
       const guion = h.slice(h.lastIndexOf("<script>") + 8, h.lastIndexOf("</script>"));
       expect(() => new Function(guion)).not.toThrow();
     }
+  });
+});
+
+describe("pago adelantado", () => {
+  it("con descuento cambia la página entera; apagado no deja rastro", () => {
+    const con = conPago(fichaDePrueba({ adelantado: 0, preguntas: [{ p: "¿Cómo pago?", r: "Al recibir." }, { p: "¿Alumbra?", r: "Sí." }] }), { activo: true, descuento: 0.1 });
+    expect([con.adelantado, con.preguntas[0].r.includes("10 % de descuento"), con.preguntas[1].r]).toEqual([0.1, true, "Sí."]);
+    expect(conPago(fichaDePrueba({ adelantado: 0.2 }), SIN_PAGO).adelantado).toBe(0);
+    expect(precioAdelantado(77_990, 0.05)).toBe(74_090);
+  });
+  it("al que no terminó de pagar le ofrece el enlace y el precio al recibir", () => {
+    const p = { id: 4, nombre: "Luz", producto: "2 lámparas", total: 95_000, total_al_recibir: 100_000, ciudad: 1221, direccion: "Calle 1", barrio: "Centro", referencia: "", enlace_pago: "https://whop.com/checkout/ch_1/" } as Pedido;
+    const texto = mensajeParaConfirmar({ ...p, pago: "pendiente" }, "Marca");
+    for (const x of ["ch_1", "$100.000"]) expect(texto).toContain(x);
+    expect(mensajeParaConfirmar({ ...p, pago: "pagado" }, "Marca")).toContain("ya está pago");
   });
 });

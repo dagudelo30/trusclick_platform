@@ -100,7 +100,7 @@ packs:
   - {unidades: 2, descuento: 0.12}
   - {unidades: 3, descuento: 0.20}
 pack_destacado: 2
-descuento_adelantado: 0          # sube cuando el pago adelantado funcione; hasta entonces la página no lo ofrece
+descuento_adelantado: 0          # no se cambia aquí: el descuento por pagar antes se decide en «Tienda»
 
 # Las instrucciones van en inglés porque estos modelos lo entienden mejor. Ninguna pide texto dentro de la imagen:
 # lo escriben mal en español, así que el texto lo pone la página encima.

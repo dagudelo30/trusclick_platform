@@ -31,6 +31,7 @@ def generar() -> str:
         "imagenes": leer("imagenes.yaml"),
         "dropi": leer("dropi.yaml"),
         "anuncios": leer("anuncios.yaml"),
+        "pagos": leer("pagos.yaml"),
     }
     return json.dumps(datos, ensure_ascii=False, indent=2) + "\n"
 

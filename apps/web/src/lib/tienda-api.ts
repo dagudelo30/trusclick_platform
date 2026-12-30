@@ -2,10 +2,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Fallo, mensajeDelTaller, pedir } from "./taller";
 import { mensajeDe } from "./conexion";
-import type { Pedido, Vendedor } from "./tienda";
+import type { AjustePago, Pedido, Vendedor } from "./tienda";
 
 export interface Publicada { pagina: number; ruta: string; nombre: string; activa: number; producto: string | null; producto_nombre: string | null; fecha: string; pedidos: number }
-export interface DatosDeTienda { vendedor: Vendedor; publicadas: Publicada[]; direccion: string }
+export interface DatosDeTienda { vendedor: Vendedor; pago: AjustePago; whop: boolean; publicadas: Publicada[]; direccion: string }
 
 export const pedirTienda = (ruta: string, cuerpo?: unknown) => pedir(ruta, cuerpo, "/api/tienda");
 export const pedirPedidos = (ruta: string, cuerpo?: unknown) => pedir(ruta, cuerpo, "/api/pedidos");
@@ -42,6 +42,13 @@ const MENSAJES: Record<string, string> = {
   dropi_no_acepto: "Dropi no aceptó la orden. No se creó nada; abajo está lo que dijo.",
   por_revisar: "No se supo si la orden quedó creada. No la repitas: usa «Buscarla en Dropi».",
   no_aparece: "No aparece en Dropi una orden de este cliente. Míralo también en la página de Dropi antes de volver a enviarla.",
+  falta_pago: "Este cliente todavía no ha pagado. Espera el pago, o pásalo a pago al recibir.",
+  pago_devuelto: "Whop devolvió este pago, así que no se envió a Dropi. Pásalo a pago al recibir o cancélalo.",
+  sin_whop: "Falta la llave de Whop. Se guarda en GitHub como WHOP_API_KEY y entra en el siguiente despliegue.",
+  whop_llave: "Whop no reconoció la llave. Crea otra en Whop y reemplaza WHOP_API_KEY en GitHub.",
+  whop_permiso: "A la llave de Whop le falta un permiso. Necesita checkout_configuration:create y payment:basic:read.",
+  whop_ocupado: "Whop no respondió. Prueba de nuevo en un minuto.",
+  whop_fallo: "Whop no aceptó abrir el cobro.",
   dato_malo: "Hay un dato que no se entiende. Revísalo.",
 };
 const DEL_TALLER = ["base", "local", "sin_respuesta", "faltan_laminas"];

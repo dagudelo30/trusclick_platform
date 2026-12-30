@@ -1,0 +1,10 @@
+# Pago adelantado con Whop. Si se ofrece, y con cuánto descuento, lo deciden los socios en la pantalla «Tienda».
+
+descuento_sugerido: 0.05
+descuento_maximo: 0.20
+# Lo que se queda Whop, aproximado, para calcular cuánto queda. Leído el 29 dic 2026 en docs.whop.com: 2,9 % más 30 centavos
+# de dólar por pago con PSE, Nequi, Bancolombia o Bre-B, y cerca de 1 % por cambiar los pesos a dólares.
+comision: 0.039
+comision_fija: 1100
+dias_para_pagar: 3               # pasado este tiempo se deja de preguntar por un pago sin terminar
+version_api: "2026-12-25"

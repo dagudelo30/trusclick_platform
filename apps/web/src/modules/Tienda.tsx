@@ -1,11 +1,11 @@
 // La tienda pública: los datos de quien vende, que exige la ley, y las páginas que están publicadas.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Afuera, Campo, ENLACE, ENTRADA, ErrorBloque, Esqueleto, Estado, Panel, PRINCIPAL, Vacio } from "../components/ui";
-import { num } from "../lib/formato";
-import { faltaDelVendedor, type Vendedor } from "../lib/tienda";
+import { Afuera, Campo, ENLACE, ENTRADA, ErrorBloque, Esqueleto, Estado, Panel, PRINCIPAL, SECUNDARIO, Vacio } from "../components/ui";
+import { cop, num } from "../lib/formato";
+import { comisionDe, faltaDelVendedor, MEDIOS, PAGOS, precioAdelantado, type Vendedor } from "../lib/tienda";
 import { Fallo } from "../lib/taller";
-import { codigoDe, mensajeDePedido, pedirTienda, useTienda } from "../lib/tienda-api";
+import { codigoDe, mensajeDePedido, pedirTienda, useTienda, type Tienda as DeLaTienda } from "../lib/tienda-api";
 
 const CAMPOS: { k: keyof Vendedor; etiqueta: string; ayuda?: string; ejemplo?: string }[] = [
   { k: "marca", etiqueta: "Marca", ayuda: "La que ve el cliente en la página." },
@@ -17,6 +17,53 @@ const CAMPOS: { k: keyof Vendedor; etiqueta: string; ayuda?: string; ejemplo?: s
   { k: "entrega", etiqueta: "Tiempo de entrega", ayuda: "Sale en la página tal cual. Promete algo que se cumpla.", ejemplo: "Llega en 2 a 6 días hábiles" },
   { k: "pixel", etiqueta: "Identificador del pixel de Meta (opcional)", ayuda: "Solo los números. Sirve para medir los anuncios." },
 ];
+
+type Prueba = { cuenta: { nombre: string; verificada: boolean | null; cobra: boolean | null } | null; enlace: string };
+const siNo = (x: boolean | null, si: string, no: string) => (x === null ? null : <Estado tono={x ? "ok" : "alerta"}>{x ? si : no}</Estado>);
+
+function PagoAdelantado({ tienda }: { tienda: DeLaTienda }) {
+  const pago = tienda.datos?.pago;
+  const [porcentaje, setPorcentaje] = useState(String(Math.round((pago?.descuento ?? PAGOS.descuento_sugerido) * 100)));
+  const [ocupado, setOcupado] = useState<string | null>(null);
+  const [prueba, setPrueba] = useState<Prueba | null>(null);
+  const [fallo, setFallo] = useState<string | null>(null);
+  if (!pago) return null;
+  const descuento = Math.round(Number(porcentaje)) / 100;
+  const valido = descuento >= 0.01 && descuento <= PAGOS.descuento_maximo;
+  const ejemplo = precioAdelantado(80_000, descuento);
+  const hacer = async (que: string, tarea: () => Promise<void>) => {
+    setOcupado(que);
+    setFallo(null);
+    await tarea().catch((e: unknown) => setFallo(`${mensajeDePedido(codigoDe(e))}${e instanceof Fallo && e.detalle ? ` Dijo: ${e.detalle}` : ""}`));
+    setOcupado(null);
+  };
+  const probar = () => hacer("probar", async () => setPrueba((await (await pedirTienda("/whop", {})).json()) as Prueba));
+  const guardar = (activo: boolean) => hacer("guardar", async () => { await pedirTienda("/pago", { activo, descuento }); await tienda.cargar(); });
+  return (
+    <Panel titulo="Pago adelantado" ayuda={`El cliente escoge en la página: pagar al recibir, o pagar antes con descuento en Whop (${MEDIOS}). Pagar al recibir siempre queda disponible.`}>
+      <p className="text-sm">{!tienda.datos?.whop ? <Estado tono="neutro">Falta la llave de Whop</Estado> : pago.activo ? <Estado tono="ok">{`Encendido, con ${Math.round(pago.descuento * 100)} % de descuento`}</Estado> : <Estado tono="neutro">Apagado: la página solo ofrece pagar al recibir</Estado>}</p>
+      {!tienda.datos?.whop ? <p className="mt-2 max-w-[70ch] text-sm text-tenue">{mensajeDePedido("sin_whop")}</p> : (
+        <>
+          <div className="mt-4 flex flex-wrap items-end gap-3">
+            <div className="w-40"><Campo id="descuento" etiqueta="Descuento por pagar antes, %"><input id="descuento" className={ENTRADA} type="number" min={1} max={PAGOS.descuento_maximo * 100} step={1} value={porcentaje} onChange={(e) => setPorcentaje(e.target.value)} /></Campo></div>
+            <button type="button" className={SECUNDARIO} disabled={ocupado !== null} onClick={() => void probar()}>{ocupado === "probar" ? "Probando…" : "Probar Whop"}</button>
+            {(!pago.activo || descuento !== pago.descuento) && <button type="button" className={PRINCIPAL} disabled={ocupado !== null || !valido} onClick={() => void guardar(true)}>{ocupado === "guardar" ? "Guardando…" : pago.activo ? "Cambiar el descuento" : "Encender en la tienda"}</button>}
+            {pago.activo && <button type="button" className={SECUNDARIO} disabled={ocupado !== null} onClick={() => void guardar(false)}>Apagar</button>}
+          </div>
+          <p className="cifras mt-3 max-w-[70ch] text-sm text-tenue">{valido ? `De una venta de ${cop(80_000)}, el cliente paga ${cop(ejemplo)} y Whop se queda con unos ${cop(comisionDe(ejemplo))}. A cambio, la plata entra antes de despachar.` : `Entre 1 y ${PAGOS.descuento_maximo * 100} %.`}</p>
+          {prueba && (
+            <div className="mt-3 max-w-[70ch] rounded-lg border border-linea p-3 text-sm text-tinta" role="status">
+              <p className="flex flex-wrap items-center gap-2"><Estado tono="ok">Whop contestó</Estado>{prueba.cuenta?.nombre && <span>Cuenta: {prueba.cuenta.nombre}</span>}{siNo(prueba.cuenta?.verificada ?? null, "Identidad verificada", "Falta verificar la identidad en Whop")}{siNo(prueba.cuenta?.cobra ?? null, "Puede cobrar", "Whop todavía no la deja cobrar")}</p>
+              <p className="mt-2"><Afuera a={prueba.enlace}>Ver un cobro de prueba por $10.000</Afuera> para revisar que salgan los medios de pago. Abrirlo no cuesta; si lo pagas, el cobro es de verdad.</p>
+            </div>
+          )}
+          <p className="mt-3 max-w-[70ch] text-sm text-tenue">Los pedidos pagos salen de Dropi sin recaudo: el producto y el envío se descuentan del saldo de la empresa en Dropi, así que tiene que haber saldo.</p>
+        </>
+      )}
+      {fallo && <div className="mt-3"><ErrorBloque titulo="No se pudo">{fallo}</ErrorBloque></div>}
+    </Panel>
+  );
+}
 
 export default function Tienda() {
   const tienda = useTienda();
@@ -68,6 +115,7 @@ export default function Tienda() {
           </div>
         </form>
       </Panel>
+      <PagoAdelantado tienda={tienda} />
       <Panel titulo="Páginas publicadas">
         {publicadas.length === 0
           ? <p className="text-sm text-tenue">Todavía no hay ninguna. Se publican desde <Link className={ENLACE} to="/paginas">Páginas</Link>, cuando ya tienen todas las fotos.</p>

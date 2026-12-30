@@ -128,6 +128,7 @@ npm run dev                                     # http://localhost:8787
 | Data Center dice «Falta la llave que cifra el permiso» | El despliegue no pudo consultar los secretos del Worker | Lanzar Despliegue otra vez. Si sigue, revisar los permisos del token |
 | Data Center dice «Hay que conectar de nuevo» | DropKiller anuló el permiso, o se cambió la llave | «Conectar de nuevo», desde la sesión de quien tiene la cuenta |
 | «La app de Meta sigue en modo de desarrollo» | Meta no deja crear anuncios con una app sin publicar | developers.facebook.com → la app → Configuración: poner el enlace `/privacidad` de la tienda y publicarla. Después, «Seguir donde iba» |
+| Whop dice que a la llave le falta un permiso | La llave se creó sin alguno de los dos que se usan | Crear otra con los permisos de `docs/09`, reemplazar `WHOP_API_KEY` en GitHub y correr «Despliegue» |
 | La tienda pide un código al correo | Access quedó cubriendo toda la cuenta y no solo `control` | Zero Trust → Access controls → Applications: la aplicación debe decir `control`, no `*.<subdominio>.workers.dev` |
 | Un pedido queda en «Revisar en Dropi» | Dropi no contestó claro y no se sabe si creó la orden | «Buscarla en Dropi». Si no aparece, mirar en la página de Dropi y solo entonces «Ya miré: no está en Dropi» |
 | «Hace falta iniciar sesión» | Se quitó la protección de Access del Worker | Repetir el paso 4 |
@@ -140,6 +141,7 @@ npm run dev                                     # http://localhost:8787
 
 - Cada página se publica, se pausa y se vuelve a abrir desde «Páginas». Lo que se corrige en una ficha no cambia la tienda hasta tocar «Publicar los cambios».
 - Los datos del vendedor se llenan en «Tienda». Mientras falte alguno, las páginas salen con un aviso de prueba y los buscadores no las guardan.
+- El pago adelantado se prueba y se enciende en «Tienda». «Probar Whop» abre un cobro de $10.000 que no le cobra a nadie si no se paga. Si el dinero hay que devolverlo, se devuelve en la página de Whop, y la plataforma lo nota sola.
 - Los pedidos traen datos personales. Están solo en `trusclick-tienda`; no se copian al repositorio, a los registros ni a una conversación. Los de un pedido cancelado se pueden borrar desde la pantalla.
 - Cada visita gasta una solicitud del límite gratuito de 100.000 al día, que comparten los dos Workers. Una página pide unas quince. Son unas 6.000 visitas diarias; antes de llegar ahí conviene revisar el plan.
 

@@ -8,6 +8,7 @@ import { dropi } from "./dropi";
 import { dropkiller } from "./dropkiller";
 import { rutasDeDropi } from "./rutas-dropi";
 import { revisarCampanas, rutasDeCampanas } from "./campanas";
+import { revisarPagos } from "./cobros";
 import { avanzar, hoyEnColombia, leerCorrida } from "./captura";
 import { avanzarExploracion } from "./explorar";
 import { rutasDeImagenes } from "./imagenes";
@@ -86,7 +87,7 @@ export function crearApp(opciones: Opciones & { buscar?: Buscar } = {}) {
 
   app.route("/api/paginas", rutasDePaginas(opciones.buscar));
 
-  app.route("/api/tienda", rutasDeTienda());
+  app.route("/api/tienda", rutasDeTienda(opciones.buscar));
 
   app.route("/api/pedidos", rutasDePedidos(opciones.buscar));
 
@@ -131,6 +132,7 @@ export default {
     if (evento.cron === "10 10 * * *") {
       await Promise.allSettled([dropkiller.revisar(env, "diaria"), dropi.revisar(env, "diaria")]);
       await revisarCampanas(env).catch((error: unknown) => console.warn(`Campañas: ${error instanceof Error ? error.name : "error"}`));
+      await revisarPagos(env, { dias: 30 }).catch(() => null);
       await actualizarPedidos(env).catch((error: unknown) => console.warn(`Pedidos: ${error instanceof Error ? error.name : "error"}`));
     } else await turnoDeCaptura(env).catch((error: unknown) => console.warn(`Captura: ${error instanceof Error ? error.message : "error interno"}`));
   },

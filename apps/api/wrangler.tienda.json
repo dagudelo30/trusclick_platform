@@ -13,5 +13,6 @@
       "migrations_dir": "../../db/tienda"
     }
   ],
+  "services": [{ "binding": "COBROS", "service": "control", "entrypoint": "Cobros" }],
   "observability": { "enabled": true }
 }

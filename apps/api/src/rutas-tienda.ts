@@ -1,7 +1,9 @@
 // Lo que los socios manejan de la tienda pública: quién vende, qué páginas están publicadas y con qué producto de Dropi.
 import { Hono } from "hono";
-import { leerVendedor, rutaDe, SIN_VENDEDOR, type Vendedor } from "../../web/src/lib/tienda";
+import { leerPago, leerVendedor, rutaDe, SIN_VENDEDOR, type Vendedor } from "../../web/src/lib/tienda";
 import type { Ficha } from "../../web/src/lib/pagina";
+import { leerAjusteDePago, probarWhop } from "./cobros";
+import type { Buscar } from "./oauth";
 import type { Env, Variables } from "./tipos";
 
 const SIN_CACHE = { "cache-control": "no-store" };
@@ -23,7 +25,7 @@ export function direccionDeLaTienda(url: string): string {
   return `https://tienda.${u.hostname.split(".").slice(1).join(".")}`;
 }
 
-export function rutasDeTienda() {
+export function rutasDeTienda(buscar: Buscar = (d, o) => fetch(d, o)) {
   const rutas = new Hono<{ Bindings: Env; Variables: Variables }>();
   // Exigir JSON impide que otra página web use la sesión del socio.
   rutas.use("*", async (c, next) => {
@@ -37,11 +39,11 @@ export function rutasDeTienda() {
   const cuerpo = async (c: { req: { json(): Promise<unknown> } }) => ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 
   rutas.get("/", async (c) => {
-    const [vendedor, { results }] = await Promise.all([
-      leerAjustes(c.env),
-      c.env.TIENDA.prepare("SELECT pagina, ruta, nombre, activa, producto, producto_nombre, fecha, (SELECT count(*) FROM pedidos WHERE pedidos.pagina = publicadas.pagina AND prueba = 0 AND estado <> 'cancelado') AS pedidos FROM publicadas ORDER BY id DESC LIMIT 100").bind().all(),
+    const [vendedor, pago, { results }] = await Promise.all([
+      leerAjustes(c.env), leerAjusteDePago(c.env),
+      c.env.TIENDA.prepare("SELECT pagina, ruta, nombre, activa, producto, producto_nombre, fecha, (SELECT count(*) FROM pedidos WHERE pedidos.pagina = publicadas.pagina AND prueba = 0 AND pago <> 'pendiente' AND estado <> 'cancelado') AS pedidos FROM publicadas ORDER BY id DESC LIMIT 100").bind().all(),
     ]);
-    return c.json({ vendedor, publicadas: results, direccion: direccionDeLaTienda(c.req.url) }, 200, SIN_CACHE);
+    return c.json({ vendedor, pago, whop: Boolean(c.env.WHOP_API_KEY?.trim()), publicadas: results, direccion: direccionDeLaTienda(c.req.url) }, 200, SIN_CACHE);
   });
 
   rutas.post("/vendedor", async (c) => {
@@ -49,6 +51,23 @@ export function rutasDeTienda() {
     if ("campo" in r) return c.json({ codigo: "dato_malo", detalle: r.campo }, 400, SIN_CACHE);
     await guardarVendedor(c.env, r.vendedor);
     return c.json({ vendedor: r.vendedor }, 200, SIN_CACHE);
+  });
+
+  rutas.post("/whop", async (c) => {
+    const r = await probarWhop(c.env, buscar);
+    return "codigo" in r ? c.json(r, 502, SIN_CACHE) : c.json(r, 200, SIN_CACHE);
+  });
+
+  // Para ofrecerlo, Whop tiene que contestar. Apagarlo siempre se puede.
+  rutas.post("/pago", async (c) => {
+    const pago = leerPago(await cuerpo(c));
+    if (!pago) return c.json({ codigo: "dato_malo", detalle: "descuento" }, 400, SIN_CACHE);
+    if (pago.activo) {
+      const r = await probarWhop(c.env, buscar);
+      if ("codigo" in r) return c.json(r, 502, SIN_CACHE);
+    }
+    await c.env.TIENDA.prepare("INSERT INTO ajustes (clave, valor) VALUES ('pago', ?1) ON CONFLICT (clave) DO UPDATE SET valor = ?1").bind(JSON.stringify(pago)).run();
+    return c.json({ pago }, 200, SIN_CACHE);
   });
 
   // Primero suben las láminas, de a una y con un lote nuevo; la página cambia solo cuando ya están todas.
@@ -75,7 +94,7 @@ export function rutasDeTienda() {
     const actual = await c.env.TIENDA.prepare("SELECT ruta FROM publicadas WHERE pagina = ?").bind(pagina).first<{ ruta: string }>();
     const base = rutaDe(fila.nombre);
     const ocupada = actual ? null : await c.env.TIENDA.prepare("SELECT pagina FROM publicadas WHERE ruta = ?").bind(base).first();
-    const ruta = actual?.ruta ?? (ocupada || ["condiciones", "privacidad", "pedido", "f"].includes(base) ? `${base}-${pagina}` : base);
+    const ruta = actual?.ruta ?? (ocupada || ["condiciones", "privacidad", "pedido", "pago", "f"].includes(base) ? `${base}-${pagina}` : base);
     await c.env.TIENDA.batch([
       // Lo que mira el cliente no lleva las instrucciones de las fotos.
       c.env.TIENDA.prepare(`INSERT INTO publicadas (pagina, ruta, nombre, ficha, lote, producto, producto_nombre, fecha) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)

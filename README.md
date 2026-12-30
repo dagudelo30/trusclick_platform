@@ -26,6 +26,7 @@ Plataforma privada de inteligencia comercial para e-commerce y dropshipping cont
 │  ├─ exploracion.yaml   qué países se miran en «Qué se mueve» y cuántos productos de cada uno
 │  ├─ dropi.yaml         ciudades en que se cotiza el envío
 │  ├─ anuncios.yaml      cómo se arman las campañas de Meta, el tope diario y lo que se apaga
+│  ├─ pagos.yaml         pago adelantado: descuento permitido y lo que cobra Whop
 │  ├─ imagenes.yaml      modelos de fotos y textos, tamaños, packs y escenas
 │  └─ categories.yaml    grupos de categoría y reglas regulatorias
 ├─ db/
@@ -65,13 +66,13 @@ python db/check_migrations.py                 # 32 tablas en la base de la plata
 
 cd apps/web
 npm run typecheck
-npm test                                      # 97 casos: la metodología en pantalla da lo mismo que en Python
+npm test                                      # 99 casos: la metodología en pantalla da lo mismo que en Python
 npm run build
 
 cd ../api
 npm ci
 npm run typecheck
-npm test                                      # 175 casos: quién entra, rutas, conexión con DropKiller y Dropi, captura diaria, países, imágenes, decisiones, tienda, pedidos, campañas y despliegue
+npm test                                      # 190 casos: quién entra, rutas, conexión con DropKiller y Dropi, captura diaria, países, imágenes, decisiones, tienda, pedidos, campañas, cobros y despliegue
 npm run empaquetar                            # arma los dos Workers sin publicarlos
 ```
 

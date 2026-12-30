@@ -1,5 +1,6 @@
 // La tienda: quién vende, cómo se lee un pedido y qué se le escribe al cliente. Lo usan la pantalla, la plataforma y la
 // tienda pública, para que las tres entiendan lo mismo.
+import config from "../data/config.generated.json";
 import DEPARTAMENTOS from "../data/ciudades.json";
 import type { Ficha } from "./pagina";
 
@@ -43,6 +44,28 @@ export const conVendedor = (f: Ficha, v: Vendedor): Ficha => ({
   vendedor: { marca: v.marca, nombre: v.nombre, nit: v.nit, direccion: v.direccion, telefono: v.whatsapp, correo: v.correo },
 });
 
+// ---------- Pago adelantado ----------
+
+export const PAGOS = config.pagos;
+/** Si la tienda ofrece pagar antes, y con cuánto descuento. Lo deciden los socios. */
+export interface AjustePago { activo: boolean; descuento: number }
+export const SIN_PAGO: AjustePago = { activo: false, descuento: PAGOS.descuento_sugerido };
+export function leerPago(x: unknown): AjustePago | null {
+  const o = (typeof x === "object" && x !== null ? x : {}) as Record<string, unknown>;
+  return typeof o.activo === "boolean" && typeof o.descuento === "number" && o.descuento >= 0.01 && o.descuento <= PAGOS.descuento_maximo ? { activo: o.activo, descuento: o.descuento } : null;
+}
+/** A la decena, para que no salgan precios como 74.091. */
+export const precioAdelantado = (precio: number, descuento: number): number => Math.round((precio * (1 - descuento)) / 10) * 10;
+/** Lo que se queda Whop de un pago, aproximado. */
+export const comisionDe = (total: number): number => Math.round(total * PAGOS.comision + PAGOS.comision_fija);
+export const MEDIOS = "Nequi, PSE, Bancolombia, Bre-B o tarjeta";
+
+/** La ficha con las formas de pago vigentes. */
+export const conPago = (f: Ficha, p: AjustePago): Ficha => (!p.activo ? { ...f, adelantado: 0 } : {
+  ...f, adelantado: p.descuento, franja: "Pagas al recibir, o antes con descuento",
+  preguntas: f.preguntas.map((q) => (q.p === "¿Cómo pago?" ? { ...q, r: `Como prefieras. Al recibir: le pagas al mensajero cuando lo tengas en la mano. O por adelantado, con ${Math.round(p.descuento * 100)} % de descuento, usando ${MEDIOS}.` } : q)),
+});
+
 /** «Quitamotas Eléctrico» → «quitamotas-electrico». */
 export const rutaDe = (nombre: string): string => nombre.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "") || "producto";
 
@@ -80,6 +103,7 @@ export function leerDatos(x: unknown): { datos: DatosDelPedido } | { campo: stri
 export type EstadoDelPedido = "nuevo" | "confirmado" | "enviando" | "por_revisar" | "en_dropi" | "entregado" | "devuelto" | "cancelado";
 export interface Pedido extends DatosDelPedido {
   id: number; pagina: number; producto: string; unidades: number; total: number; estado: EstadoDelPedido; prueba: number; repetido: number;
+  pago: "contraentrega" | "pendiente" | "pagado" | "devuelto"; total_al_recibir: number | null; enlace_pago: string | null;
   dropi: string | null; dropi_estado: string | null; guia: string | null; aviso: string | null; fecha: string; actualizado: string;
 }
 /** El número que ven el cliente y Dropi. */
@@ -90,7 +114,8 @@ export const enWhatsapp = (numero: string, texto: string): string => `https://wa
 /** Lo que le escribe el socio al cliente para confirmar. */
 export function mensajeParaConfirmar(p: Pedido, marca: string): string {
   const c = ciudadDe(p.ciudad);
-  return `Hola ${p.nombre}, te escribimos de ${marca}. Recibimos tu pedido ${numeroDe(p.id)}: ${p.producto} por ${pesosCo(p.total)}, y lo pagas al recibir.\n\nLo enviamos a: ${p.direccion}, barrio ${p.barrio}${p.referencia ? ` (${p.referencia})` : ""}, ${c?.nombre}, ${c?.departamento}.\n\n¿Nos confirmas que los datos están bien y que vas a estar para recibirlo?`;
+  if (p.pago === "pendiente") return `Hola ${p.nombre}, te escribimos de ${marca}. Vimos que ibas a pagar ${p.producto} y no terminó de pasar. Si quieres, sigues aquí: ${p.enlace_pago ?? ""}\n\nO te lo enviamos y pagas ${pesosCo(p.total_al_recibir ?? p.total)} cuando lo recibas. ¿Qué prefieres?`;
+  return `Hola ${p.nombre}, te escribimos de ${marca}. Recibimos tu pedido ${numeroDe(p.id)}: ${p.producto} por ${pesosCo(p.total)}, ${p.pago === "pagado" ? "que ya está pago" : "y lo pagas al recibir"}.\n\nLo enviamos a: ${p.direccion}, barrio ${p.barrio}${p.referencia ? ` (${p.referencia})` : ""}, ${c?.nombre}, ${c?.departamento}.\n\n¿Nos confirmas que los datos están bien y que vas a estar para recibirlo?`;
 }
 /** Lo que manda el cliente desde la página, cuando quiere adelantar la confirmación. */
 export const mensajeDelCliente = (id: number, producto: string): string => `Hola, confirmo mi pedido ${numeroDe(id)}: ${producto}.`;

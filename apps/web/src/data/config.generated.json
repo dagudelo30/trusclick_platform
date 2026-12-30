@@ -1055,5 +1055,13 @@
       "reveal_details_over_time",
       "text_optimizations"
     ]
+  },
+  "pagos": {
+    "descuento_sugerido": 0.05,
+    "descuento_maximo": 0.2,
+    "comision": 0.039,
+    "comision_fija": 1100,
+    "dias_para_pagar": 3,
+    "version_api": "2026-12-25"
   }
 }

@@ -159,7 +159,7 @@ export async function revisarCampanas(env: Env, buscar: Buscar = (d, o) => fetch
 async function pedidosDe(env: Env, campanas: string[]): Promise<Map<string, { total: number; por_anuncio: Record<string, number> }>> {
   const salida = new Map<string, { total: number; por_anuncio: Record<string, number> }>();
   if (campanas.length === 0) return salida;
-  const { results } = await env.TIENDA.prepare(`SELECT origen ->> 'utm_campaign' AS campana, origen ->> 'utm_content' AS anuncio, celular FROM pedidos WHERE prueba = 0 AND origen ->> 'utm_campaign' IN (${campanas.map(() => "?").join(",")}) GROUP BY 1, 3`)
+  const { results } = await env.TIENDA.prepare(`SELECT origen ->> 'utm_campaign' AS campana, origen ->> 'utm_content' AS anuncio, celular FROM pedidos WHERE prueba = 0 AND pago <> 'pendiente' AND origen ->> 'utm_campaign' IN (${campanas.map(() => "?").join(",")}) GROUP BY 1, 3`)
     .bind(...campanas).all<{ campana: string; anuncio: string | null }>();
   for (const { campana, anuncio } of results) {
     const c = salida.get(campana) ?? { total: 0, por_anuncio: {} };

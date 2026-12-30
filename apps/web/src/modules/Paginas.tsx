@@ -11,7 +11,7 @@ import { ECONOMICO, enDolares, esDeOpenRouter, formatoDe, FORMATOS, fraseDelSald
 import { armarLamina } from "../lib/laminas";
 import { enOrden, escenaDe, tomasDe, type Ficha, type Lamina, type Toma } from "../lib/pagina";
 import { paginaHtml } from "../lib/plantilla";
-import { conVendedor } from "../lib/tienda";
+import { conPago, conVendedor, SIN_PAGO } from "../lib/tienda";
 import { useTienda } from "../lib/tienda-api";
 import { explicar, Fallo, leerImagen, mensajeDelTaller, paraGuardar, paraPagina, paraReferencia, pedir as pedirAlTaller } from "../lib/taller";
 
@@ -93,7 +93,8 @@ function Detalle({ id, arrancar, volver }: { id: number; arrancar: boolean; volv
 
   const tienda = useTienda();
   const vendedor = tienda.datos?.vendedor;
-  const html = useMemo(() => (pagina ? paginaHtml(vendedor ? conVendedor(pagina.ficha, vendedor) : pagina.ficha, (c) => laminas[c] ?? null, { vista: true }) : ""), [pagina, laminas, vendedor]);
+  const pago = tienda.datos?.whop ? tienda.datos.pago : undefined;
+  const html = useMemo(() => (pagina ? paginaHtml(conPago(vendedor ? conVendedor(pagina.ficha, vendedor) : pagina.ficha, pago ?? SIN_PAGO), (c) => laminas[c] ?? null, { vista: true }) : ""), [pagina, laminas, vendedor, pago]);
   // Recién creada desde «Hacer página»: las fotos arrancan solas, una sola vez.
   const hacerTodas = useRef<() => void>(() => {});
   useEffect(() => {

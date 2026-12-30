@@ -66,3 +66,5 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           # Campañas de Meta, siempre creadas en pausa (docs/09).
           META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          # Pago adelantado (docs/09).
+          WHOP_API_KEY: ${{ secrets.WHOP_API_KEY }}

@@ -34,6 +34,10 @@ export interface Env {
   META_ACCESS_TOKEN?: string;
   /** Un Meta simulado para probar en el computador. Solo se acepta una dirección http de localhost. */
   META_LOCAL?: string;
+  /** Llave de la cuenta de Whop. Abre cobros y lee pagos. */
+  WHOP_API_KEY?: string;
+  /** Un Whop simulado para probar en el computador. Solo se acepta una dirección http de localhost. */
+  WHOP_LOCAL?: string;
   /** Cambio desplegado; lo pone el proceso de despliegue. */
   VERSION?: string;
 }

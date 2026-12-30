@@ -2,6 +2,7 @@
 // Recibe la ficha y de dónde sale cada imagen. Todo texto pasa por «e», que lo escapa.
 import { ESTILO_FORMULARIO, formularioHtml, guionFormulario } from "./formulario";
 import type { Ficha } from "./pagina";
+import { precioAdelantado } from "./tienda";
 
 export const e = (t: unknown) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const pesos = (n: number) => `$ ${Math.round(n).toLocaleString("es-CO")}`;
@@ -59,7 +60,7 @@ export function paginaHtml(f: Ficha, imagen: (clave: string) => string | null, {
   const vacia = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='1280'%3E%3Crect width='100%25' height='100%25' fill='%23dce3f0'/%3E%3C/svg%3E";
   const img = (clave: string, primera = false) => `<img src="${e(imagen(clave) ?? vacia)}" alt="${e(alt.get(clave) ?? "")}" width="960" height="1280" ${primera ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
   const uno = f.ofertas[0];
-  const antes = (n: number) => pesos(Math.round((n * (1 - f.adelantado)) / 10) * 10);
+  const antes = (n: number) => pesos(precioAdelantado(n, f.adelantado));
   const v = f.vendedor ?? {};
   const marca = v.marca || "Trusclick";
   const boton = '<a class="boton" href="#pedir">Pedir y pagar al recibir</a>';
@@ -70,7 +71,7 @@ ${tienda?.prueba ? '<div class="prueba">Página de prueba: todavía no estamos v
 <div><h1 style="margin-top:14px">${e(f.titulo)}</h1><div class="precio"><b data-precio="hoy">${pesos(uno.precio)}</b><span>pagas al recibir${f.entrega ? `, ${e(f.entrega)}` : ""}</span></div>
 ${boton}<p style="margin-top:18px">${e(f.bajada)}</p><ul class="lista">${f.beneficios.map((b) => `<li>${e(b)}</li>`).join("")}</ul>
 <fieldset style="border:0;padding:0;margin-top:22px"><legend style="font-weight:700">¿Cuántos quieres?</legend>${f.ofertas.map((o, i) => `<label class="oferta"><input type="radio" name="oferta" value="${o.unidades}" data-hoy="${pesos(o.precio)}" data-antes="${antes(o.precio)}"${i === 0 ? " checked" : ""}>${e(o.texto)}${o.unidades === f.destacada ? "<em>Pack destacado</em>" : ""}<b>${pesos(o.precio)}</b></label>`).join("")}</fieldset>
-${boton}${f.adelantado > 0 ? `<a class="boton dos" href="#pedir">Pagar ahora con ${Math.round(f.adelantado * 100)} % menos: <span data-precio="antes">${antes(uno.precio)}</span></a>` : ""}
+${boton}${f.adelantado > 0 ? `<a class="boton dos" href="#pedir" data-ahora>Pagar ahora con ${Math.round(f.adelantado * 100)} % menos: <span data-precio="antes">${antes(uno.precio)}</span></a>` : ""}
 <div class="sello"><b>${e(f.devolucion.titulo)}</b><br>${e(f.devolucion.texto)}</div></div></div>
 <section class="gris"><div class="caja"><h2>${e(f.problema.titulo)}</h2><ul class="lista">${f.problema.puntos.map((b) => `<li>${e(b)}</li>`).join("")}</ul><p style="margin-top:12px;font-weight:600">${e(f.problema.cierre)}</p></div></section>
 <section><div class="caja"><h2>${e(f.usos.titulo)}</h2><div class="tres">${f.usos.laminas.map((u) => `<figure>${img(u.clave)}<figcaption>${e(u.texto)}</figcaption></figure>`).join("")}</div><p class="nota">${e(f.usos.aviso)}</p></div></section>

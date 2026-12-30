@@ -2,13 +2,14 @@
 // confirma en la pantalla, una vez por pedido, y nunca se repite sola: ante la duda, el pedido queda «por revisar».
 import { Hono } from "hono";
 import { ciudadDe, estadoSegunDropi, leerDatos, numeroDe, type Pedido } from "../../web/src/lib/tienda";
+import { revisarPagos } from "./cobros";
 import { dropi, encontrar, leerCotizacion, leerProducto } from "./dropi";
 import { ErrorConexion, type Buscar } from "./oauth";
 import type { Consultas } from "./servicio";
 import type { Env, Variables } from "./tipos";
 
 const SIN_CACHE = { "cache-control": "no-store" };
-const CAMPOS = "id, pagina, producto, unidades, total, nombre, apellido, celular, ciudad, direccion, barrio, referencia, estado, prueba, repetido, dropi, dropi_estado, guia, aviso, fecha, actualizado";
+const CAMPOS = "id, pagina, producto, unidades, total, nombre, apellido, celular, ciudad, direccion, barrio, referencia, estado, prueba, repetido, dropi, dropi_estado, guia, aviso, fecha, actualizado, pago, total_al_recibir, enlace_pago";
 const POR_TURNO = 15; // cada pedido es una consulta, y el plan gratis de Cloudflare permite 50 por solicitud
 
 type Objeto = Record<string, unknown>;
@@ -43,7 +44,7 @@ async function preparar(env: Env, p: Pedido, buscar?: Buscar) {
   const leido = leerProducto(encontrado);
   const variantes = lista(encontrado.variations).map((v) => ({ id: Number(v.id), nombre: nombreDeVariante(v), stock: numero(v.stock) ?? 0, costo: numero(v.sale_price) }));
   const cotizacion = await consultas.consultar("quote_shipping", {
-    cash_on_delivery: true, destination_city: { id: ciudad.id, dane_code: ciudad.dane, zip_code: null },
+    cash_on_delivery: p.pago !== "pagado", destination_city: { id: ciudad.id, dane_code: ciudad.dane, zip_code: null },
     products: [{ id: Number(producto.id), type: variantes.length > 0 ? "VARIABLE" : "SIMPLE", quantity: p.unidades, price: Math.floor(p.total / p.unidades), variation_id: leido.para_cotizar }],
   }).then((x) => leerCotizacion(ciudad.nombre, x)).catch((error: unknown) => {
     if (error instanceof ErrorConexion && error.codigo === "herramienta_fallo") return null; // ninguna transportadora cotizó
@@ -73,8 +74,14 @@ async function crearEnDropi(env: Env, id: number, variante: number | null, quien
   const [producto, ciudad] = [await productoDe(env, antes.pagina), ciudadDe(antes.ciudad)];
   if (!producto || !ciudad) return { codigo: "sin_producto" };
 
+  // Entre que pagó y que se despacha, el pago se pudo devolver. Si Whop no contesta, vale lo último que dijo.
+  if (antes.pago === "pagado") {
+    await revisarPagos(env, { dias: 30, buscar }).catch(() => null);
+    if ((await leer(env, id))?.pago === "devuelto") return { codigo: "pago_devuelto" };
+  }
+
   // Quien logra este cambio es el único que puede crear la orden: dos toques, o dos socios a la vez, no crean dos.
-  const p = await env.TIENDA.prepare(`UPDATE pedidos SET estado = 'enviando', aviso = NULL, actualizado = ? WHERE id = ? AND estado = 'confirmado' AND dropi IS NULL RETURNING ${CAMPOS}`).bind(ahora(), id).first<Pedido>();
+  const p = await env.TIENDA.prepare(`UPDATE pedidos SET estado = 'enviando', aviso = NULL, actualizado = ? WHERE id = ? AND estado = 'confirmado' AND dropi IS NULL AND pago IN ('contraentrega', 'pagado') RETURNING ${CAMPOS}`).bind(ahora(), id).first<Pedido>();
   if (!p) return { codigo: "ya_cambio" };
   const dejar = (estado: "confirmado" | "por_revisar", aviso: string) => env.TIENDA.batch([
     env.TIENDA.prepare("UPDATE pedidos SET estado = ?, aviso = ?, actualizado = ? WHERE id = ? AND estado = 'enviando'").bind(estado, aviso.slice(0, 300), ahora(), id),
@@ -92,7 +99,7 @@ async function crearEnDropi(env: Env, id: number, variante: number | null, quien
   try {
     respuesta = objeto(await consultas.consultar("create_order", {
       name: p.nombre, surname: p.apellido, phone: p.celular, dir: `${p.direccion}, barrio ${p.barrio}${p.referencia ? `. ${p.referencia}` : ""}`,
-      state: ciudad.departamento_dropi, city: ciudad.dropi, colonia: p.barrio, rate_type: "CON RECAUDO",
+      state: ciudad.departamento_dropi, city: ciudad.dropi, colonia: p.barrio, rate_type: p.pago === "pagado" ? "SIN RECAUDO" : "CON RECAUDO",
       products: [{ id: Number(producto.id), price: Math.floor(p.total / p.unidades), quantity: p.unidades, ...(variante ? { variation_id: variante } : {}) }],
       shop_order_id: `TC-${numeroDe(id)}`, shop_order_number: String(numeroDe(id)), notes: `Trusclick ${numeroDe(id)}`,
     }));
@@ -197,11 +204,28 @@ export function rutasDePedidos(buscar?: Buscar) {
   rutas.post("/:id{[0-9]+}/estado", async (c) => {
     const id = Number(c.req.param("id"));
     const { estado } = await cuerpo(c);
+    if (estado === "confirmado" && (await leer(c.env, id))?.pago === "pendiente") return c.json({ codigo: "falta_pago" }, 409, SIN_CACHE);
     const cambio = Object.hasOwn(CAMBIOS, String(estado)) ? CAMBIOS[String(estado)] : null;
     if (!cambio) return c.json({ codigo: "respuesta_inesperada" }, 400, SIN_CACHE);
     const fila = await c.env.TIENDA.prepare(`UPDATE pedidos SET estado = ?, actualizado = ? WHERE id = ? AND dropi IS NULL AND estado IN (${cambio.desde.map(() => "?").join(", ")}) RETURNING id`).bind(String(estado), ahora(), id, ...cambio.desde).first();
     if (!fila) return c.json({ codigo: "ya_cambio" }, 409, SIN_CACHE);
     await anotar(c.env, id, quien(c.get("correo")), cambio.que).run();
+    return c.json(await leer(c.env, id), 200, SIN_CACHE);
+  });
+
+  // Los pagos que hayan entrado. La pantalla lo pide mientras haya alguien pagando.
+  rutas.post("/pagos", async (c) => {
+    const r = await revisarPagos(c.env, { buscar });
+    return "codigo" in r ? c.json(r, 502, SIN_CACHE) : c.json(r, 200, SIN_CACHE);
+  });
+
+  // El cliente se arrepintió de pagar antes: vuelve al precio completo y se cobra al entregar.
+  rutas.post("/:id{[0-9]+}/al-recibir", async (c) => {
+    const id = Number(c.req.param("id"));
+    await revisarPagos(c.env, { buscar }).catch(() => null); // por si acaba de pagar
+    const fila = await c.env.TIENDA.prepare("UPDATE pedidos SET pago = 'contraentrega', total = COALESCE(total_al_recibir, total), actualizado = ? WHERE id = ? AND pago IN ('pendiente', 'devuelto') AND dropi IS NULL RETURNING id").bind(ahora(), id).first();
+    if (!fila) return c.json({ codigo: "ya_cambio" }, 409, SIN_CACHE);
+    await anotar(c.env, id, quien(c.get("correo")), "Lo pasó a pago al recibir").run();
     return c.json(await leer(c.env, id), 200, SIN_CACHE);
   });
 
@@ -256,8 +280,8 @@ export function rutasDePedidos(buscar?: Buscar) {
   rutas.post("/:id{[0-9]+}/borrar", async (c) => {
     const id = Number(c.req.param("id"));
     await c.env.TIENDA.batch([
-      c.env.TIENDA.prepare("DELETE FROM pedido_eventos WHERE pedido = (SELECT id FROM pedidos WHERE id = ? AND estado = 'cancelado')").bind(id),
-      c.env.TIENDA.prepare("DELETE FROM pedidos WHERE id = ? AND estado = 'cancelado'").bind(id),
+      c.env.TIENDA.prepare("DELETE FROM pedido_eventos WHERE pedido = (SELECT id FROM pedidos WHERE id = ? AND estado = 'cancelado' AND pago <> 'pagado')").bind(id),
+      c.env.TIENDA.prepare("DELETE FROM pedidos WHERE id = ? AND estado = 'cancelado' AND pago <> 'pagado'").bind(id),
     ]);
     const queda = await leer(c.env, id);
     return queda ? c.json({ codigo: "ya_cambio" }, 409, SIN_CACHE) : c.json({ ok: true }, 200, SIN_CACHE);
