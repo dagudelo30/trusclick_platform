@@ -37,6 +37,7 @@ beforeEach(async () => {
     return Response.json({ choices: [{ message: { content: "{}" } }] });
   };
   env = entorno({ ...CONFIGURADO, DB: baseReal(), TIENDA: baseReal("tienda"), META_ACCESS_TOKEN: "token-de-prueba", OPENROUTER_API_KEY: "sk-prueba" }).env;
+  await env.DB.prepare("UPDATE sqlite_sequence SET seq = 0 WHERE name = 'campanas'").bind().run(); // para que la primera sea la 1
   app = crearApp({ llaves: emisor.llaves, buscar });
 });
 const enviar = (ruta: string, cuerpo: unknown, tipo = "application/json") => app.request(new Request(pedir(`/api${ruta}`, sesion), { method: "POST", body: JSON.stringify(cuerpo), headers: { "content-type": tipo, "cf-access-jwt-assertion": sesion } }), {}, env);
@@ -201,6 +202,13 @@ describe("crear en pausa", () => {
     await publicada(0);
     expect(await (await crear()).json()).toEqual({ codigo: "sin_publicar" });
     expect(escritos("campaigns")).toHaveLength(0);
+  });
+  it("el número de una campaña no se repite aunque se quite la última", async () => {
+    await lista();
+    expect((await enviar("/campanas/1/borrar", {})).status).toBe(200);
+    expect(await (await enviar("/campanas/guardar", { pagina: 1, anuncios: [anuncio(TOMAS[0])], presupuesto: 45_000, cpa_maximo: 30_000 })).json()).toMatchObject({ id: 2 });
+    // En la plataforma de verdad las nuevas arrancan en el 11: del 1 al 10 ya hay nombres en Meta.
+    expect(await baseReal().prepare("SELECT seq FROM sqlite_sequence WHERE name = 'campanas'").first()).toEqual({ seq: 10 });
   });
   it("cambiar un borrador obliga a subir otra vez las imágenes; una creada ya no se cambia", async () => {
     const c = await lista();

@@ -119,7 +119,16 @@ export default function ArmarCampana({ pagina: idPagina, campana, abierta, marca
       <button type="button" className={`text-sm ${ENLACE}`} disabled={avance !== null} onClick={volver}>← Todas las campañas</button>
       <Panel titulo={`Anuncios de ${pagina.nombre}`} ayuda="Usan las fotos que ya tiene la página. El modelo escribe el texto y tú lo apruebas; el precio y las condiciones no los escribe él.">
         {!abierta && <p className="mb-4 max-w-[75ch] text-sm text-tinta"><Estado tono="alerta">La página no está vendiendo</Estado> <span className="ml-1">Está en prueba, pausada o sin publicar. Puedes dejar la campaña lista en pausa, pero no la enciendas: pagarías visitas que no pueden comprar. Se arregla en <Link className={ENLACE} to="/tienda">Tienda</Link>.</span></p>}
-        {fija && <p className="mb-4 text-sm text-tinta"><Estado tono="alerta">A medio crear</Estado> <span className="ml-1">{campana && faltaLaApp(campana) ? APP_CERRADA : (campana?.aviso ?? "No terminó.")} Los textos ya no se cambian aquí; para cambiarlos, haz una copia desde la lista.</span></p>}
+        {fija && campana && (
+          <div className="mb-4 max-w-[75ch] rounded-lg border border-linea p-3 text-sm text-tinta">
+            <p className="font-semibold">Qué se hizo y qué falta</p>
+            <ul className="mt-2 space-y-1.5">
+              {([[campana.campana_meta !== null, "Campaña, con su presupuesto y en pausa"], [campana.conjunto_meta !== null, "Conjunto de anuncios: público, fecha de salida y atribución"], [van.every((a) => campana.imagenes.includes(a.clave)), "Imágenes, en la biblioteca de Meta"], [false, `Anuncios: ${van.length === 1 ? "falta 1" : `faltan los ${van.length}`}`]] as const).map(([ok, que]) => <li key={que} className="flex flex-wrap items-center gap-2"><Estado tono={ok ? "ok" : "alerta"}>{ok ? "Hecho" : "Falta"}</Estado>{que}</li>)}
+            </ul>
+            <p className="mt-2">{faltaLaApp(campana) ? APP_CERRADA : (campana.aviso ?? "No terminó.")} Sin anuncios la campaña no puede salir ni gastar.</p>
+            <p className="mt-1 text-tenue">Los textos ya no se cambian aquí; para cambiarlos, haz una copia desde la lista.</p>
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-3">
           <Campo id="c-costo" etiqueta="Costo del producto"><input id="c-costo" autoComplete="off" className={ENTRADA} inputMode="numeric" disabled={fija} placeholder="Lo que cobra el proveedor" value={costo} onChange={(e) => setCosto(e.target.value.replace(/\D/g, ""))} /></Campo>
           <Campo id="c-diario" etiqueta="Presupuesto al día"><input id="c-diario" autoComplete="off" className={ENTRADA} inputMode="numeric" disabled={fija} value={diario} placeholder={cpa && cpa > 0 ? `Sugerido: ${num(presupuestoSugerido(cpa))}` : ""} onChange={(e) => setDiario(e.target.value.replace(/\D/g, ""))} /></Campo>
